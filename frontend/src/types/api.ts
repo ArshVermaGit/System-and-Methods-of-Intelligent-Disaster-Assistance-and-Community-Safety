@@ -1,0 +1,162 @@
+/**
+ * TypeScript interfaces conforming to CONTRACTS.md for NIRVYX.
+ */
+
+// --- Health & Diagnostic Endpoints ---
+
+export interface LegacyRootResponse {
+  project: string;
+  phase: string;
+  status: string;
+  docs: string;
+}
+
+export interface LegacyHealthResponse {
+  status: string;
+  service: string;
+  environment: string;
+}
+
+export interface ApiHealthResponse {
+  status: string;
+  application: string;
+  version: string;
+  environment: string;
+}
+
+export interface DatabaseInfo {
+  status: 'ready' | 'not_configured' | 'error' | string;
+  message: string;
+}
+
+export interface ModelInfo {
+  status: 'ready' | 'mock' | 'unavailable' | string;
+  reason: string;
+}
+
+export interface LimitsInfo {
+  max_upload_mb: number;
+  max_pixels: number;
+}
+
+export interface InputSpec {
+  format: string;
+  channels: number;
+  description: string;
+}
+
+export interface SystemInfoResponse {
+  application: string;
+  version: string;
+  environment: string;
+  database: DatabaseInfo;
+  models: Record<'flood' | 'landslide' | string, ModelInfo>;
+  limits: LimitsInfo;
+  input_specs: Record<'flood' | 'landslide' | string, InputSpec>;
+  disclaimer: string;
+}
+
+// --- Assessment Schema ---
+
+export interface AssessmentSummary {
+  hazard_pixel_count: number;
+  valid_pixel_count: number;
+  hazard_fraction: number;
+  hazard_area_m2: number | null;
+  threshold: number;
+}
+
+export interface AssessmentLinks {
+  overlay: string | null;
+  mask_geojson: string | null;
+  mask: string | null;
+  probability: string | null;
+}
+
+export interface AssessmentError {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface Assessment {
+  assessment_id: string;
+  hazard_type: 'flood' | 'landslide';
+  status: 'processing' | 'completed' | 'failed';
+  source_name: string;
+  acquisition_time: string | null;
+  processing_time: string;
+  processing_duration_ms: number;
+  model_version: string | null;
+  is_mock: boolean;
+  is_georeferenced: boolean;
+  location: Record<string, unknown> | null;
+  bounds: [number, number, number, number] | null;
+  overlay_bounds: [[number, number], [number, number]] | null;
+  result_path: string | null;
+  summary: AssessmentSummary | null;
+  links: AssessmentLinks;
+  error: AssessmentError | null;
+  created_at: string;
+}
+
+export interface AssessmentsListResponse {
+  items: Assessment[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+// --- Exposure Assessment Schema ---
+
+export type LayerType = 'roads' | 'buildings' | 'settlements' | 'admin_boundaries' | 'infrastructure';
+
+export interface ExposureLayerSummary {
+  layer_type: LayerType;
+  data_status: 'analysed' | 'no_data';
+  features_tested: number;
+  features_exposed: number;
+  exposed_area_m2: number;
+  exposed_length_m: number;
+  computed_at: string;
+}
+
+export interface ExposureFeature {
+  feature_id: number;
+  layer_type: LayerType;
+  name: string | null;
+  geometry_type: string;
+  measure: 'area_m2' | 'length_m' | 'point';
+  total_value: number;
+  exposed_value: number;
+  exposure_percent: number;
+  coverage_percent: number;
+  is_exposed: boolean;
+}
+
+export interface ExposureReport {
+  assessment_id: string;
+  disclaimer: string;
+  layers: ExposureLayerSummary[];
+  features: ExposureFeature[];
+}
+
+// --- Layer Metadata Schema ---
+
+export interface LayerSummary {
+  layer_type: LayerType;
+  feature_count: number;
+  sources: string[];
+}
+
+// --- Standard API Error Envelope ---
+
+export interface ApiError {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface ApiErrorEnvelope {
+  error: ApiError;
+}
