@@ -12,9 +12,46 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 6 | `feat/step-6-exposure` | `done` | 2026-11-29 | Geospatial exposure analysis, reference layers, and OpenStreetMap integration |
 | 7 | `feat/step-7-dashboard` | `done` | 2026-11-29 | Dashboard pages (flood/landslide forms, history, exposure, system info) |
 | 8 | `feat/step-8-map` | `done` | 2026-11-29 | Interactive map (Leaflet, raster overlays, vector masks, layer controls) |
-| 9 | `test/step-9-system-testing` | `pending` | — | System testing and report |
+| 9 | `test/step-9-system` | `done` | 2026-11-29 | System testing, smoke test, traceability matrix, and audit report |
 | 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 9 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - Comprehensive Traceability Matrix (`docs/TESTING_REPORT.md`):
+    - Mapped all functional areas (Backend, Database, Frontend, Integration) and mandatory test cases (valid inputs, unsupported formats, wrong channel counts, missing checkpoints, DB unavailability, invalid geometry, persistence) to automated tests.
+    - Real-model items honestly marked "Not run — model not delivered" pending Step 11.
+  - End-to-End System Smoke Test (`scripts/smoke_test.py`):
+    - Automated 6-phase test suite covering backend health, diagnostic info, 8 negative error envelopes (415, 422, 409, 404), 3 hazard prediction pipelines (flood GeoTIFF, landslide GeoTIFF, landslide HDF5), database history persistence and filtering, reference layer import and spatial bounding box queries, and hazard exposure analysis with GIS asset downloads.
+    - Added strict real-model distinction: verifies `is_mock` flag and refuses to treat mock results as real-model validation (fails if `--require-real-model` is specified in mock mode).
+  - Security & Code Quality Auditing:
+    - Fixed memory exhaustion vulnerability on oversized GeoJSON uploads in `backend/app/routes/layers.py` by replacing unbounded `await file.read()` with chunked streaming read (64KB chunks) with running byte count.
+    - Audited path traversal (UUID parsing, whitelisted file kinds, isolated safe filenames).
+    - Audited git history and confirmed zero secrets or credentials committed.
+    - Verified strict CORS configuration in settings and tests.
+    - Verified exception handling envelopes with zero stack traces leaked to clients.
+    - Verified all file handles use Python `with` context managers.
+    - Executed `pip-audit` (0 known vulnerabilities found) and `npm audit` (0 vulnerabilities found).
+  - System Regression Tests (`tests/backend/test_system_cases.py`):
+    - Added 9 regression tests covering oversized uploads (413), unreferenced raster protection (409), incomplete assessment protection (409), invalid file kind (404), missing artifacts (404), bounding box validation edge cases, and GeoJSON layer import validation.
+  - Getting Started Verification (`README.md`):
+    - Updated documentation with complete prerequisites, Python venv, `requirements-dev.txt`, Docker Compose PostGIS commands, Alembic migrations, frontend configuration, and test execution commands.
+    - Verified clean setup via automated fresh clone in `/tmp/nirvyx-test-clone`.
+- **Checks run:**
+  - `REQUIRE_DB=1 pytest --cov=backend`: Passed (49 of 49 tests passed in 4.40s, 83% statement coverage across `backend/`).
+  - `python scripts/smoke_test.py`: Passed (15/15 checks against real mode backend; 30/30 checks against mock mode backend; refusal to accept mock as real verified).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (19/19 Vitest tests passed, 0 lint/type errors, production bundle built cleanly).
+  - `ruff check .` & `ruff format --check .`: Passed (0 errors, 54 files formatted).
+  - `pre-commit run --all-files`: Passed (all 10 hooks green).
+  - `pip-audit`: Passed (0 vulnerabilities).
+  - `npm audit`: Passed (0 vulnerabilities).
+- **Open items / Hand-off:**
+  - Next step: Step 10 (`docs/step-10-documentation`).
 
 ---
 
