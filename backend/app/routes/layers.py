@@ -120,11 +120,24 @@ async def import_layer(
         raise InvalidInputError("Source attribution parameter cannot be empty.")
 
     settings = get_settings()
-    content = await file.read()
-    if len(content) > settings.max_upload_bytes:
-        raise FileTooLargeError(
-            f"Uploaded GeoJSON file exceeds limit of {settings.MAX_UPLOAD_MB} MB."
-        )
+    max_bytes = settings.max_upload_bytes
+    chunks = []
+    total_bytes = 0
+    chunk_size = 64 * 1024
+
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > max_bytes:
+            raise FileTooLargeError(
+                f"Uploaded GeoJSON file exceeds limit of {settings.MAX_UPLOAD_MB} MB.",
+                details={"max_mb": settings.MAX_UPLOAD_MB, "received_bytes": total_bytes},
+            )
+        chunks.append(chunk)
+
+    content = b"".join(chunks)
 
     try:
         data = json.loads(content.decode("utf-8"))

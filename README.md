@@ -56,12 +56,70 @@ A geographical platform for flood and landslide risk assessment. It brings toget
 
 ## Getting Started
 
+### Prerequisites
+
+- **Python:** 3.11 or 3.12
+- **Node.js:** 24 LTS (24.15 or newer)
+- **Docker:** Docker Desktop with Compose (for PostgreSQL 16 + PostGIS 3.4)
+
+### 1. Clone & Python Environment
+
 ```bash
 git clone <repository-url>
 cd <repository-folder>
-python -m venv venv && source venv/bin/activate
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env     # add credentials locally; never commit .env
+pip install -r requirements-dev.txt   # Development, testing, and linting
+cp .env.example .env                  # Configure local credentials; never commit .env
+```
+
+### 2. Database (PostgreSQL + PostGIS)
+
+```bash
+# Start PostGIS container in background
+docker compose up -d db
+
+# Run Alembic migrations to create tables and spatial indexes
+alembic upgrade head
+```
+
+### 3. Frontend Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+cd ..
+```
+
+### 4. Running the Application
+
+```bash
+# Terminal 1: Backend API (runs from repository root, port 8000)
+uvicorn backend.app.main:app --reload --port 8000
+
+# Terminal 2: Frontend Dashboard (port 5173)
+cd frontend && npm run dev
+```
+
+The dashboard will be available at [http://localhost:5173](http://localhost:5173) and the API docs at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+### 5. Running Verification & Tests
+
+```bash
+# Backend code quality and style checks
+ruff check .
+ruff format --check .
+
+# Backend test suite with coverage (requires running database)
+REQUIRE_DB=1 pytest --cov=backend
+
+# End-to-end system smoke test
+python scripts/smoke_test.py
+
+# Frontend quality checks, test suite, and production build
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 ## Limitations
