@@ -95,7 +95,8 @@ def test_not_found_error_envelope():
 
 def test_validation_error_envelope():
     """Verify 422 validation errors use standard error envelope."""
-    # Mount temporary test router to trigger a validation error cleanly
+    # Use isolated app instance to prevent test router pollution
+    local_app = create_app()
     test_router = APIRouter()
 
     class TestPayload(BaseModel):
@@ -105,9 +106,10 @@ def test_validation_error_envelope():
     def sample_endpoint(payload: TestPayload):
         return {"count": payload.count}
 
-    app.include_router(test_router)
+    local_app.include_router(test_router)
+    local_client = TestClient(local_app)
 
-    response = client.post("/test-validation", json={"count": "invalid-non-integer"})
+    response = local_client.post("/test-validation", json={"count": "invalid-non-integer"})
     assert response.status_code == 422
     data = response.json()
 

@@ -1,0 +1,1775 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NIRVYX API",
+    "description": "Flood and landslide assessment system",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Health & Status"
+        ],
+        "summary": "Root API Info",
+        "description": "Return legacy root information.",
+        "operationId": "get_root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyRootResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health & Status"
+        ],
+        "summary": "Legacy Health Check",
+        "description": "Return legacy /health endpoint status.",
+        "operationId": "get_legacy_health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Health & Status"
+        ],
+        "summary": "CONTRACTS.md /api/health",
+        "description": "Return CONTRACTS.md Section 3 health status.\n\nMust include {'status':'running', 'application':'NIRVYX'}.\nWorks independently of database or model availability.",
+        "operationId": "get_api_health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/info": {
+      "get": {
+        "tags": [
+          "System Info"
+        ],
+        "summary": "System and Component Info",
+        "description": "Return diagnostic system info, model availability, database status, and limits.",
+        "operationId": "get_system_info_api_system_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "List Assessments",
+        "description": "Retrieve paginated assessment history, ordered newest first.",
+        "operationId": "get_assessments_api_assessments_get",
+        "parameters": [
+          {
+            "name": "hazard_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "flood",
+                    "landslide"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by hazard category (flood or landslide)",
+              "title": "Hazard Type"
+            },
+            "description": "Filter by hazard category (flood or landslide)"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "processing",
+                    "completed",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by assessment execution status",
+              "title": "Status"
+            },
+            "description": "Filter by assessment execution status"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of records to return (max 100)",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Number of records to return (max 100)"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of records to skip for pagination",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of records to skip for pagination"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Get Assessment Details",
+        "description": "Retrieve full details, summary metrics, and asset links for an assessment.",
+        "operationId": "get_assessment_by_id_api_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/overlay.png": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Download Transparent Overlay PNG",
+        "description": "Download transparent RGBA PNG overlay for map rendering.",
+        "operationId": "get_assessment_overlay_api_assessments__assessment_id__overlay_png_get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/mask.geojson": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Download Hazard Mask GeoJSON",
+        "description": "Download polygonized EPSG:4326 hazard mask GeoJSON (georeferenced inputs only).",
+        "operationId": "get_assessment_mask_geojson_api_assessments__assessment_id__mask_geojson_get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/files/{kind}": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Download Mask or Probability GeoTIFF",
+        "description": "Download raster file asset (kind: 'mask' or 'probability').",
+        "operationId": "get_assessment_file_api_assessments__assessment_id__files__kind__get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/exposure": {
+      "post": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Compute Exposure Analysis",
+        "description": "Calculate exposure for an assessment across specified or all layers.",
+        "operationId": "compute_assessment_exposure_api_assessments__assessment_id__exposure_post",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ExposureComputeRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Get Exposure Report",
+        "description": "Retrieve the latest exposure assessment report.",
+        "operationId": "get_assessment_exposure_api_assessments__assessment_id__exposure_get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/exposure.geojson": {
+      "get": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Get Exposed Features GeoJSON",
+        "description": "Retrieve exposed features as an EPSG:4326 GeoJSON FeatureCollection.",
+        "operationId": "get_assessment_exposure_geojson_api_assessments__assessment_id__exposure_geojson_get",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Assessment Exposure Geojson Api Assessments  Assessment Id  Exposure Geojson Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/flood/predict": {
+      "post": {
+        "tags": [
+          "Prediction"
+        ],
+        "summary": "Predict Flood Hazard",
+        "description": "Execute flood segmentation following CONTRACTS.md request order:\n\nvalidate input -> check model -> check database -> create processing row ->\nrun inference -> mark completed or failed.",
+        "operationId": "predict_flood_api_flood_predict_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_flood_api_flood_predict_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/landslide/predict": {
+      "post": {
+        "tags": [
+          "Prediction"
+        ],
+        "summary": "Predict Landslide Hazard",
+        "description": "Execute landslide segmentation following CONTRACTS.md request order:\n\nvalidate input -> check model -> check database -> create processing row ->\nrun inference -> mark completed or failed.",
+        "operationId": "predict_landslide_api_landslide_predict_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_landslide_api_landslide_predict_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/layers": {
+      "get": {
+        "tags": [
+          "Layers"
+        ],
+        "summary": "List Layers Summary",
+        "description": "Returns feature count and data sources for all supported reference layers.",
+        "operationId": "get_layers_api_layers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LayerSummaryResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Layers Api Layers Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Layers"
+        ],
+        "summary": "Import GeoJSON Layer",
+        "description": "Upload a GeoJSON FeatureCollection in EPSG:4326 to populate a layer.",
+        "operationId": "import_layer_api_layers_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_layer_api_layers_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/layers/{layer_type}/features": {
+      "get": {
+        "tags": [
+          "Layers"
+        ],
+        "summary": "Query Layer Features",
+        "description": "Query features for a layer with optional bounding box and limit.",
+        "operationId": "get_features_api_layers__layer_type__features_get",
+        "parameters": [
+          {
+            "name": "layer_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Layer Type"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bounding box in EPSG:4326 format: west,south,east,north",
+              "title": "Bbox"
+            },
+            "description": "Bounding box in EPSG:4326 format: west,south,east,north"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "description": "Maximum number of features to return (max 5000)",
+              "default": 1000,
+              "title": "Limit"
+            },
+            "description": "Maximum number of features to return (max 5000)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayerFeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiHealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "API running status",
+            "default": "running"
+          },
+          "application": {
+            "type": "string",
+            "title": "Application",
+            "description": "Application name",
+            "default": "NIRVYX"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Application version",
+            "default": "1.0.0"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "Runtime environment",
+            "default": "development"
+          }
+        },
+        "type": "object",
+        "title": "ApiHealthResponse",
+        "description": "Response model for CONTRACTS.md Section 3 /api/health endpoint."
+      },
+      "AssessmentErrorInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "AssessmentErrorInfo",
+        "description": "Failure error envelope inside assessment."
+      },
+      "AssessmentLinks": {
+        "properties": {
+          "overlay": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlay"
+          },
+          "mask_geojson": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mask Geojson"
+          },
+          "mask": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mask"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          }
+        },
+        "type": "object",
+        "title": "AssessmentLinks",
+        "description": "Relative API paths to raster, mask, and overlay assets."
+      },
+      "AssessmentListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AssessmentListResponse",
+        "description": "Paginated list of assessment history items."
+      },
+      "AssessmentResponse": {
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assessment Id"
+          },
+          "hazard_type": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "landslide"
+            ],
+            "title": "Hazard Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "acquisition_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Time"
+          },
+          "processing_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Processing Time"
+          },
+          "processing_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Duration Ms"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "is_mock": {
+            "type": "boolean",
+            "title": "Is Mock",
+            "default": false
+          },
+          "is_georeferenced": {
+            "type": "boolean",
+            "title": "Is Georeferenced",
+            "default": true
+          },
+          "location": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounds"
+          },
+          "overlay_bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlay Bounds"
+          },
+          "result_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Path"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "$ref": "#/components/schemas/AssessmentLinks"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentErrorInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assessment_id",
+          "hazard_type",
+          "status",
+          "source_name",
+          "processing_time",
+          "created_at"
+        ],
+        "title": "AssessmentResponse",
+        "description": "Full assessment record representation matching CONTRACTS.md Section 3."
+      },
+      "AssessmentSummary": {
+        "properties": {
+          "hazard_pixel_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hazard Pixel Count"
+          },
+          "valid_pixel_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Valid Pixel Count"
+          },
+          "hazard_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Hazard Fraction"
+          },
+          "hazard_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hazard Area M2"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "required": [
+          "hazard_pixel_count",
+          "valid_pixel_count",
+          "hazard_fraction"
+        ],
+        "title": "AssessmentSummary",
+        "description": "Statistical summary of hazard detection."
+      },
+      "Body_import_layer_api_layers_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "GeoJSON FeatureCollection file"
+          },
+          "layer_type": {
+            "type": "string",
+            "title": "Layer Type",
+            "description": "Target layer type"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Data provenance attribution (e.g. \u00a9 OpenStreetMap contributors)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "layer_type",
+          "source"
+        ],
+        "title": "Body_import_layer_api_layers_post"
+      },
+      "Body_predict_flood_api_flood_predict_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "2-band GeoTIFF (VV, VH)"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name",
+            "description": "Identifying name of the source raster"
+          },
+          "acquisition_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Time",
+            "description": "Raster acquisition timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "source_name"
+        ],
+        "title": "Body_predict_flood_api_flood_predict_post"
+      },
+      "Body_predict_landslide_api_landslide_predict_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "14-band GeoTIFF or HDF5 patch"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name",
+            "description": "Identifying name of the source raster"
+          },
+          "acquisition_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisition Time",
+            "description": "Raster acquisition timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "source_name"
+        ],
+        "title": "Body_predict_landslide_api_landslide_predict_post"
+      },
+      "DatabaseInfo": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Database connection status: ready or not_configured"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Current status message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "DatabaseInfo",
+        "description": "Database connectivity and state."
+      },
+      "ExposureComputeRequest": {
+        "properties": {
+          "layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers",
+            "description": "List of layer types to analyse. If omitted or null, all layers are analysed."
+          }
+        },
+        "type": "object",
+        "title": "ExposureComputeRequest",
+        "description": "Optional request body to trigger exposure analysis for specific layers."
+      },
+      "ExposureFeatureResult": {
+        "properties": {
+          "feature_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Id"
+          },
+          "layer_type": {
+            "type": "string",
+            "title": "Layer Type"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "geometry_type": {
+            "type": "string",
+            "title": "Geometry Type"
+          },
+          "measure": {
+            "type": "string",
+            "enum": [
+              "area_m2",
+              "length_m",
+              "point"
+            ],
+            "title": "Measure"
+          },
+          "total_value": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Value"
+          },
+          "exposed_value": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Exposed Value"
+          },
+          "exposure_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Exposure Percent"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Coverage Percent",
+            "default": 100.0
+          },
+          "is_exposed": {
+            "type": "boolean",
+            "title": "Is Exposed",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer_type",
+          "geometry_type",
+          "measure",
+          "total_value",
+          "exposed_value",
+          "exposure_percent"
+        ],
+        "title": "ExposureFeatureResult",
+        "description": "Per-feature exposure result indicating degree of hazard overlap."
+      },
+      "ExposureLayerSummary": {
+        "properties": {
+          "layer_type": {
+            "type": "string",
+            "title": "Layer Type"
+          },
+          "data_status": {
+            "type": "string",
+            "enum": [
+              "analysed",
+              "no_data"
+            ],
+            "title": "Data Status"
+          },
+          "features_tested": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Features Tested"
+          },
+          "features_exposed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Features Exposed"
+          },
+          "exposed_area_m2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Exposed Area M2",
+            "default": 0.0
+          },
+          "exposed_length_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Exposed Length M",
+            "default": 0.0
+          },
+          "computed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Computed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer_type",
+          "data_status",
+          "features_tested",
+          "features_exposed",
+          "computed_at"
+        ],
+        "title": "ExposureLayerSummary",
+        "description": "Aggregate exposure status for a single geographical layer."
+      },
+      "ExposureReport": {
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assessment Id"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility."
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureLayerSummary"
+            },
+            "type": "array",
+            "title": "Layers"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureFeatureResult"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assessment_id"
+        ],
+        "title": "ExposureReport",
+        "description": "Full exposure report for an assessment."
+      },
+      "GeoJSONFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometry"
+        ],
+        "title": "GeoJSONFeature",
+        "description": "Individual GeoJSON feature representation."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InputSpec": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format",
+            "description": "Supported file formats"
+          },
+          "channels": {
+            "type": "integer",
+            "title": "Channels",
+            "description": "Expected channel/band count"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Channel composition details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "channels",
+          "description"
+        ],
+        "title": "InputSpec",
+        "description": "Input format and channel specifications."
+      },
+      "LayerFeatureCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/GeoJSONFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "LayerFeatureCollection",
+        "description": "GeoJSON FeatureCollection returned by the features endpoint with truncation flag."
+      },
+      "LayerImportResponse": {
+        "properties": {
+          "layer_type": {
+            "type": "string",
+            "title": "Layer Type"
+          },
+          "feature_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Feature Count"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer_type",
+          "feature_count",
+          "source",
+          "message"
+        ],
+        "title": "LayerImportResponse",
+        "description": "Result of importing a GeoJSON layer file."
+      },
+      "LayerSummaryResponse": {
+        "properties": {
+          "layer_type": {
+            "type": "string",
+            "title": "Layer Type"
+          },
+          "feature_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Feature Count"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer_type",
+          "feature_count"
+        ],
+        "title": "LayerSummaryResponse",
+        "description": "Summary of features and sources for a single layer type."
+      },
+      "LegacyHealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Service status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "description": "Component identifier"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "Active environment name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "environment"
+        ],
+        "title": "LegacyHealthResponse",
+        "description": "Response model for legacy /health endpoint."
+      },
+      "LegacyRootResponse": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project",
+            "description": "Project name"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase",
+            "description": "Project phase"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Operational status"
+          },
+          "docs": {
+            "type": "string",
+            "title": "Docs",
+            "description": "API documentation endpoint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "phase",
+          "status",
+          "docs"
+        ],
+        "title": "LegacyRootResponse",
+        "description": "Response model for root index endpoint."
+      },
+      "LimitsInfo": {
+        "properties": {
+          "max_upload_mb": {
+            "type": "integer",
+            "title": "Max Upload Mb",
+            "description": "Maximum allowed file upload size in megabytes"
+          },
+          "max_pixels": {
+            "type": "integer",
+            "title": "Max Pixels",
+            "description": "Maximum total pixel count per raster image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_upload_mb",
+          "max_pixels"
+        ],
+        "title": "LimitsInfo",
+        "description": "Application limits."
+      },
+      "ModelInfo": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Model status: ready, mock, or unavailable"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Reason for current status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "ModelInfo",
+        "description": "Model status and availability."
+      },
+      "SystemInfoResponse": {
+        "properties": {
+          "application": {
+            "type": "string",
+            "title": "Application",
+            "description": "Application identifier",
+            "default": "NIRVYX"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Application semantic version",
+            "default": "1.0.0"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "description": "Runtime environment"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseInfo"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelInfo"
+            },
+            "type": "object",
+            "title": "Models"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsInfo"
+          },
+          "input_specs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InputSpec"
+            },
+            "type": "object",
+            "title": "Input Specs"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "description": "Legal and operational disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment",
+          "database",
+          "models",
+          "limits",
+          "input_specs",
+          "disclaimer"
+        ],
+        "title": "SystemInfoResponse",
+        "description": "System information payload."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

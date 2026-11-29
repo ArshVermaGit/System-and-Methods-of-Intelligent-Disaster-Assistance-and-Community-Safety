@@ -13,8 +13,50 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 7 | `feat/step-7-dashboard` | `done` | 2026-11-29 | Dashboard pages (flood/landslide forms, history, exposure, system info) |
 | 8 | `feat/step-8-map` | `done` | 2026-11-29 | Interactive map (Leaflet, raster overlays, vector masks, layer controls) |
 | 9 | `test/step-9-system` | `done` | 2026-11-29 | System testing, smoke test, traceability matrix, and audit report |
-| 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
+| 10 | `docs/step-10-deliverables` | `done` | 2026-11-29 | System documentation, OpenAPI specs, architecture, database & deliverables reports |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 10 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - Root Documentation (`README.md`):
+    - Updated project status to reflect full functional platform with mock model pipelines.
+    - Added high-level system architecture flowchart and component breakdown.
+    - Added quick start guide with links to comprehensive setup docs.
+    - Added complete documentation index linking all system guides.
+    - Retained title, university details, limitations, and team ownership table; saved without BOM.
+  - Setup & Troubleshooting Guide (`docs/SETUP.md`):
+    - Authored comprehensive guide for macOS and Windows PowerShell (marked untested).
+    - Detailed steps for Python venv, dependencies, `.env` configuration, Docker Compose PostGIS setup, Alembic migrations, frontend setup, sample data generation, and troubleshooting.
+  - API Reference & OpenAPI Export:
+    - Exported machine-readable OpenAPI 3.1 specification to `docs/openapi.json`.
+    - Added regression test `tests/test_api_docs.py` to prevent schema drift.
+    - Authored `docs/API.md` with complete request and response examples for all 17 REST endpoints, standard error envelopes, and HTTP status codes.
+  - Database Architecture Guide (`docs/DATABASE.md`):
+    - Documented PostgreSQL 16 + PostGIS 3.4 schema, Mermaid entity-relationship diagram, table definitions, spatial indexes (`GiST`), PostGIS queries, and Alembic migrations.
+  - System Architecture Guide (`docs/ARCHITECTURE.md`):
+    - Documented multi-tier full-stack architecture with component responsibilities, Mermaid architecture diagrams, and end-to-end data flow sequence diagram.
+  - Geospatial & Exposure Methodology (`docs/GEOSPATIAL.md`):
+    - Detailed coordinate reference systems (CRS), raster reprojection to Web Mercator (EPSG:3857), transparent `overlay.png` rendering, vector polygonization, local UTM metric exposure calculations, and OpenStreetMap attribution.
+  - Deliverables Matrix (`docs/DELIVERABLES.md`):
+    - Compiled status, implementation evidence, file locations, and verification checks for all 13 core deliverables.
+    - Confirmed model integration status as "pipeline ready, awaiting model checkpoint" pending Step 11.
+  - Module Documentation:
+    - Updated `backend/README.md`, `frontend/README.md`, `database/README.md`, `docs/README.md`, and `CONTRIBUTING.md`.
+    - Refactored `tests/backend/test_api.py` to use an isolated test app instance to avoid test router pollution.
+- **Checks run:**
+  - Automated Markdown Link Resolver: Verified all local links across 43 markdown files resolved successfully.
+  - `REQUIRE_DB=1 pytest --cov=backend`: Passed (50 of 50 tests passed in 4.56s, 83% statement coverage across `backend/`).
+  - `python scripts/smoke_test.py`: Passed (all 15 live checks passed against running backend).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (19/19 Vitest tests passed, 0 lint/type errors, production bundle built cleanly).
+  - `ruff check .` & `ruff format --check .`: Passed (0 errors, 55 files formatted).
+  - `pre-commit run --all-files`: Passed (all 10 hooks green).
+- **Open items / Hand-off:**
+  - Next step: Step 11 (`model/step-11-real-models`).
 
 ---
 
