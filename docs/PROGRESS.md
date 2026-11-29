@@ -11,10 +11,51 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 5 | `feat/step-5-model-integration` | `done` | 2026-11-29 | Flood and landslide prediction pipelines, raster validation, and model contracts |
 | 6 | `feat/step-6-exposure` | `done` | 2026-11-29 | Geospatial exposure analysis, reference layers, and OpenStreetMap integration |
 | 7 | `feat/step-7-dashboard` | `done` | 2026-11-29 | Dashboard pages (flood/landslide forms, history, exposure, system info) |
-| 8 | `feat/step-8-interactive-map` | `pending` | — | Interactive map |
+| 8 | `feat/step-8-map` | `done` | 2026-11-29 | Interactive map (Leaflet, raster overlays, vector masks, layer controls) |
 | 9 | `test/step-9-system-testing` | `pending` | — | System testing and report |
 | 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 8 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - Backend alignment (`backend/app/database/repository.py`):
+    - Refined `model_to_response` to prioritize the exact reprojected grid `overlay_bounds` from `metadata.json` when available, ensuring pixel-perfect spatial alignment between the transparent raster overlay (`overlay.png`), vector mask polygons (`mask.geojson`), and sensor footprint boundary.
+  - Frontend API Client (`frontend/src/lib/api.ts`):
+    - Added `fetchLayerFeatures(layerType, bbox, limit)` with bounding box query support in EPSG:4326.
+    - Added `fetchAssessmentMaskGeoJson(assessmentId)` and `fetchAssessmentExposureGeoJson(assessmentId)`.
+    - Added `getExposureGeoJsonUrl(assessmentId)`.
+  - Navigation & Deep Linking:
+    - Updated `AssessmentResultView` (`frontend/src/components/AssessmentResultView.tsx`) with a dedicated "🗺️ View on Map" link for completed georeferenced assessments.
+    - Updated `HistoryPage` (`frontend/src/pages/HistoryPage.tsx`) with a "Map" quick-action link for georeferenced entries.
+    - Mounted `/map` route in `frontend/src/App.tsx` replacing the placeholder.
+  - Interactive GIS Map Page (`frontend/src/pages/MapPage.tsx`):
+    - Responsive Leaflet container with explicit viewport height (`calc(100vh - 170px)`, min 600px), centered near Bhopal (`[23.2599, 77.4126]`, zoom 12) with metric scale control.
+    - Base TileLayer utilizing `VITE_MAP_TILE_URL` or default OpenStreetMap with visible attribution respecting tile usage policy.
+    - Dynamic Assessment selector supporting both Flood and Landslide assessments, auto-selecting assessment from URL search query parameter (`?assessment=<id>`).
+    - Exact `ImageOverlay` rendering passing `assessment.overlay_bounds` (`[[south, west], [north, east]]`) without manipulation.
+    - Dynamic layer toggles: Raster Overlay with interactive opacity slider (10% to 100%), Vector Hazard Mask polygons (`mask.geojson`), and Footprint boundary.
+    - Highlighted Exposed Features layer rendering overlap zones with popups safely stating potential exposure.
+    - Coordinate Inspector: interactive map click listener placing circle markers and updating coordinate displays, with manual lat/lng coordinate inputs and "Go to Coordinates" camera panning.
+    - OpenStreetMap Reference Layers (`roads`, `buildings`, `settlements`, `admin_boundaries`, `infrastructure`): debounced viewport querying (zoom level >= 13), with zoom advisory notice and viewport feature truncation warnings.
+    - Non-georeferenced assessments handling: prominently identified in dropdown, disabled from map drawing, displaying an explanatory callout that spatial coordinates are absent.
+    - Complete visual Map Legend and mandatory potential exposure disclaimer.
+  - Unit and Integration Tests (`frontend/src/test/`):
+    - Added `frontend/src/test/MapPage.test.tsx` (6 tests) verifying base OSM tile rendering, exact unchanged overlay bounds passing, refusal to draw non-georeferenced items, layer toggles and opacity slider, feature truncation warnings, and manual coordinate inspector.
+    - Added map route test in `frontend/src/test/App.test.tsx`.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (19 of 19 tests passed, zero lint/type errors, production bundle built cleanly).
+  - `./venv/bin/ruff check .`: Passed (0 errors).
+  - `./venv/bin/ruff format --check .`: Passed (52 files formatted).
+  - `./venv/bin/pytest -q`: Passed (16 passed, 24 DB-dependent tests skipped without Docker).
+  - `./venv/bin/pre-commit run --all-files`: Passed (all hooks green).
+- **Open items / Hand-off:**
+  - Push `feat/step-8-map` and open PR to merge into `main`.
+  - Next step: Step 9 (`test/step-9-system-testing`).
 
 ---
 

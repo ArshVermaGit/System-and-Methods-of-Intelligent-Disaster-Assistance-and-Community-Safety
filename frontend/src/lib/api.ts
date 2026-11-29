@@ -6,6 +6,7 @@ import type {
   Assessment,
   AssessmentsListResponse,
   ExposureReport,
+  LayerFeatureCollection,
   LayerImportResponse,
   LayerSummary,
   LayerType,
@@ -179,4 +180,41 @@ export function getMaskGeoJsonUrl(assessmentId: string): string {
 
 export function getFileDownloadUrl(assessmentId: string, kind: 'mask' | 'probability'): string {
   return `${API_BASE_URL}/api/assessments/${assessmentId}/files/${kind}`;
+}
+
+export async function fetchLayerFeatures(
+  layerType: LayerType,
+  bbox?: [number, number, number, number],
+  limit = 1000
+): Promise<LayerFeatureCollection> {
+  const params: Record<string, string | number> = { limit };
+  if (bbox) {
+    params.bbox = `${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]}`;
+  }
+  const response = await apiClient.get<LayerFeatureCollection>(`/api/layers/${layerType}/features`, {
+    params,
+  });
+  return response.data;
+}
+
+export async function fetchAssessmentMaskGeoJson(
+  assessmentId: string
+): Promise<GeoJSON.FeatureCollection> {
+  const response = await apiClient.get<GeoJSON.FeatureCollection>(
+    `/api/assessments/${assessmentId}/mask.geojson`
+  );
+  return response.data;
+}
+
+export async function fetchAssessmentExposureGeoJson(
+  assessmentId: string
+): Promise<GeoJSON.FeatureCollection> {
+  const response = await apiClient.get<GeoJSON.FeatureCollection>(
+    `/api/assessments/${assessmentId}/exposure.geojson`
+  );
+  return response.data;
+}
+
+export function getExposureGeoJsonUrl(assessmentId: string): string {
+  return `${API_BASE_URL}/api/assessments/${assessmentId}/exposure.geojson`;
 }

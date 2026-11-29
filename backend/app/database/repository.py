@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import get_settings
 from backend.app.database.models import AssessmentModel
 from backend.app.schemas.assessment import (
     AssessmentErrorInfo,
@@ -44,6 +45,19 @@ def model_to_response(
         if xmin is not None and ymin is not None and xmax is not None and ymax is not None:
             bounds = [float(xmin), float(ymin), float(xmax), float(ymax)]
             overlay_bounds = [[float(ymin), float(xmin)], [float(ymax), float(xmax)]]
+
+    # Prefer exact reprojected grid overlay_bounds from metadata.json when available
+    if model.result_path:
+        try:
+            settings = get_settings()
+            meta_path = settings.storage_path.parent / model.result_path / "metadata.json"
+            if meta_path.exists():
+                with open(meta_path, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+                    if meta.get("overlay_bounds"):
+                        overlay_bounds = meta["overlay_bounds"]
+        except Exception:
+            pass
 
     summary_obj: Optional[AssessmentSummary] = None
     if model.status == "completed" and model.summary:
