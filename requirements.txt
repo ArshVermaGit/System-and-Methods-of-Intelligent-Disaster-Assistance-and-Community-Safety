@@ -5,9 +5,10 @@ pydantic>=2.6.0
 pydantic-settings>=2.2.0
 
 # Database & Spatial Data
-# psycopg2-binary>=2.9.9
-# SQLAlchemy>=2.0.28
-# geoalchemy2>=0.14.0
+psycopg2-binary>=2.9.9
+SQLAlchemy>=2.0.28
+geoalchemy2>=0.14.0
+alembic>=1.13.0
 
 # Geospatial & Remote Sensing
 # numpy>=1.24.0

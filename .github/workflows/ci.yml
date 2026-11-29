@@ -85,6 +85,21 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
 
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: disaster_user
+          POSTGRES_PASSWORD: disaster_password_change_me
+          POSTGRES_DB: disaster_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -117,7 +132,32 @@ jobs:
           echo "Verifying Python syntax..."
           python -m compileall -q .
 
+      - name: Initialize Test Database
+        run: |
+          echo "Creating disaster_test_db on service container..."
+          python -c "
+          import psycopg2
+          from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+          conn = psycopg2.connect('postgresql://disaster_user:disaster_password_change_me@127.0.0.1:5432/disaster_db')
+          conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
+          cur = conn.cursor()
+          cur.execute('CREATE DATABASE disaster_test_db;')
+          cur.close()
+          conn.close()
+          "
+
+      - name: Run Database Migrations
+        env:
+          DATABASE_URL: postgresql+psycopg2://disaster_user:disaster_password_change_me@127.0.0.1:5432/disaster_test_db
+        run: |
+          echo "Running Alembic migrations on disaster_test_db..."
+          alembic upgrade head
+
       - name: Run Pytest Test Suite
+        env:
+          REQUIRE_DB: "1"
+          DATABASE_URL: postgresql+psycopg2://disaster_user:disaster_password_change_me@127.0.0.1:5432/disaster_db
+          TEST_DATABASE_URL: postgresql+psycopg2://disaster_user:disaster_password_change_me@127.0.0.1:5432/disaster_test_db
         run: |
           echo "Running test suite..."
           pytest -v --tb=short
