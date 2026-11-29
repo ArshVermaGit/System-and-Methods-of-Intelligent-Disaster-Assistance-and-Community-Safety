@@ -60,8 +60,9 @@ def test_system_info_endpoint():
     assert data["application"] == "NIRVYX"
     assert data["version"] == "1.0.0"
 
-    # Database status should be not_configured in Step 2
-    assert data["database"]["status"] == "not_configured"
+    # Database status reflects connectivity (ready, not_configured, or unavailable)
+    assert data["database"]["status"] in ("ready", "not_configured", "unavailable")
+    assert "message" in data["database"]
 
     # Models must report unavailable in Step 2 with explicit reasons
     assert data["models"]["flood"]["status"] == "unavailable"
@@ -134,3 +135,27 @@ def test_cors_rejected_origin():
     assert response.status_code == 200
     # Should NOT return the unauthorized origin in access-control-allow-origin
     assert response.headers.get("access-control-allow-origin") != "http://unauthorized-domain.com"
+
+
+def test_unreachable_database_returns_503_database_unavailable():
+    """Verify that unreachable database returns 503 DATABASE_UNAVAILABLE while /api/health works."""
+    from backend.app.core.errors import DatabaseUnavailableError
+    from backend.app.database.session import get_db
+
+    def mock_broken_db():
+        raise DatabaseUnavailableError("Database connection failed.")
+
+    app.dependency_overrides[get_db] = mock_broken_db
+    try:
+        response = client.get("/api/assessments")
+        assert response.status_code == 503
+        data = response.json()
+        assert "error" in data
+        assert data["error"]["code"] == "DATABASE_UNAVAILABLE"
+
+        # /api/health must still work without database
+        health_resp = client.get("/api/health")
+        assert health_resp.status_code == 200
+        assert health_resp.json()["status"] == "running"
+    finally:
+        app.dependency_overrides.pop(get_db, None)

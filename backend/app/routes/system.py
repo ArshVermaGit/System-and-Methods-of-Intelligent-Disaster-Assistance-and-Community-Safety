@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from backend.app.core.config import Settings, get_settings
+from backend.app.database.session import get_db_status
 from backend.app.schemas.system import SystemInfoResponse
 
 router = APIRouter(tags=["System Info"])
@@ -15,13 +16,19 @@ router = APIRouter(tags=["System Info"])
 )
 def get_system_info(settings: Settings = Depends(get_settings)):
     """Return diagnostic system info, model availability, database status, and limits."""
-    # Database is not yet connected in Step 2
+    db_status = get_db_status()
+    if db_status == "ready":
+        db_message = "PostgreSQL + PostGIS operational and responsive."
+    elif db_status == "not_configured":
+        db_message = "Database connection URL not configured."
+    else:
+        db_message = "Database configured but unreachable."
+
     database_status = {
-        "status": "not_configured",
-        "message": "Database connection and PostGIS tables not initialized (scheduled for Step 4)",
+        "status": db_status,
+        "message": db_message,
     }
 
-    # Models are not loaded in Step 2
     models_status = {
         "flood": {
             "status": "unavailable",
