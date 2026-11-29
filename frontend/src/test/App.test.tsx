@@ -37,16 +37,16 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
     });
   });
 
-  it('renders placeholder page for flood assessment', () => {
+  it('renders flood assessment page with input specs and form', () => {
     render(
       <MemoryRouter initialEntries={['/flood']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: /flood assessment/i })).toBeInTheDocument();
-    expect(screen.getByText(/scheduled for implementation in/i)).toBeInTheDocument();
-    expect(screen.getByText(/Step 5 \(Hazard Pipelines\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /flood hazard assessment/i })).toBeInTheDocument();
+    expect(screen.getByText(/CONTRACTS.md Section 6/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/source name/i)).toBeInTheDocument();
   });
 
   it('renders 404 page for unknown routes', () => {
@@ -73,6 +73,28 @@ describe('Dashboard Live Backend Status', () => {
       version: '1.0.0',
       environment: 'development',
     });
+    vi.spyOn(apiModule, 'fetchSystemInfo').mockResolvedValue({
+      application: 'NIRVYX',
+      version: '1.0.0',
+      environment: 'development',
+      database: { status: 'ready', message: 'PostGIS active' },
+      models: {
+        flood: { status: 'mock', reason: 'Mock model active' },
+        landslide: { status: 'mock', reason: 'Mock model active' },
+      },
+      input_specs: {
+        flood: { format: 'GeoTIFF', channels: 2, description: 'Sentinel-1 SAR' },
+        landslide: { format: 'HDF5', channels: 14, description: 'Landslide4Sense' },
+      },
+      limits: { max_upload_mb: 200, max_pixels: 25000000 },
+      disclaimer: 'Geographical overlap indicates potential exposure.',
+    });
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 5,
+      offset: 0,
+    });
 
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -80,14 +102,15 @@ describe('Dashboard Live Backend Status', () => {
       </MemoryRouter>
     );
 
-    // Initial loading or fast resolution
     await waitFor(() => {
       const badge = screen.getByTestId('connection-status');
       expect(badge).toHaveTextContent(/connected/i);
     });
 
-    expect(screen.getByText(/operational connection established with nirvyx api/i)).toBeInTheDocument();
-    expect(screen.getByText('v1.0.0')).toBeInTheDocument();
+    expect(screen.getByText(/● Operational/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total Assessments/i)).toBeInTheDocument();
+    expect(screen.getByText(/Flood Inundation/i)).toBeInTheDocument();
+    expect(screen.getByText(/Landslide Susceptibility/i)).toBeInTheDocument();
   });
 
   it('shows unreachable state with retry button when backend fails', async () => {
@@ -109,7 +132,6 @@ describe('Dashboard Live Backend Status', () => {
     const retryBtn = screen.getByRole('button', { name: /retry connection/i });
     expect(retryBtn).toBeInTheDocument();
 
-    // Click retry
     await act(async () => {
       fireEvent.click(retryBtn);
     });

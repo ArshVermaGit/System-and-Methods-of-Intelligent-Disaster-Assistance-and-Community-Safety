@@ -1,12 +1,23 @@
-import axios, { AxiosError } from 'axios';
-import type { ApiError, ApiErrorEnvelope, ApiHealthResponse, SystemInfoResponse } from '../types/api';
+import axios, { AxiosError, type AxiosProgressEvent } from 'axios';
+import type {
+  ApiError,
+  ApiErrorEnvelope,
+  ApiHealthResponse,
+  Assessment,
+  AssessmentsListResponse,
+  ExposureReport,
+  LayerImportResponse,
+  LayerSummary,
+  LayerType,
+  SystemInfoResponse,
+} from '../types/api';
 
 export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -28,13 +39,13 @@ export function parseApiError(error: unknown): ApiError {
     if (axiosError.code === 'ECONNABORTED' || axiosError.message.toLowerCase().includes('timeout')) {
       return {
         code: 'TIMEOUT',
-        message: 'The backend request timed out. Please check server responsiveness.',
+        message: 'The prediction or data request timed out. Processing satellite rasters may take extra time.',
       };
     }
     if (!axiosError.response) {
       return {
         code: 'NETWORK_ERROR',
-        message: `Unable to reach NIRVYX backend at ${API_BASE_URL}. Ensure the server is running.`,
+        message: `Unable to reach NIRVYX backend at ${API_BASE_URL}. Ensure the backend service is running.`,
       };
     }
     return {
@@ -54,18 +65,118 @@ export function parseApiError(error: unknown): ApiError {
   };
 }
 
-/**
- * Health check helper calling CONTRACTS.md Section 3 /api/health.
- */
+// --- Health & Diagnostic ---
+
 export async function fetchApiHealth(): Promise<ApiHealthResponse> {
   const response = await apiClient.get<ApiHealthResponse>('/api/health');
   return response.data;
 }
 
-/**
- * System diagnostic helper calling CONTRACTS.md Section 3 /api/system/info.
- */
 export async function fetchSystemInfo(): Promise<SystemInfoResponse> {
   const response = await apiClient.get<SystemInfoResponse>('/api/system/info');
   return response.data;
+}
+
+// --- Hazard Predictions ---
+
+/**
+ * Submit flood prediction raster with progress callback.
+ * Long timeout (120s) and headers omitted so browser sets multipart boundary.
+ */
+export async function predictFlood(
+  formData: FormData,
+  onUploadProgress?: (progressEvent: AxiosProgressEvent) => void
+): Promise<Assessment> {
+  const response = await apiClient.post<Assessment>('/api/flood/predict', formData, {
+    timeout: 120000,
+    headers: {
+      'Content-Type': undefined, // Let axios set boundary
+    },
+    onUploadProgress,
+  });
+  return response.data;
+}
+
+/**
+ * Submit landslide prediction raster/HDF5 with progress callback.
+ */
+export async function predictLandslide(
+  formData: FormData,
+  onUploadProgress?: (progressEvent: AxiosProgressEvent) => void
+): Promise<Assessment> {
+  const response = await apiClient.post<Assessment>('/api/landslide/predict', formData, {
+    timeout: 120000,
+    headers: {
+      'Content-Type': undefined,
+    },
+    onUploadProgress,
+  });
+  return response.data;
+}
+
+// --- Assessments & History ---
+
+export interface FetchAssessmentsParams {
+  hazard_type?: 'flood' | 'landslide';
+  status?: 'processing' | 'completed' | 'failed';
+  limit?: number;
+  offset?: number;
+}
+
+export async function fetchAssessments(params?: FetchAssessmentsParams): Promise<AssessmentsListResponse> {
+  const response = await apiClient.get<AssessmentsListResponse>('/api/assessments', {
+    params,
+  });
+  return response.data;
+}
+
+export async function fetchAssessment(id: string): Promise<Assessment> {
+  const response = await apiClient.get<Assessment>(`/api/assessments/${id}`);
+  return response.data;
+}
+
+// --- Exposure ---
+
+export async function fetchAssessmentExposure(id: string): Promise<ExposureReport> {
+  const response = await apiClient.get<ExposureReport>(`/api/assessments/${id}/exposure`);
+  return response.data;
+}
+
+export async function computeAssessmentExposure(
+  id: string,
+  layers?: LayerType[]
+): Promise<ExposureReport> {
+  const body = layers ? { layers } : {};
+  const response = await apiClient.post<ExposureReport>(`/api/assessments/${id}/exposure`, body);
+  return response.data;
+}
+
+// --- Layers ---
+
+export async function fetchLayers(): Promise<LayerSummary[]> {
+  const response = await apiClient.get<LayerSummary[]>('/api/layers');
+  return response.data;
+}
+
+export async function uploadLayer(formData: FormData): Promise<LayerImportResponse> {
+  const response = await apiClient.post<LayerImportResponse>('/api/layers', formData, {
+    headers: {
+      'Content-Type': undefined,
+    },
+  });
+  return response.data;
+}
+
+// --- Direct Asset URL Builders ---
+
+export function getOverlayImageUrl(assessmentId: string): string {
+  return `${API_BASE_URL}/api/assessments/${assessmentId}/overlay.png`;
+}
+
+export function getMaskGeoJsonUrl(assessmentId: string): string {
+  return `${API_BASE_URL}/api/assessments/${assessmentId}/mask.geojson`;
+}
+
+export function getFileDownloadUrl(assessmentId: string, kind: 'mask' | 'probability'): string {
+  return `${API_BASE_URL}/api/assessments/${assessmentId}/files/${kind}`;
 }

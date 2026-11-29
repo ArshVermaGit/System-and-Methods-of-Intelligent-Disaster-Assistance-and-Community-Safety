@@ -10,11 +10,52 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 4 | `feat/step-4-database` | `done` | 2026-11-29 | PostgreSQL + PostGIS database, Alembic migrations, and assessment history API |
 | 5 | `feat/step-5-model-integration` | `done` | 2026-11-29 | Flood and landslide prediction pipelines, raster validation, and model contracts |
 | 6 | `feat/step-6-exposure` | `done` | 2026-11-29 | Geospatial exposure analysis, reference layers, and OpenStreetMap integration |
-| 7 | `feat/step-7-dashboard-pages` | `pending` | — | Dashboard pages |
+| 7 | `feat/step-7-dashboard` | `done` | 2026-11-29 | Dashboard pages (flood/landslide forms, history, exposure, system info) |
 | 8 | `feat/step-8-interactive-map` | `pending` | — | Interactive map |
 | 9 | `test/step-9-system-testing` | `pending` | — | System testing and report |
 | 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 7 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - TypeScript types synchronized with OpenAPI schema in `frontend/src/types/api.ts` (`Assessment`, `AssessmentsListResponse`, `ExposureReport`, `ExposureLayerSummary`, `ExposureFeature`, `SystemInfoResponse`, `LayerImportResponse`).
+  - API Client (`frontend/src/lib/api.ts`):
+    - Added `predictFlood` and `predictLandslide` with 120-second timeout, `onUploadProgress` callbacks, and unconstrained Content-Type allowing the browser to set multipart boundaries.
+    - Added `fetchAssessments` with hazard and status filtering, `fetchAssessment` detail, `fetchAssessmentExposure`, `computeAssessmentExposure`, `fetchLayers`, and `uploadLayer`.
+    - Added direct asset URL builders for `overlay.png`, `mask.geojson`, `files/mask`, and `files/probability`.
+    - Robust `parseApiError` handling Axios errors, timeouts, and network connection dropouts into `{ code, message, details }`.
+  - Reusable UI Components:
+    - `MockBadge` (`frontend/src/components/MockBadge.tsx`): Prominent amber badge rendered whenever `is_mock=true` with descriptive tooltip.
+    - `ErrorAlert` (`frontend/src/components/ErrorAlert.tsx`): Standardized error display showing error code, message, dismiss button, and validation details table.
+    - `AssessmentResultView` (`frontend/src/components/AssessmentResultView.tsx`): Comprehensive result display including assessment ID, hazard badge, status indicator, source name, model version, acquisition and processing timestamps, detection metrics (hazard fraction, metric area in km², pixel counts, threshold), visual overlay preview image, non-georeferenced warning notice, direct asset download links, and deep-link to Exposure analysis.
+  - Core Dashboard Pages:
+    - `FloodPage` (`frontend/src/pages/FloodPage.tsx`): Sentinel-1 SAR form with CONTRACTS.md Section 6 input specs, client-side format (`.tif`, `.tiff`) and size (200MB) checks, source name, ISO acquisition timestamp with timezone offset, upload progress bar, processing indicator, and integrated result view.
+    - `LandslidePage` (`frontend/src/pages/LandslidePage.tsx`): 14-band GeoTIFF / HDF5 form with input specs, client format checks (`.tif`, `.tiff`, `.h5`, `.hdf5`), source name, processing state, and non-georeferenced warning banner for unreferenced patches.
+    - `Dashboard` (`frontend/src/pages/Dashboard.tsx`): Operational overview with live health cards (API health, PostGIS database status, inference mode), assessment counts (total, flood inundation, landslide susceptibility), quick action buttons, and recent assessments table.
+    - `HistoryPage` (`frontend/src/pages/HistoryPage.tsx`): Historical assessments table with hazard and status dropdown filters, pagination controls, formatted timestamps, mock badges, georeferencing status, and direct detail view links.
+    - `AssessmentDetailPage` (`frontend/src/pages/AssessmentDetailPage.tsx`): Dedicated assessment detail view at `/history/:id` supporting page reloads, displaying full metadata, overlay preview, file downloads, and embedded exposure report.
+    - `ExposurePage` (`frontend/src/pages/ExposurePage.tsx`): Georeferenced assessment selector, layer checkboxes, exposure calculation button, layer summary cards with distinct `NO DATA` badges and border styling, exposed features table with metric overlap and coverage percentages, GeoJSON layer upload form, and mandatory disclaimer banner (*"Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility."*).
+    - `SystemInfoPage` (`frontend/src/pages/SystemInfoPage.tsx`): Diagnostic page displaying runtime limits, database health, inference engines, sensor input channels, data provenance, team ownership attribution, and official disclaimer.
+  - Routing & Navigation (`frontend/src/App.tsx`):
+    - Configured client-side routing for `/`, `/flood`, `/landslide`, `/history`, `/history/:id`, `/exposure`, `/system`, `/map` placeholder, and `*` not found page.
+    - Updated navigation bar and responsive styling in `frontend/src/styles/theme.css`.
+  - Testing (`frontend/src/test/`):
+    - `App.test.tsx`: 5 tests covering navigation links, 404 handling, and live dashboard health connection/retry states.
+    - `DashboardPages.test.tsx`: 7 tests covering Flood form validation and submission, Landslide non-georeferenced handling, History page filtering, Detail page view with exposure, Exposure page calculation and `NO DATA` rendering, and System Info page diagnostic rendering.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (12 of 12 tests passed, zero lint/type errors, production bundle built cleanly).
+  - `./venv/bin/ruff check .`: Passed (0 errors).
+  - `./venv/bin/ruff format --check .`: Passed (52 files formatted).
+  - `./venv/bin/pytest -v`: Passed (16 passed, 24 DB-dependent tests skipped without Docker).
+  - `./venv/bin/pre-commit run --all-files`: Passed (all hooks green).
+- **Open items / Hand-off:**
+  - Push `feat/step-7-dashboard` and open PR to merge into `main`.
+  - Next step: Step 8 (`feat/step-8-interactive-map`).
 
 ---
 
