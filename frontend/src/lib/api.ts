@@ -1,0 +1,71 @@
+import axios, { AxiosError } from 'axios';
+import type { ApiError, ApiErrorEnvelope, ApiHealthResponse, SystemInfoResponse } from '../types/api';
+
+export const API_BASE_URL: string =
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+/**
+ * Standardizes API responses, network failures, and timeouts into { code, message, details }.
+ */
+export function parseApiError(error: unknown): ApiError {
+  if (axios.isAxiosError(error)) {
+    const axiosError = error as AxiosError<ApiErrorEnvelope>;
+    if (axiosError.response?.data?.error) {
+      return {
+        code: axiosError.response.data.error.code || 'API_ERROR',
+        message: axiosError.response.data.error.message || 'An error was returned by the server.',
+        details: axiosError.response.data.error.details,
+      };
+    }
+    if (axiosError.code === 'ECONNABORTED' || axiosError.message.toLowerCase().includes('timeout')) {
+      return {
+        code: 'TIMEOUT',
+        message: 'The backend request timed out. Please check server responsiveness.',
+      };
+    }
+    if (!axiosError.response) {
+      return {
+        code: 'NETWORK_ERROR',
+        message: `Unable to reach NIRVYX backend at ${API_BASE_URL}. Ensure the server is running.`,
+      };
+    }
+    return {
+      code: `HTTP_${axiosError.response.status}`,
+      message: axiosError.message || `HTTP error ${axiosError.response.status}`,
+    };
+  }
+  if (error instanceof Error) {
+    return {
+      code: 'UNKNOWN_ERROR',
+      message: error.message,
+    };
+  }
+  return {
+    code: 'UNKNOWN_ERROR',
+    message: 'An unexpected application error occurred.',
+  };
+}
+
+/**
+ * Health check helper calling CONTRACTS.md Section 3 /api/health.
+ */
+export async function fetchApiHealth(): Promise<ApiHealthResponse> {
+  const response = await apiClient.get<ApiHealthResponse>('/api/health');
+  return response.data;
+}
+
+/**
+ * System diagnostic helper calling CONTRACTS.md Section 3 /api/system/info.
+ */
+export async function fetchSystemInfo(): Promise<SystemInfoResponse> {
+  const response = await apiClient.get<SystemInfoResponse>('/api/system/info');
+  return response.data;
+}
