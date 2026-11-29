@@ -54,3 +54,7 @@ alembic check
 # Generate static schema SQL
 alembic upgrade head --sql > database/schema/schema.sql
 ```
+
+## Detailed Documentation
+
+For entity-relationship diagrams, table attribute descriptions, spatial indexing details, and PostGIS query examples, see [Database Architecture & Migrations Documentation](../docs/DATABASE.md).

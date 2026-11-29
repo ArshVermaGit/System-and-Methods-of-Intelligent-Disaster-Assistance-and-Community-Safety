@@ -24,21 +24,35 @@ This document outlines the development workflow, coding standards, pull request 
 
 2. **Set up Python Virtual Environment:**
    ```bash
-   python -m venv venv
+   python3 -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
    pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 
 3. **Install Pre-commit Hooks:**
    ```bash
-   pip install pre-commit
    pre-commit install
    ```
 
-4. **Configure Environment Variables:**
+4. **Start Database & Migrations:**
+   ```bash
+   docker compose up -d db
+   alembic upgrade head
+   ```
+
+5. **Configure Environment Variables:**
    ```bash
    cp .env.example .env
    # Edit .env with your local credentials. NEVER commit .env to git!
+   ```
+
+6. **Frontend Setup (if developing UI):**
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env
+   cd ..
    ```
 
 ---
