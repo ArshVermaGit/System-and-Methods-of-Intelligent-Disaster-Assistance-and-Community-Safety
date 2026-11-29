@@ -86,7 +86,7 @@ export interface Assessment {
   source_name: string;
   acquisition_time: string | null;
   processing_time: string;
-  processing_duration_ms: number;
+  processing_duration_ms: number | null;
   model_version: string | null;
   is_mock: boolean;
   is_georeferenced: boolean;
@@ -100,12 +100,16 @@ export interface Assessment {
   created_at: string;
 }
 
+export type AssessmentResponse = Assessment;
+
 export interface AssessmentsListResponse {
   items: Assessment[];
   total: number;
   limit: number;
   offset: number;
 }
+
+export type AssessmentListResponse = AssessmentsListResponse;
 
 // --- Exposure Assessment Schema ---
 
@@ -122,7 +126,7 @@ export interface ExposureLayerSummary {
 }
 
 export interface ExposureFeature {
-  feature_id: number;
+  feature_id: number | null;
   layer_type: LayerType;
   name: string | null;
   geometry_type: string;
@@ -134,11 +138,17 @@ export interface ExposureFeature {
   is_exposed: boolean;
 }
 
+export type ExposureFeatureResult = ExposureFeature;
+
 export interface ExposureReport {
   assessment_id: string;
   disclaimer: string;
   layers: ExposureLayerSummary[];
   features: ExposureFeature[];
+}
+
+export interface ExposureComputeRequest {
+  layers?: LayerType[] | null;
 }
 
 // --- Layer Metadata Schema ---
@@ -147,6 +157,26 @@ export interface LayerSummary {
   layer_type: LayerType;
   feature_count: number;
   sources: string[];
+}
+
+export type LayerSummaryResponse = LayerSummary;
+
+export interface LayerImportResponse {
+  layer_type: string;
+  feature_count: number;
+  source: string;
+  message: string;
+}
+
+export interface LayerFeatureCollection {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id?: unknown;
+    properties: Record<string, unknown>;
+    geometry: Record<string, unknown>;
+  }>;
+  truncated: boolean;
 }
 
 // --- Standard API Error Envelope ---
