@@ -1,0 +1,5 @@
+# Machine Learning & Deep Learning Frameworks (Local Development with Real Checkpoints)
+-r requirements.txt
+torch>=2.2.0
+torchvision>=0.17.0
+scikit-learn>=1.4.0
