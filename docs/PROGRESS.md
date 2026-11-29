@@ -8,13 +8,46 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 2 | `feat/step-2-backend` | `done` | 2026-11-28 | FastAPI backend architecture, settings, error hierarchy, health endpoints |
 | 3 | `feat/step-3-frontend` | `done` | 2026-11-29 | React frontend connected to backend (first milestone) |
 | 4 | `feat/step-4-database` | `done` | 2026-11-29 | PostgreSQL + PostGIS database, Alembic migrations, and assessment history API |
-| 5 | `feat/step-5-hazard-pipelines` | `pending` | — | Flood and landslide pipelines |
+| 5 | `feat/step-5-model-integration` | `done` | 2026-11-29 | Flood and landslide prediction pipelines, raster validation, and model contracts |
 | 6 | `feat/step-6-geospatial-exposure` | `pending` | — | Geospatial and exposure analysis |
 | 7 | `feat/step-7-dashboard-pages` | `pending` | — | Dashboard pages |
 | 8 | `feat/step-8-interactive-map` | `pending` | — | Interactive map |
 | 9 | `test/step-9-system-testing` | `pending` | — | System testing and report |
 | 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 5 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - Added geospatial dependencies to `requirements.txt`: `numpy>=1.24.0`, `rasterio>=1.3.9`, `geopandas>=0.14.3`, `shapely>=2.0.3`, `pyproj>=3.6.0`, `pillow>=10.2.0`, `h5py>=3.10.0`, `python-multipart>=0.0.9`.
+  - Created `requirements-ml.txt` holding machine learning libraries (`torch`, `torchvision`, `scikit-learn`) separated from CI dependencies.
+  - Implemented `backend/app/services/contracts.py`: defined `PredictionResult` and strict `validate_predictor_output()` validating return dictionary, shapes, dtypes, probability bounds [0, 1], binary masks (0, 1), and metadata.
+  - Implemented `backend/app/services/storage.py`: safe file naming, streaming uploads enforcing `MAX_UPLOAD_BYTES`, SHA-256 calculation on the fly, and structured result directories.
+  - Implemented `backend/app/services/input_validation.py`: separate flood and landslide input validators per CONTRACTS.md Section 6. Validates raster dimensions against `MAX_PIXELS` before reading pixel arrays, converts nodata to NaN, requires CRS for flood GeoTIFFs, and supports 14-band GeoTIFF and 14-channel HDF5 for landslide.
+  - Implemented `backend/app/services/mock_predictors.py`: deterministic, reproducible mock predictors for flood and landslide when `MODEL_MODE=mock`, reporting `is_mock=True` and `model_version="mock-0"` without silent fallbacks.
+  - Implemented `backend/app/services/flood_service.py` and `backend/app/services/landslide_service.py`: thread-safe lazy loaders, model status checks, inference execution, database event logging, and proper error mappings (`MODEL_UNAVAILABLE`, `INFERENCE_FAILED`).
+  - Implemented `backend/app/services/geospatial/outputs.py`: writes outputs per CONTRACTS.md Section 8 (`mask.tif`, `probability.tif`, `overlay.png` transparent RGBA in EPSG:3857, `mask.geojson` in EPSG:4326, `metadata.json`), calculates hazard area in projected UTM CRS.
+  - Implemented prediction endpoints in `backend/app/routes/predict.py` (`POST /api/flood/predict`, `POST /api/landslide/predict`) and asset endpoints in `backend/app/routes/assessments.py` (`/api/assessments/{id}/overlay.png`, `/mask.geojson`, `/files/{kind}`).
+  - Updated `backend/app/routes/system.py` to dynamically report real model status (`ready`, `mock`, or `unavailable`).
+  - Added synthetic test sample generator `scripts/make_sample_inputs.py` writing to `data/raw/samples/`.
+  - Created CLI model verification tool `scripts/check_predictor.py` for teammates to test their models against the interface.
+  - Wrote handover and contract documentation in `docs/MODEL_INTEGRATION.md` for teammates Ayush and Akshay.
+  - Added comprehensive pipeline tests in `tests/backend/test_pipelines.py` covering format validation, missing CRS, cross-endpoint rejection, mock execution, failed rows, nan handling, overlay bounds, and system info status.
+- **Checks run:**
+  - `REQUIRE_DB=1 ./venv/bin/pytest -v`: Passed (34 passed in 2.45s).
+  - `ruff check .`: Passed (All checks passed).
+  - `ruff format --check .`: Passed (43 files already formatted).
+  - `pre-commit run --all-files`: Passed (all hooks green).
+  - Frontend checks (`cd frontend && npm run lint && npm run typecheck && npm test && npm run build`): Passed (5 tests passed, build successful).
+  - Generated sample inputs via `scripts/make_sample_inputs.py`: Successfully generated flood GeoTIFF, landslide GeoTIFF, and landslide HDF5.
+  - Verified real mode without checkpoints returns `MODEL_UNAVAILABLE` and mock mode returns 201 Created with persisted outputs.
+- **Open items / Hand-off:**
+  - Arsh to push `feat/step-5-model-integration` and open PR to merge into `main`.
+  - Next step: Step 6 (`feat/step-6-geospatial-exposure`).
 
 ---
 

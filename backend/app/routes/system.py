@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends
 from backend.app.core.config import Settings, get_settings
 from backend.app.database.session import get_db_status
 from backend.app.schemas.system import SystemInfoResponse
+from backend.app.services.flood_service import get_flood_model_status
+from backend.app.services.landslide_service import get_landslide_model_status
 
 router = APIRouter(tags=["System Info"])
 
@@ -30,16 +32,8 @@ def get_system_info(settings: Settings = Depends(get_settings)):
     }
 
     models_status = {
-        "flood": {
-            "status": "unavailable",
-            "reason": ("Flood segmentation predictor module not yet loaded (scheduled for Step 5)"),
-        },
-        "landslide": {
-            "status": "unavailable",
-            "reason": (
-                "Landslide segmentation predictor module not yet loaded (scheduled for Step 5)"
-            ),
-        },
+        "flood": get_flood_model_status(),
+        "landslide": get_landslide_model_status(),
     }
 
     limits = {
