@@ -49,6 +49,25 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
     expect(screen.getByLabelText(/source name/i)).toBeInTheDocument();
   });
 
+  it('renders interactive map page on /map', async () => {
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 100,
+      offset: 0,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/map']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: /interactive gis hazard map/i })
+    ).toBeInTheDocument();
+  });
+
   it('renders 404 page for unknown routes', () => {
     render(
       <MemoryRouter initialEntries={['/nonexistent-route']}>

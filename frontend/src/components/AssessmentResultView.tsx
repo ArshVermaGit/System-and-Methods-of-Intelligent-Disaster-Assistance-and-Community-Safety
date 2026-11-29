@@ -61,13 +61,23 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
           </p>
         </div>
 
-        {isCompleted && showExposureLink && assessment.is_georeferenced && (
-          <Link
-            to={`/exposure?assessment_id=${assessment.assessment_id}`}
-            className="btn btn-primary btn-sm"
-          >
-            📊 Run Exposure Analysis
-          </Link>
+        {isCompleted && assessment.is_georeferenced && (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link
+              to={`/map?assessment=${assessment.assessment_id}`}
+              className="btn btn-secondary btn-sm"
+            >
+              🗺️ View on Map
+            </Link>
+            {showExposureLink && (
+              <Link
+                to={`/exposure?assessment_id=${assessment.assessment_id}`}
+                className="btn btn-primary btn-sm"
+              >
+                📊 Run Exposure Analysis
+              </Link>
+            )}
+          </div>
         )}
       </div>
 

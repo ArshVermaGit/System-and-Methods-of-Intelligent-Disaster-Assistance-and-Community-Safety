@@ -190,12 +190,23 @@ export const HistoryPage: React.FC = () => {
                       {new Date(item.created_at).toLocaleString()}
                     </td>
                     <td>
-                      <Link
-                        to={`/history/${item.assessment_id}`}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        View Detail
-                      </Link>
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <Link
+                          to={`/history/${item.assessment_id}`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          View Detail
+                        </Link>
+                        {item.is_georeferenced && item.status === 'completed' && (
+                          <Link
+                            to={`/map?assessment=${item.assessment_id}`}
+                            className="btn btn-secondary btn-sm"
+                            title="View on interactive GIS map"
+                          >
+                            🗺️ Map
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
