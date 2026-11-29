@@ -1,0 +1,146 @@
+"""API endpoints for geographical reference layers per CONTRACTS.md Section 3."""
+
+import json
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from sqlalchemy.orm import Session
+
+from backend.app.core.config import get_settings
+from backend.app.core.errors import FileTooLargeError, InvalidInputError
+from backend.app.database.session import get_db
+from backend.app.schemas.layer import (
+    ALLOWED_LAYER_TYPES,
+    LayerFeatureCollection,
+    LayerImportResponse,
+    LayerSummaryResponse,
+)
+from backend.app.services.geospatial.layers import (
+    import_geojson_layer,
+    list_layers_summary,
+    query_layer_features,
+)
+
+router = APIRouter(prefix="/api/layers", tags=["Layers"])
+
+
+@router.get(
+    "",
+    response_model=List[LayerSummaryResponse],
+    summary="List Layers Summary",
+    description="Returns feature count and data sources for all supported reference layers.",
+)
+def get_layers(
+    db: Session = Depends(get_db),
+) -> List[LayerSummaryResponse]:
+    """Retrieve summary of all reference layers."""
+    return list_layers_summary(db)
+
+
+@router.get(
+    "/{layer_type}/features",
+    response_model=LayerFeatureCollection,
+    summary="Query Layer Features",
+    description="Query features for a layer with optional bounding box and limit.",
+)
+def get_features(
+    layer_type: str,
+    bbox: Optional[str] = Query(
+        None,
+        description="Bounding box in EPSG:4326 format: west,south,east,north",
+    ),
+    limit: int = Query(
+        1000,
+        ge=1,
+        le=5000,
+        description="Maximum number of features to return (max 5000)",
+    ),
+    db: Session = Depends(get_db),
+) -> LayerFeatureCollection:
+    """Retrieve features for a layer with optional bbox filter."""
+    if layer_type not in ALLOWED_LAYER_TYPES:
+        raise InvalidInputError(
+            f"Invalid layer_type '{layer_type}'. Allowed types: {', '.join(ALLOWED_LAYER_TYPES)}."
+        )
+
+    parsed_bbox = None
+    if bbox:
+        parts = bbox.split(",")
+        if len(parts) != 4:
+            raise InvalidInputError(
+                "Parameter 'bbox' must contain 4 comma-separated values: west,south,east,north."
+            )
+        try:
+            west, south, east, north = (float(p.strip()) for p in parts)
+        except ValueError as exc:
+            raise InvalidInputError("Bounding box coordinates must be valid numbers.") from exc
+
+        if west < -180.0 or east > 180.0 or south < -90.0 or north > 90.0:
+            raise InvalidInputError(
+                "Bounding box coordinates out of range for EPSG:4326. "
+                "Expected longitude in [-180, 180] and latitude in [-90, 90]."
+            )
+        if west > east:
+            raise InvalidInputError(
+                "Bounding box west longitude cannot be greater than east longitude."
+            )
+        if south > north:
+            raise InvalidInputError(
+                "Bounding box south latitude cannot be greater than north latitude."
+            )
+
+        parsed_bbox = (west, south, east, north)
+
+    return query_layer_features(db, layer_type=layer_type, bbox=parsed_bbox, limit=limit)
+
+
+@router.post(
+    "",
+    response_model=LayerImportResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Import GeoJSON Layer",
+    description="Upload a GeoJSON FeatureCollection in EPSG:4326 to populate a layer.",
+)
+async def import_layer(
+    file: UploadFile = File(..., description="GeoJSON FeatureCollection file"),
+    layer_type: str = Form(..., description="Target layer type"),
+    source: str = Form(
+        ..., description="Data provenance attribution (e.g. © OpenStreetMap contributors)"
+    ),
+    db: Session = Depends(get_db),
+) -> LayerImportResponse:
+    """Validate and import a GeoJSON reference layer."""
+    if layer_type not in ALLOWED_LAYER_TYPES:
+        raise InvalidInputError(
+            f"Invalid layer_type '{layer_type}'. Allowed types: {', '.join(ALLOWED_LAYER_TYPES)}."
+        )
+
+    clean_source = source.strip()
+    if not clean_source:
+        raise InvalidInputError("Source attribution parameter cannot be empty.")
+
+    settings = get_settings()
+    content = await file.read()
+    if len(content) > settings.max_upload_bytes:
+        raise FileTooLargeError(
+            f"Uploaded GeoJSON file exceeds limit of {settings.MAX_UPLOAD_MB} MB."
+        )
+
+    try:
+        data = json.loads(content.decode("utf-8"))
+    except Exception as exc:
+        raise InvalidInputError(f"Uploaded file is not valid JSON: {str(exc)}") from exc
+
+    count = import_geojson_layer(
+        db=db,
+        layer_type=layer_type,
+        source=clean_source,
+        geojson_data=data,
+    )
+
+    return LayerImportResponse(
+        layer_type=layer_type,
+        feature_count=count,
+        source=clean_source,
+        message=f"Successfully imported/updated {count} features for layer '{layer_type}'.",
+    )

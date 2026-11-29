@@ -64,6 +64,11 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def max_upload_bytes(self) -> int:
+        """Maximum upload size in bytes."""
+        return self.MAX_UPLOAD_MB * 1024 * 1024
+
+    @property
     def storage_path(self) -> Path:
         """Resolve storage path relative to repo root."""
         path = Path(self.STORAGE_DIR)

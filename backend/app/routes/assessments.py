@@ -1,7 +1,7 @@
 """Assessment route handlers for querying history, records, and GIS assets."""
 
 import uuid
-from typing import Literal, Optional
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse
@@ -14,6 +14,12 @@ from backend.app.database.session import get_db
 from backend.app.schemas.assessment import (
     AssessmentListResponse,
     AssessmentResponse,
+)
+from backend.app.schemas.exposure import ExposureComputeRequest, ExposureReport
+from backend.app.services.geospatial.exposure import (
+    get_exposure_geojson,
+    get_exposure_report,
+    run_exposure_analysis,
 )
 
 router = APIRouter(prefix="/api/assessments", tags=["Assessments"])
@@ -171,3 +177,53 @@ def get_assessment_file(
 
     filename = f"{assessment.hazard_type}_{assessment_id}_{kind}.tif"
     return FileResponse(tif_path, media_type="image/tiff", filename=filename)
+
+
+@router.post(
+    "/{assessment_id}/exposure",
+    response_model=ExposureReport,
+    summary="Compute Exposure Analysis",
+    description="Calculate exposure for an assessment across specified or all layers.",
+)
+def compute_assessment_exposure(
+    assessment_id: uuid.UUID,
+    body: Optional[ExposureComputeRequest] = None,
+    db: Session = Depends(get_db),
+) -> ExposureReport:
+    """Trigger exposure analysis for an assessment."""
+    target_layers = body.layers if body else None
+    return run_exposure_analysis(db=db, assessment_id=assessment_id, layers=target_layers)
+
+
+@router.get(
+    "/{assessment_id}/exposure",
+    response_model=ExposureReport,
+    summary="Get Exposure Report",
+    description="Retrieve the latest exposure assessment report.",
+)
+def get_assessment_exposure(
+    assessment_id: uuid.UUID,
+    db: Session = Depends(get_db),
+) -> ExposureReport:
+    """Retrieve exposure report for an assessment, computing it if not yet performed."""
+    report = get_exposure_report(db=db, assessment_id=assessment_id)
+    if not report.layers:
+        # Not yet computed; compute now
+        report = run_exposure_analysis(db=db, assessment_id=assessment_id)
+    return report
+
+
+@router.get(
+    "/{assessment_id}/exposure.geojson",
+    summary="Get Exposed Features GeoJSON",
+    description="Retrieve exposed features as an EPSG:4326 GeoJSON FeatureCollection.",
+)
+def get_assessment_exposure_geojson(
+    assessment_id: uuid.UUID,
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Retrieve GeoJSON FeatureCollection of exposed features."""
+    report = get_exposure_report(db=db, assessment_id=assessment_id)
+    if not report.layers:
+        run_exposure_analysis(db=db, assessment_id=assessment_id)
+    return get_exposure_geojson(db=db, assessment_id=assessment_id)

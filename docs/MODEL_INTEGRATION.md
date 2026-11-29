@@ -1,7 +1,7 @@
 # NIRVYX Model Integration Guide & Handover Contract
 
-**Target Audience:** Ayush Gupta (Flood Model Owner) & Akshay Ujjwal (Landslide Model Owner)  
-**Author:** Arsh Verma (Backend, Geospatial, & System Integration)  
+**Target Audience:** Ayush Gupta (Flood Model Owner) & Akshay Ujjwal (Landslide Model Owner)
+**Author:** Arsh Verma (Backend, Geospatial, & System Integration)
 **Status:** Active Interface Specification (EPICS Phase I)
 
 ---
