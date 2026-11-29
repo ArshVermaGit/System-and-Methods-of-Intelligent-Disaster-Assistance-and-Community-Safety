@@ -9,12 +9,61 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 3 | `feat/step-3-frontend` | `done` | 2026-11-29 | React frontend connected to backend (first milestone) |
 | 4 | `feat/step-4-database` | `done` | 2026-11-29 | PostgreSQL + PostGIS database, Alembic migrations, and assessment history API |
 | 5 | `feat/step-5-model-integration` | `done` | 2026-11-29 | Flood and landslide prediction pipelines, raster validation, and model contracts |
-| 6 | `feat/step-6-geospatial-exposure` | `pending` | — | Geospatial and exposure analysis |
+| 6 | `feat/step-6-exposure` | `done` | 2026-11-29 | Geospatial exposure analysis, reference layers, and OpenStreetMap integration |
 | 7 | `feat/step-7-dashboard-pages` | `pending` | — | Dashboard pages |
 | 8 | `feat/step-8-interactive-map` | `pending` | — | Interactive map |
 | 9 | `test/step-9-system-testing` | `pending` | — | System testing and report |
 | 10 | `docs/step-10-documentation` | `pending` | — | Documentation and deliverables |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+
+---
+
+## Step 6 Details
+
+- **Date:** 2026-11-29
+- **Status:** `done`
+- **What changed:**
+  - Implemented Layer Pydantic schemas in `backend/app/schemas/layer.py` (`LayerSummaryResponse`, `LayerImportResponse`, `GeoJSONFeature`, `LayerFeatureCollection`) and Exposure schemas in `backend/app/schemas/exposure.py` (`ExposureComputeRequest`, `ExposureLayerSummary`, `ExposureFeatureResult`, `ExposureReport`).
+  - Implemented reference layer service in `backend/app/services/geospatial/layers.py`:
+    - Strict validation of GeoJSON structure, coordinates within EPSG:4326 range, geometry type permissions per layer, and topological validity (`shapely.is_valid`).
+    - Clean error handling with `INVALID_GEOMETRY` (422) returning feature indexes and failure reasons without silent repair.
+    - PostgreSQL batch upsert via `ON CONFLICT (layer_type, source, source_feature_id) DO UPDATE` to update existing records instead of duplicating.
+    - Layer summary listing and bounding box query with truncation detection.
+  - Implemented Layer API endpoints in `backend/app/routes/layers.py`:
+    - `GET /api/layers`: Reports all 5 standard layers (`roads`, `buildings`, `settlements`, `admin_boundaries`, `infrastructure`), feature counts, and provenance sources.
+    - `GET /api/layers/{layer_type}/features`: Spatial query supporting `bbox` (west,south,east,north) with coordinate validation and `limit` (max 5000).
+    - `POST /api/layers`: Multipart file upload with size validation, attribution tracking, and transactional import. Mounted router in `backend/app/main.py`.
+  - Implemented exposure calculation engine in `backend/app/services/geospatial/exposure.py`:
+    - Validates assessment status is `completed` and georeferenced (`NOT_GEOREFERENCED` / `ASSESSMENT_NOT_COMPLETED` 409 handling).
+    - Uses local projected UTM CRS (`estimate_utm_crs()`) for all metric area and length calculations.
+    - Indexed spatial candidate selection via PostGIS `ST_Intersects`.
+    - Handles polygon, line, and point geometries; computes `total_value`, `exposed_value`, `exposure_percent`, and `coverage_percent`.
+    - Touching-only contact (zero overlap area/length) is properly excluded from exposure.
+    - Empty hazard masks handled cleanly; layers with zero candidate features inside the footprint record `no_data` status.
+    - Full transaction persistence: replaces prior results and summaries on recomputation without duplicates.
+    - Standardized disclaimer: *"Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility."*
+  - Added assessment exposure endpoints in `backend/app/routes/assessments.py`:
+    - `POST /api/assessments/{id}/exposure`
+    - `GET /api/assessments/{id}/exposure`
+    - `GET /api/assessments/{id}/exposure.geojson`
+  - Created developer and automation scripts:
+    - `scripts/fetch_osm.py`: Overpass API client with bounding-box limit, polite retries, descriptive User-Agent, and ODbL attribution.
+    - `scripts/import_layers.py`: CLI layer importer for single files or directories.
+    - `scripts/make_sample_osm.py`: Generates deterministic synthetic reference layers for offline development and testing.
+  - Comprehensive unit and integration test suite in `tests/backend/test_exposure.py`:
+    - Known geometry calculations (building half covered = 50%, road half covered = 50%, point inside/outside, touching edge, no overlap, `no_data`, UTM metric calculations, idempotency).
+    - Invalid geometry rejections (self-intersecting figure-8 polygon, out-of-bounds coordinates, disallowed geometry types).
+    - Exposure and Layer API endpoint integration, error envelopes, and GeoJSON export.
+- **Checks run:**
+  - `REQUIRE_DB=1 ./venv/bin/pytest -v`: Passed (40 passed in 2.67s).
+  - `ruff check .`: Passed (0 errors).
+  - `ruff format --check .`: Passed (51 files already formatted).
+  - `pre-commit run --all-files`: Passed (all hooks green).
+  - Frontend checks (`cd frontend && npm run lint && npm run typecheck && npm test && npm run build`): Passed (5 tests passed, build successful).
+  - Executed mock flood assessment on Bhopal sample raster, imported synthetic layers, and computed exposure report via FastAPI endpoints: all 5 layers tested and exposed metrics generated.
+- **Open items / Hand-off:**
+  - Arsh to push `feat/step-6-exposure` and open PR to merge into `main`.
+  - Next step: Step 7 (`feat/step-7-dashboard-pages`).
 
 ---
 
