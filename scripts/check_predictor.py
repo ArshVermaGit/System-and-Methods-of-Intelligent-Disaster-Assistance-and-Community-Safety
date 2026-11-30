@@ -143,7 +143,27 @@ def main() -> int:
     print("[4/5] Executing predict()...")
     try:
         if hasattr(model, "predict_array"):
-            raw_output = model.predict_array(raster_input.image)
+            h, w = raster_input.height, raster_input.width
+            if h <= 512 and w <= 512 and (h != 512 or w != 512):
+                import numpy as np
+
+                padded = np.full(
+                    (raster_input.image.shape[0], 512, 512),
+                    fill_value=-25.0,
+                    dtype=np.float32,
+                )
+                padded[:, :h, :w] = raster_input.image
+                full_out = model.predict_array(padded)
+                raw_output = {
+                    "probability": full_out["probability"][:h, :w],
+                    "mask": full_out["mask"][:h, :w],
+                    "valid_mask": full_out["valid_mask"][:h, :w],
+                    "model": full_out.get("model", {}),
+                    "width": w,
+                    "height": h,
+                }
+            else:
+                raw_output = model.predict_array(raster_input.image)
             if "metadata" not in raw_output and "model" in raw_output:
                 raw_output["metadata"] = raw_output["model"]
         else:

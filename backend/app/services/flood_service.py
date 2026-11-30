@@ -163,9 +163,34 @@ def run_flood_prediction(
         if is_mock:
             raw_output = predict_flood_mock(raster_input.image, threshold=threshold)
         else:
+            import numpy as np
+
             module = importlib.import_module(settings.FLOOD_PREDICTOR)
+            h, w = raster_input.height, raster_input.width
             if hasattr(model, "predict_array"):
-                raw_output = model.predict_array(raster_input.image)
+                if h == 512 and w == 512:
+                    raw_output = model.predict_array(raster_input.image)
+                elif h <= 512 and w <= 512:
+                    # Adapt to Sen1Floods11 U-Net 512x512 patch expectation
+                    padded = np.full(
+                        (raster_input.image.shape[0], 512, 512),
+                        fill_value=-25.0,
+                        dtype=np.float32,
+                    )
+                    padded[:, :h, :w] = raster_input.image
+                    pred_full = model.predict_array(padded)
+                    raw_output = {
+                        "probability": pred_full["probability"][:h, :w],
+                        "mask": pred_full["mask"][:h, :w],
+                        "valid_mask": pred_full["valid_mask"][:h, :w],
+                        "model": pred_full.get("model", {}),
+                        "width": w,
+                        "height": h,
+                    }
+                else:
+                    raise InferenceFailedError(
+                        f"Input raster dimensions ({w}x{h}) exceed model patch capacity (512x512)."
+                    )
             elif hasattr(module, "predict"):
                 raw_output = module.predict(model, raster_input.image, threshold=threshold)
             else:

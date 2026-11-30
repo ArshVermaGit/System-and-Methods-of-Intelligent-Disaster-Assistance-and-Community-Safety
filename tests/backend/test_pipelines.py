@@ -380,7 +380,7 @@ def test_missing_checkpoint_in_real_mode_no_row_created(
 ):
     """Verify in real mode, missing checkpoint returns 503 and creates NO database row."""
     monkeypatch.setenv("MODEL_MODE", "real")
-    monkeypatch.delenv("FLOOD_CHECKPOINT_PATH", raising=False)
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", "")
     get_settings.cache_clear()
 
     tif = create_mock_flood_geotiff(tmp_path / "flood.tif")
@@ -518,8 +518,8 @@ def test_system_info_reports_mock_mode(client: TestClient, monkeypatch):
 def test_system_info_reports_unavailable_mode(client: TestClient, monkeypatch):
     """Verify /api/system/info reports unavailable when MODEL_MODE=real without checkpoints."""
     monkeypatch.setenv("MODEL_MODE", "real")
-    monkeypatch.delenv("FLOOD_CHECKPOINT_PATH", raising=False)
-    monkeypatch.delenv("LANDSLIDE_CHECKPOINT_PATH", raising=False)
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", "")
+    monkeypatch.setenv("LANDSLIDE_CHECKPOINT_PATH", "")
     get_settings.cache_clear()
 
     res = client.get("/api/system/info")
