@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     LANDSLIDE_CHECKPOINT_PATH: Optional[str] = None
     FLOOD_MODEL_VERSION: str = "v2"
 
+    # Permanent Water Baseline (JRC Global Surface Water - Pekel et al. 2016)
+    PERMANENT_WATER_OCCURRENCE_THRESHOLD: int = 80
+    PERMANENT_WATER_DATA_DIR: str = "data/permanent_water"
+
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def parse_allowed_origins(cls, value: Union[str, List[str]]) -> List[str]:

@@ -18,6 +18,48 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 12 | `refactor/step-12-ui-cleanup` | `done` | 2026-11-30 | Plain, professional engineering interface cleanup, removing marketing decoration and false metrics |
 | 13 | `fix/step-13-integration` | `done` | 2026-11-30 | Full stack connection, real flood model integration & bug fixes, removal of hard-coded data |
 | P2 | `feat/phase-2-remove-mocks` | `done` | 2026-12-01 | Phase 2: Complete mock elimination, DB purge, schema migration, landslide unavailable status |
+| P3 | `feat/phase-3-flood-model` | `done` | 2026-12-01 | Phase 3: Flood model correctness, input validation, JRC permanent water baseline, per-scene UTM area |
+
+---
+
+## Phase 3 Details (Flood Model Correctness & Real Geospatial Baselines)
+
+- **Date:** 2026-12-01
+- **Status:** `done`
+- **What changed:**
+  - **Input Validation Hardening (`backend/app/services/input_validation.py`):**
+    - Linear backscatter rejection: Verifies Sentinel-1 backscatter is logarithmic (dB, typically -35 to 0 dB). Inputs with positive minima or medians (linear power) are rejected with HTTP 422 `INVALID_INPUT`.
+    - Mostly-invalid scene rejection: Enforces a minimum 10% valid pixel threshold. Rasters with < 10% valid pixels are rejected with HTTP 422 `INVALID_INPUT`.
+    - Enforced file size checks against `MAX_UPLOAD_MB` (200 MB) with HTTP 413 `FILE_TOO_LARGE`.
+    - Enforced affine transform singularity check (rejecting singular/degenerate transforms).
+  - **Permanent Water Masking (JRC Global Surface Water):**
+    - Configured `PERMANENT_WATER_OCCURRENCE_THRESHOLD = 80` (values 0–100%, Pekel et al. 2016) in `backend/app/core/config.py` and `.env.example`.
+    - Created `backend/app/services/geospatial/permanent_water.py`: Warps/samples JRC GSW occurrence data (30m) to the target scene grid.
+    - Integrated baseline occurrence GeoTIFF `data/permanent_water/jrc_gsw_occurrence_bhopal.tif` for the Bhopal region.
+    - In `backend/app/services/geospatial/outputs.py`, separated detected water into:
+      - Permanent water (`perm_water_mask`) with attribution *"Source: EC JRC/Google (Pekel et al. 2016)"*.
+      - Water outside usual water bodies (`inundated_water_mask`) representing potential inundation.
+      - Total detected surface water (`all_water_area_m2`).
+    - Multi-class RGBA `overlay.png`: Renders permanent water in deep cyan/teal `(0, 168, 204, 180)` and inundated water in vivid alert blue `(30, 144, 255, 230)`.
+  - **Dynamic Per-Scene UTM Projection:**
+    - Updated `outputs.py` to derive the accurate UTM projection per scene using `gdf_4326.estimate_utm_crs()`, rather than assuming fixed EPSG:32643.
+    - Added unit tests in `tests/backend/test_phase3_flood_model.py` verifying scenes in UTM zones 42, 43, 44, and 45.
+  - **Usable Data Coverage:**
+    - Added `usable_data_percent = round((valid_pixels / total_pixels) * 100, 2)` to assessment summaries and metadata.
+    - Ensured no-data (255) pixels are strictly never counted as dry land.
+  - **Sen1Floods11 Held-out Test Evaluation:**
+    - Created `scripts/evaluate_flood_model.py` to evaluate Sen1Floods11 chips ignoring label -1, calculating IoU, Precision, Recall, FP, FN, TP, TN.
+    - Generated `docs/flood_model_evaluation.json`: Per NIRVYX honesty guidelines, recorded `"accuracy_figure_published": false` because the exact training split used by model author (Ayush Gupta) is unrecorded and chips are not committed.
+  - **Frontend Enhancements:**
+    - Updated `AssessmentResultView.tsx`: Displays usable data percentage, separate cards for inundated water, permanent water, and total water, and JRC GSW attribution banner.
+    - Updated `FloodPage.tsx`: Input requirements updated with linear power rejection, 10% valid data minimum, and JRC baseline separation notes.
+    - Updated `MapPage.tsx`: Updated legend to show "Water outside usual water bodies" and "Permanent water (JRC GSW)".
+    - Updated `SystemInfoPage.tsx`: Added JRC Global Surface Water to data sources and model verification notes.
+- **Checks run:**
+  - `REQUIRE_DB=1 pytest`: Passed (90 of 90 tests green, including 5 new Phase 3 tests).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (all 24 Vitest tests green, build succeeded).
+  - `ruff check .` & `ruff format --check .`: Passed (0 errors, 75 files formatted).
+  - `python scripts/evaluate_flood_model.py`: Executed cleanly, output saved to `docs/flood_model_evaluation.json`.
 
 ---
 

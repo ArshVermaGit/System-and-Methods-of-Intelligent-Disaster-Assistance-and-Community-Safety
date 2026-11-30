@@ -61,9 +61,20 @@ export interface SystemInfoResponse {
 export interface AssessmentSummary {
   hazard_pixel_count: number;
   valid_pixel_count: number;
+  total_pixel_count?: number;
+  usable_data_percent?: number;
   hazard_fraction: number;
   hazard_area_m2: number | null;
+  all_water_pixels?: number;
+  all_water_area_m2?: number | null;
+  permanent_water_pixels?: number;
+  permanent_water_area_m2?: number | null;
+  inundated_water_pixels?: number;
+  inundated_water_area_m2?: number | null;
   threshold: number;
+  permanent_water_threshold?: number;
+  permanent_water_attribution?: string;
+  permanent_water_note?: string;
 }
 
 export interface AssessmentLinks {

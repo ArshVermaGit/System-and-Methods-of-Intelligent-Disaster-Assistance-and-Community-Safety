@@ -566,12 +566,16 @@ export const MapPage: React.FC = () => {
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '14px', height: '14px', backgroundColor: '#2563eb', opacity: 0.7, borderRadius: '2px' }} />
-                <span>Flood area</span>
+                <span style={{ width: '14px', height: '14px', backgroundColor: '#1e90ff', opacity: 0.85, borderRadius: '2px' }} />
+                <span>Water outside usual water bodies</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '14px', height: '14px', backgroundColor: '#c2410c', opacity: 0.7, borderRadius: '2px' }} />
-                <span>Landslide area</span>
+                <span style={{ width: '14px', height: '14px', backgroundColor: '#00a8cc', opacity: 0.75, borderRadius: '2px' }} />
+                <span>Permanent water (JRC GSW)</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ width: '14px', height: '14px', backgroundColor: '#e65100', opacity: 0.85, borderRadius: '2px' }} />
+                <span>Landslide hazard area</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ width: '14px', height: '14px', border: '2px dashed #f59e0b', borderRadius: '2px' }} />

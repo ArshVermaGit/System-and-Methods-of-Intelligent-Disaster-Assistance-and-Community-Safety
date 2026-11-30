@@ -10,13 +10,24 @@ from pydantic import BaseModel, ConfigDict, Field
 class AssessmentSummary(BaseModel):
     """Statistical summary of hazard detection."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="allow")
 
     hazard_pixel_count: int = Field(..., ge=0)
     valid_pixel_count: int = Field(..., ge=0)
+    total_pixel_count: Optional[int] = Field(None, ge=0)
+    usable_data_percent: Optional[float] = Field(None, ge=0.0, le=100.0)
     hazard_fraction: float = Field(..., ge=0.0, le=1.0)
     hazard_area_m2: Optional[float] = None
+    all_water_pixels: Optional[int] = Field(None, ge=0)
+    all_water_area_m2: Optional[float] = None
+    permanent_water_pixels: Optional[int] = Field(None, ge=0)
+    permanent_water_area_m2: Optional[float] = None
+    inundated_water_pixels: Optional[int] = Field(None, ge=0)
+    inundated_water_area_m2: Optional[float] = None
     threshold: float = Field(0.5, ge=0.0, le=1.0)
+    permanent_water_threshold: Optional[int] = None
+    permanent_water_attribution: Optional[str] = None
+    permanent_water_note: Optional[str] = None
 
 
 class AssessmentLinks(BaseModel):
