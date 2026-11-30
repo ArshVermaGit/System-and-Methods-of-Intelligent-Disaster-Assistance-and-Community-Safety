@@ -64,10 +64,10 @@ def test_system_info_endpoint():
     assert data["database"]["status"] in ("ready", "not_configured", "unavailable")
     assert "message" in data["database"]
 
-    # Models must report unavailable in Step 2 with explicit reasons
-    assert data["models"]["flood"]["status"] == "unavailable"
+    # Models must report valid CONTRACTS.md status with explicit reasons
+    assert data["models"]["flood"]["status"] in ("unavailable", "mock", "ready")
     assert "reason" in data["models"]["flood"]
-    assert data["models"]["landslide"]["status"] == "unavailable"
+    assert data["models"]["landslide"]["status"] in ("unavailable", "mock", "ready")
     assert "reason" in data["models"]["landslide"]
 
     # Limits and specs
