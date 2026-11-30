@@ -14,8 +14,38 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 8 | `feat/step-8-map` | `done` | 2026-11-29 | Interactive map (Leaflet, raster overlays, vector masks, layer controls) |
 | 9 | `test/step-9-system` | `done` | 2026-11-29 | System testing, smoke test, traceability matrix, and audit report |
 | 10 | `docs/step-10-deliverables` | `done` | 2026-11-29 | System documentation, OpenAPI specs, architecture, database & deliverables reports |
-| 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+| 11 | `model/step-11-flood` | `done` | 2026-11-30 | Flood model integration (Ayush U-Net architecture, loader, preprocessing) |
 | 12 | `refactor/step-12-ui-cleanup` | `done` | 2026-11-30 | Plain, professional engineering interface cleanup, removing marketing decoration and false metrics |
+
+---
+
+## Step 11 Details (Flood Model Integration)
+
+- **Date:** 2026-11-30
+- **Status:** `done`
+- **What changed:**
+  - Integrated teammate Ayush Gupta's flood segmentation model pipeline from PR #12:
+    - `flood/models/unet.py`: 4-level U-Net architecture for Sentinel-1 dual-polarization water segmentation.
+    - `flood/models/loader.py`: Safe PyTorch checkpoint loader using `weights_only=True`.
+    - `flood/preprocessing/sentinel1.py`: Band normalization (VV/VH clipping and z-score standardisation) generating 3-channel model input with pixel validity channel.
+    - `flood/inference/predictor.py`: `FloodPredictor` engine producing water probability maps, thresholded masks, and metadata.
+    - `flood/predict.py`: Public prediction interfaces `create_predictor` and `predict`.
+    - `tests/flood/`: Comprehensive unit test suite covering configuration, checkpoint loading, output writing, prediction shapes/ranges, and preprocessing (33 passing unit tests).
+  - Backend Service Adapter (`backend/app/services/flood_service.py`):
+    - Adapted `load_flood_model()` to lazily initialize Ayush's `FloodPredictor` via `create_predictor()` while preserving compatibility with `CONTRACTS.md` Section 5.
+    - Adapted `run_flood_prediction()` to route array inference through `model.predict_array()` when `MODEL_MODE=real`, mapping model metadata to standard contract envelopes.
+    - Preserved mock prediction mode (`MODEL_MODE=mock`) for offline testing.
+    - Preserved PostGIS database storage, GeoJSON polygon vectorization, PNG overlays, and exposure analysis pipeline.
+  - Predictor Contract Validation (`scripts/check_predictor.py`):
+    - Updated contract checker to support `create_predictor()` and `predict_array()`.
+- **Checks run:**
+  - `pytest tests/flood/`: Passed (33 of 33 tests passed).
+  - `MODEL_MODE=real pytest tests/backend/test_api.py`: Passed (10 of 10 tests passed).
+  - `pytest tests/test_health.py tests/test_api_docs.py`: Passed (3 of 3 tests passed).
+  - `ruff check .` & `ruff format --check .`: Passed (0 lint errors, 72 files formatted).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (all 24 frontend tests passed, bundle built in 126ms).
+- **Open items / Hand-off:**
+  - Awaiting Akshay's landslide model checkpoint delivery.
 
 ---
 

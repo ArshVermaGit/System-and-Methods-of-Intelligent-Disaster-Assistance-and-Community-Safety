@@ -50,7 +50,14 @@ def get_flood_model_status() -> Dict[str, str]:
         }
 
     try:
-        importlib.import_module(settings.FLOOD_PREDICTOR)
+        module = importlib.import_module(settings.FLOOD_PREDICTOR)
+        if not (hasattr(module, "create_predictor") or hasattr(module, "load_model")):
+            return {
+                "status": "unavailable",
+                "reason": (
+                    f"Predictor module '{settings.FLOOD_PREDICTOR}' missing load/create function."
+                ),
+            }
     except ModuleNotFoundError:
         return {
             "status": "unavailable",
@@ -102,23 +109,38 @@ def load_flood_model() -> Any:
                 details={"module": settings.FLOOD_PREDICTOR},
             ) from exc
 
-        if not hasattr(module, "load_model") or not hasattr(module, "predict"):
+        if hasattr(module, "create_predictor"):
+            try:
+                predictor = module.create_predictor(
+                    checkpoint_path=str(chk_path),
+                    device=settings.MODEL_DEVICE,
+                )
+                _cached_flood_model = predictor
+                _cached_checkpoint_path = checkpoint
+                return predictor
+            except Exception as exc:
+                logger.error("Failed to load flood model via create_predictor: %s", exc)
+                raise ModelUnavailableError(
+                    f"Failed to load flood model weights: {exc}",
+                    details={"error": str(exc)},
+                ) from exc
+        elif hasattr(module, "load_model"):
+            try:
+                model = module.load_model(str(chk_path), device=settings.MODEL_DEVICE)
+                _cached_flood_model = model
+                _cached_checkpoint_path = checkpoint
+                return model
+            except Exception as exc:
+                logger.error("Failed to load flood model: %s", exc)
+                raise ModelUnavailableError(
+                    f"Failed to load flood model weights: {exc}",
+                    details={"error": str(exc)},
+                ) from exc
+        else:
             raise ModelUnavailableError(
                 f"Predictor module '{settings.FLOOD_PREDICTOR}' does not implement "
-                "required 'load_model' and 'predict' functions."
+                "required 'create_predictor' or 'load_model' functions."
             )
-
-        try:
-            model = module.load_model(str(chk_path), device=settings.MODEL_DEVICE)
-            _cached_flood_model = model
-            _cached_checkpoint_path = checkpoint
-            return model
-        except Exception as exc:
-            logger.error("Failed to load flood model: %s", exc)
-            raise ModelUnavailableError(
-                f"Failed to load flood model weights: {exc}",
-                details={"error": str(exc)},
-            ) from exc
 
 
 def run_flood_prediction(
@@ -142,7 +164,15 @@ def run_flood_prediction(
             raw_output = predict_flood_mock(raster_input.image, threshold=threshold)
         else:
             module = importlib.import_module(settings.FLOOD_PREDICTOR)
-            raw_output = module.predict(model, raster_input.image, threshold=threshold)
+            if hasattr(model, "predict_array"):
+                raw_output = model.predict_array(raster_input.image)
+            elif hasattr(module, "predict"):
+                raw_output = module.predict(model, raster_input.image, threshold=threshold)
+            else:
+                raise InferenceFailedError("Flood predictor has no prediction function.")
+
+            if "metadata" not in raw_output and "model" in raw_output:
+                raw_output["metadata"] = raw_output["model"]
 
         result = validate_predictor_output(raw_output, expected_shape=expected_shape)
         model_version = result.metadata.get("model_version", "unknown")
