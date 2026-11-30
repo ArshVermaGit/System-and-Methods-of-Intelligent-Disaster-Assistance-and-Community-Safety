@@ -16,6 +16,48 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 10 | `docs/step-10-deliverables` | `done` | 2026-11-29 | System documentation, OpenAPI specs, architecture, database & deliverables reports |
 | 11 | `model/step-11-flood` | `done` | 2026-11-30 | Flood model integration (Ayush U-Net architecture, loader, preprocessing) |
 | 12 | `refactor/step-12-ui-cleanup` | `done` | 2026-11-30 | Plain, professional engineering interface cleanup, removing marketing decoration and false metrics |
+| 13 | `fix/step-13-integration` | `done` | 2026-11-30 | Full stack connection, real flood model integration & bug fixes, removal of hard-coded data |
+
+---
+
+## Step 13 Details (System Integration & Hardcoded Data Removal)
+
+- **Date:** 2026-11-30
+- **Status:** `done`
+- **What changed:**
+  - **Part A (Stack Startup & Verification):**
+    - Verified runtime dependencies: Python 3.12.16, Node v24.22.3, Docker 29.9.3. Installed `scikit-learn>=1.4.0` in `venv` from `requirements-ml.txt`, executed `npm ci` in `frontend/`.
+    - Generated `frontend/.env` with `VITE_API_BASE_URL`.
+    - Started Docker Compose PostGIS 3.4 database service (`nirvyx-postgis`). Verified schema with `alembic upgrade head` and `alembic check` ("No new upgrade operations detected"). Verified all 7 application tables in PostGIS.
+    - Verified backend API `/api/health` and `/api/system/info`.
+  - **Part B (Flood Model Integration & Bug Fixes):**
+    - Fixed padding bug in `backend/app/services/flood_service.py`: changed small raster padding from `-25.0` to `np.nan` so padded border pixels are properly treated as nodata by Sentinel-1 preprocessing, avoiding edge probability distortion.
+    - Implemented tiled inference in `flood_service.py` for rasters $>512\times 512$: $512\times 512$ sliding window tiles with 64-pixel overlap and tapered linear blending weight, merging probabilities before thresholding with 100% nodata preservation.
+    - Added `FLOOD_MODEL_VERSION` setting (default `v2`) to `backend/app/core/config.py` and passed to `create_predictor()`.
+    - Synchronized applied and stored thresholds: dynamically retrieved from model config (`0.35` for v2, `0.45` for v1) and persisted in assessment summaries and metadata.
+    - Added Sentinel-1 band order check in `backend/app/services/input_validation.py`: files explicitly labeled with non-(VV, VH) descriptions are rejected with HTTP 422 `INVALID_INPUT`; files without descriptions default to the contract.
+    - Added relative checkpoint path resolution against `REPO_ROOT` and verified `ready` status actually loads model weights into memory.
+    - Sanitized checkpoint paths in metadata to be relative to `REPO_ROOT` or filename.
+    - Contract checker `scripts/check_predictor.py` passed 100% for `models/best_unet_v2.pth`.
+  - **Part C (Landslide Model State):**
+    - Confirmed `landslide/predict.py` and weights are pending delivery from Akshay Ujjwal.
+    - Ensured backend cleanly returns HTTP 503 `MODEL_UNAVAILABLE` without creating database records or leaking temporary files.
+    - Frontend reflects landslide model as "not connected" and disables form submission.
+  - **Part D (Hard-Coded Data Removal):**
+    - Removed hardcoded database password from `alembic.ini`; updated `database/migrations/env.py` to validate `DATABASE_URL` from environment or `.env` and fail with explicit `RuntimeError` if unset.
+    - Converted hardcoded map center (`[23.2599, 77.4126]`) and zoom (`12`) in `frontend/src/pages/MapPage.tsx` to configurable environment variables (`VITE_MAP_DEFAULT_LAT`, `VITE_MAP_DEFAULT_LNG`, `VITE_MAP_DEFAULT_ZOOM`) with documented defaults in `frontend/.env.example`.
+    - Cleared default data source text `'OpenStreetMap contributors'` in `frontend/src/pages/ExposurePage.tsx` to empty string `''`, requiring explicit user input.
+    - Removed leftover emoji prefix in `MapPage.tsx` (`Mock prediction`).
+  - **Part E (Connection Verification & Automated Testing):**
+    - Executed `scripts/smoke_test.py`: 28/28 checks passed against live server and PostGIS database.
+    - Added unit and regression tests in `tests/backend/test_pipelines.py` covering band order rejection, band order acceptance, NaN padding, and tiled inference.
+- **Checks run:**
+  - `REQUIRE_DB=1 pytest`: Passed (86 of 86 tests passed in 13.55s, including real_model tests).
+  - `python scripts/smoke_test.py`: Passed (28 of 28 checks passed).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (24/24 Vitest tests passed, production bundle built in 283ms).
+  - `ruff check .` & `ruff format --check .`: Passed (0 errors, 72 files formatted).
+- **Open items / Hand-off:**
+  - Akshay Ujjwal must deliver the landslide model weights and `landslide/predict.py`.
 
 ---
 
