@@ -29,7 +29,6 @@ import type {
   LayerFeatureCollection,
   LayerType,
 } from '../types/api';
-import { MockBadge } from '../components/MockBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
 
 // Configurable map default center and zoom (defaults to Bhopal, India if unset)
@@ -362,7 +361,6 @@ export const MapPage: React.FC = () => {
                   <span className="stat-label" style={{ textTransform: 'capitalize' }}>
                     {selectedAssessment.hazard_type}
                   </span>
-                  {selectedAssessment.is_mock && <MockBadge label="MOCK RESULT" />}
                   {!selectedAssessment.is_georeferenced && (
                     <span className="badge-nodata">Non-Georeferenced</span>
                   )}
@@ -661,7 +659,6 @@ export const MapPage: React.FC = () => {
                       <div>ID: {selectedAssessment.assessment_id}</div>
                       <div>Source: {selectedAssessment.source_name}</div>
                       <div>Hazard: {selectedAssessment.hazard_type}</div>
-                      {selectedAssessment.is_mock && <div>Mock prediction</div>}
                     </div>
                   </Popup>
                 </LeafletGeoJSON>

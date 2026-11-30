@@ -956,11 +956,6 @@
             ],
             "title": "Model Version"
           },
-          "is_mock": {
-            "type": "boolean",
-            "title": "Is Mock",
-            "default": false
-          },
           "is_georeferenced": {
             "type": "boolean",
             "title": "Is Georeferenced",

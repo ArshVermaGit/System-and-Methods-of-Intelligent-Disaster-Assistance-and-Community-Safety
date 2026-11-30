@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { MockBadge } from '../components/MockBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { fetchAssessments, parseApiError } from '../lib/api';
 import type { ApiError, Assessment } from '../types/api';
@@ -130,7 +129,6 @@ export const HistoryPage: React.FC = () => {
                   <th>Hazard</th>
                   <th>Source name</th>
                   <th>Status</th>
-                  <th>Mode</th>
                   <th>CRS</th>
                   <th>Acquisition time</th>
                   <th>Submitted</th>
@@ -148,9 +146,6 @@ export const HistoryPage: React.FC = () => {
                       <span className={`status-badge ${item.status}`}>
                         {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                       </span>
-                    </td>
-                    <td>
-                      {item.is_mock ? <MockBadge label="Mock" /> : 'Real'}
                     </td>
                     <td>
                       {item.is_georeferenced ? (

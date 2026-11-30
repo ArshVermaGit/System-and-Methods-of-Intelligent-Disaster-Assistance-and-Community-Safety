@@ -132,7 +132,6 @@ def test_non_georeferenced_assessment_mask_geojson_refused(
         hazard_type="landslide",
         source_name="patch.h5",
         status="completed",
-        is_mock=False,
         is_georeferenced=False,
         location=None,
     )
@@ -156,7 +155,6 @@ def test_non_georeferenced_assessment_exposure_compute_refused(
         hazard_type="landslide",
         source_name="patch.h5",
         status="completed",
-        is_mock=False,
         is_georeferenced=False,
         location=None,
     )
@@ -180,7 +178,6 @@ def test_incomplete_assessment_exposure_compute_refused(
             hazard_type="flood",
             source_name="scene.tif",
             status=bad_status,
-            is_mock=False,
             is_georeferenced=True,
             location=WKTElement("POLYGON((77 23, 77 24, 78 24, 78 23, 77 23))", srid=4326),
         )
@@ -206,7 +203,6 @@ def test_invalid_file_kind_returns_404(client: TestClient, system_db_session: Se
         hazard_type="flood",
         source_name="scene.tif",
         status="completed",
-        is_mock=False,
         is_georeferenced=True,
     )
     system_db_session.add(assessment)
@@ -227,7 +223,6 @@ def test_missing_artifacts_returns_404(client: TestClient, system_db_session: Se
         hazard_type="flood",
         source_name="scene.tif",
         status="completed",
-        is_mock=False,
         is_georeferenced=True,
         result_path=f"results/flood/{aid}",  # Folder doesn't actually exist on disk
     )

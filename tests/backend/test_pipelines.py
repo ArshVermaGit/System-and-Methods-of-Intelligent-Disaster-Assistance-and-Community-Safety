@@ -16,6 +16,7 @@ from backend.app.core.config import get_settings
 from backend.app.database.models import AssessmentModel
 from backend.app.database.session import get_db, get_db_sessionmaker
 from backend.app.main import app
+from backend.app.services.contracts import validate_predictor_output
 from tests.backend.test_database import get_verified_test_db_url
 
 pytestmark = pytest.mark.db
@@ -147,14 +148,19 @@ def create_mock_landslide_hdf5(path: Path) -> Path:
 # -----------------------------------------------------------------------------
 
 
-def test_valid_flood_pipeline_mock_mode(
+def test_valid_flood_pipeline(
     client: TestClient,
     pipeline_db_session: Session,
     tmp_path: Path,
     monkeypatch,
 ):
-    """Verify flood prediction in mock mode, GIS output generation, and asset downloads."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
+    """Verify flood prediction with real model, GIS output generation, and asset downloads."""
+    chk_path = Path("models/best_unet_v2.pth").resolve()
+    if not chk_path.exists():
+        pytest.skip("models/best_unet_v2.pth not found; skipping real_model test")
+
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+    monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
     get_settings.cache_clear()
 
     tif_path = create_mock_flood_geotiff(tmp_path / "valid_flood.tif")
@@ -172,7 +178,6 @@ def test_valid_flood_pipeline_mock_mode(
 
     assert data["hazard_type"] == "flood"
     assert data["status"] == "completed"
-    assert data["is_mock"] is True
     assert data["is_georeferenced"] is True
     assert data["location"] is not None
     assert data["location"]["type"] == "Polygon"
@@ -218,11 +223,8 @@ def test_valid_flood_pipeline_mock_mode(
     assert prob_res.headers["content-type"] == "image/tiff"
 
 
-def test_valid_landslide_geotiff_mock_mode(client: TestClient, tmp_path: Path, monkeypatch):
-    """Verify 14-band landslide GeoTIFF assessment in mock mode."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
-    get_settings.cache_clear()
-
+def test_landslide_geotiff_unavailable_returns_503(client: TestClient, tmp_path: Path):
+    """Verify 14-band landslide GeoTIFF returns 503 while model is not connected."""
     tif_path = create_mock_landslide_geotiff(tmp_path / "landslide.tif")
 
     with open(tif_path, "rb") as f:
@@ -232,19 +234,14 @@ def test_valid_landslide_geotiff_mock_mode(client: TestClient, tmp_path: Path, m
             data={"source_name": "Sentinel2_Slope_DEM"},
         )
 
-    assert response.status_code == 201
-    data = response.json()
-    assert data["hazard_type"] == "landslide"
-    assert data["status"] == "completed"
-    assert data["is_georeferenced"] is True
-    assert data["summary"]["hazard_pixel_count"] > 0
+    assert response.status_code == 503
+    err = response.json()["error"]
+    assert err["code"] == "MODEL_UNAVAILABLE"
+    assert "not yet available" in err["message"].lower()
 
 
-def test_valid_landslide_hdf5_mock_mode(client: TestClient, tmp_path: Path, monkeypatch):
-    """Verify non-georeferenced HDF5 patch assessment and 409 handling for GeoJSON."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
-    get_settings.cache_clear()
-
+def test_landslide_hdf5_unavailable_returns_503(client: TestClient, tmp_path: Path):
+    """Verify HDF5 patch returns 503 while model is not connected."""
     h5_path = create_mock_landslide_hdf5(tmp_path / "patch.h5")
 
     with open(h5_path, "rb") as f:
@@ -254,25 +251,10 @@ def test_valid_landslide_hdf5_mock_mode(client: TestClient, tmp_path: Path, monk
             data={"source_name": "Landslide4Sense_Patch_01"},
         )
 
-    assert response.status_code == 201
-    data = response.json()
-    aid = data["assessment_id"]
-
-    assert data["hazard_type"] == "landslide"
-    assert data["is_georeferenced"] is False
-    assert data["location"] is None
-    assert data["bounds"] is None
-    assert data["overlay_bounds"] is None
-    assert data["links"]["mask_geojson"] is None
-
-    # GeoJSON endpoint returns 409 NOT_GEOREFERENCED
-    geojson_res = client.get(f"/api/assessments/{aid}/mask.geojson")
-    assert geojson_res.status_code == 409
-    assert geojson_res.json()["error"]["code"] == "NOT_GEOREFERENCED"
-
-    # Overlay PNG acts as pixel preview
-    overlay_res = client.get(f"/api/assessments/{aid}/overlay.png")
-    assert overlay_res.status_code == 200
+    assert response.status_code == 503
+    err = response.json()["error"]
+    assert err["code"] == "MODEL_UNAVAILABLE"
+    assert "not yet available" in err["message"].lower()
 
 
 def test_unsupported_format_rejected(client: TestClient, tmp_path: Path):
@@ -446,20 +428,28 @@ def test_bad_predictor_output_contract_violator(
     monkeypatch,
 ):
     """Verify predictor output violating contract (bad mask values) creates failed row."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
+    chk_path = Path("models/best_unet_v2.pth").resolve()
+    if not chk_path.exists():
+        pytest.skip("models/best_unet_v2.pth not found; skipping real_model test")
+
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+    monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
     get_settings.cache_clear()
 
     # Return invalid mask value 99
-    def illegal_output_predictor(image, threshold=0.5):
-        return {
-            "probability": np.zeros((32, 32), dtype=np.float32),
-            "mask": np.full((32, 32), 99, dtype=np.uint8),  # 99 is illegal!
+    def illegal_run_flood_prediction(raster_input, threshold=None):
+        h, w = raster_input.height, raster_input.width
+        raw_output = {
+            "probability": np.zeros((h, w), dtype=np.float32),
+            "mask": np.full((h, w), 99, dtype=np.uint8),  # 99 is illegal!
             "metadata": {"model_version": "illegal"},
         }
+        res = validate_predictor_output(raw_output, expected_shape=(h, w))
+        return res, "illegal", 0.5
 
     monkeypatch.setattr(
-        "backend.app.services.flood_service.predict_flood_mock",
-        illegal_output_predictor,
+        "backend.app.routes.predict.run_flood_prediction",
+        illegal_run_flood_prediction,
     )
 
     tif = create_mock_flood_geotiff(tmp_path / "illegal_contract.tif")
@@ -480,7 +470,12 @@ def test_bad_predictor_output_contract_violator(
 
 def test_nan_handling_and_discounting(client: TestClient, tmp_path: Path, monkeypatch):
     """Verify NaN / nodata pixels are discounted from valid_pixel_count."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
+    chk_path = Path("models/best_unet_v2.pth").resolve()
+    if not chk_path.exists():
+        pytest.skip("models/best_unet_v2.pth not found; skipping real_model test")
+
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+    monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
     get_settings.cache_clear()
 
     # Create 32x32 image where 4 pixels are nodata (-9999.0)
@@ -503,21 +498,8 @@ def test_nan_handling_and_discounting(client: TestClient, tmp_path: Path, monkey
     assert summary["hazard_pixel_count"] <= summary["valid_pixel_count"]
 
 
-def test_system_info_reports_mock_mode(client: TestClient, monkeypatch):
-    """Verify /api/system/info reports mock when MODEL_MODE=mock."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
-    get_settings.cache_clear()
-
-    res = client.get("/api/system/info")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["models"]["flood"]["status"] == "mock"
-    assert data["models"]["landslide"]["status"] == "mock"
-
-
 def test_system_info_reports_unavailable_mode(client: TestClient, monkeypatch):
-    """Verify /api/system/info reports unavailable when MODEL_MODE=real without checkpoints."""
-    monkeypatch.setenv("MODEL_MODE", "real")
+    """Verify /api/system/info reports unavailable when without checkpoints."""
     monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", "")
     monkeypatch.setenv("LANDSLIDE_CHECKPOINT_PATH", "")
     get_settings.cache_clear()
@@ -616,7 +598,6 @@ def test_flood_real_model_padding_and_tiling(client: TestClient, tmp_path: Path,
     assert res1.status_code == 201
     data1 = res1.json()
     assert data1["status"] == "completed"
-    assert data1["is_mock"] is False
     assert data1["summary"]["threshold"] == 0.35  # v2 threshold
     assert data1["summary"]["valid_pixel_count"] == 128 * 128 - 4
 
@@ -631,5 +612,4 @@ def test_flood_real_model_padding_and_tiling(client: TestClient, tmp_path: Path,
     assert res2.status_code == 201
     data2 = res2.json()
     assert data2["status"] == "completed"
-    assert data2["is_mock"] is False
     assert data2["summary"]["valid_pixel_count"] == 600 * 600 - 4

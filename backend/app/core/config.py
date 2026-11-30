@@ -48,7 +48,6 @@ class Settings(BaseSettings):
     MAX_PIXELS: int = 25_000_000
 
     # Machine Learning Models
-    MODEL_MODE: str = "real"  # "real" or "mock"
     MODEL_DEVICE: str = "cpu"
     FLOOD_PREDICTOR: str = "flood.predict"
     LANDSLIDE_PREDICTOR: str = "landslide.predict"

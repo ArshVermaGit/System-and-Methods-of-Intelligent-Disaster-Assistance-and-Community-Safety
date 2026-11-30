@@ -74,6 +74,19 @@ jobs:
           fi
           echo "No sensitive credential files detected."
 
+      - name: Verify No Mock Code in Production Files
+        run: |
+          echo "Scanning production code for forbidden mock or demo patterns..."
+          MOCK_MATCHES=$(grep -rnE "(is_mock|MockBadge|mock_predict|MODEL_MODE)" \
+            --include="*.py" --include="*.tsx" --include="*.ts" \
+            backend/app/ frontend/src/ | grep -v "/test/" | grep -v ".test." || true)
+          if [ -n "$MOCK_MATCHES" ]; then
+            echo "::error::Found forbidden mock references in production code (only permitted in tests/):"
+            echo "$MOCK_MATCHES"
+            exit 1
+          fi
+          echo "Verified: Zero mock code found in production modules."
+
   # =========================================================================
   # 3. Python Backend & ML Modules Quality & Tests
   # =========================================================================

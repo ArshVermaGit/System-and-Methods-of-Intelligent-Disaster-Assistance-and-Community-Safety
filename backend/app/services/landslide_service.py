@@ -16,7 +16,6 @@ from backend.app.services.contracts import (
     validate_predictor_output,
 )
 from backend.app.services.input_validation import ValidatedRasterInput
-from backend.app.services.mock_predictors import predict_landslide_mock
 
 logger = logging.getLogger("nirvyx.landslide_service")
 
@@ -39,17 +38,11 @@ def get_landslide_model_status() -> Dict[str, str]:
     """Inspect and report operational readiness of the landslide hazard model."""
     settings = get_settings()
 
-    if settings.MODEL_MODE.lower() == "mock":
-        return {
-            "status": "mock",
-            "reason": "Running in mock mode with deterministic synthetic predictor.",
-        }
-
     checkpoint = settings.LANDSLIDE_CHECKPOINT_PATH
     if not checkpoint:
         return {
             "status": "unavailable",
-            "reason": "LANDSLIDE_CHECKPOINT_PATH is not configured.",
+            "reason": "Satellite landslide assessment is not yet available.",
         }
 
     resolved_path = resolve_checkpoint_path(checkpoint)
@@ -85,13 +78,10 @@ def load_landslide_model() -> Any:
     global _cached_landslide_model, _cached_checkpoint_path
     settings = get_settings()
 
-    if settings.MODEL_MODE.lower() == "mock":
-        return "MOCK_LANDSLIDE_MODEL"
-
     checkpoint = settings.LANDSLIDE_CHECKPOINT_PATH
     if not checkpoint:
         raise ModelUnavailableError(
-            "Landslide model checkpoint path is not configured.",
+            "Satellite landslide assessment is not yet available.",
             details={"configured": False, "hazard": "landslide"},
         )
 
@@ -137,29 +127,25 @@ def load_landslide_model() -> Any:
 def run_landslide_prediction(
     raster_input: ValidatedRasterInput,
     threshold: float = 0.5,
-) -> Tuple[PredictionResult, bool, Optional[str]]:
+) -> Tuple[PredictionResult, Optional[str]]:
     """Execute landslide segmentation against validated raster input.
 
     Returns:
-        (prediction_result, is_mock, model_version)
+        (prediction_result, model_version)
     """
     settings = get_settings()
-    is_mock = settings.MODEL_MODE.lower() == "mock"
 
     model = load_landslide_model()
 
     expected_shape = (raster_input.height, raster_input.width)
 
     try:
-        if is_mock:
-            raw_output = predict_landslide_mock(raster_input.image, threshold=threshold)
-        else:
-            module = importlib.import_module(settings.LANDSLIDE_PREDICTOR)
-            raw_output = module.predict(model, raster_input.image, threshold=threshold)
+        module = importlib.import_module(settings.LANDSLIDE_PREDICTOR)
+        raw_output = module.predict(model, raster_input.image, threshold=threshold)
 
         result = validate_predictor_output(raw_output, expected_shape=expected_shape)
         model_version = result.metadata.get("model_version", "unknown")
-        return result, is_mock, model_version
+        return result, model_version
 
     except InferenceFailedError:
         raise

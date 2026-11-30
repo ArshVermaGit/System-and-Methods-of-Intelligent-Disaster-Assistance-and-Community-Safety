@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
 import type { Assessment } from '../types/api';
-import { MockBadge } from './MockBadge';
 import {
   getFileDownloadUrl,
   getMaskGeoJsonUrl,
@@ -41,7 +40,6 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
             <h3 style={{ fontSize: '1.35rem', textTransform: 'capitalize' }}>
               {assessment.hazard_type} assessment result
             </h3>
-            {assessment.is_mock && <MockBadge />}
             {!assessment.is_georeferenced && (
               <span className="badge-nodata" title="Raster lacks CRS / spatial georeferencing">
                 Non-georeferenced

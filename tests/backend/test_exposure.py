@@ -224,7 +224,6 @@ def test_exposure_calculations_with_known_geometry(
         hazard_type="flood",
         status="completed",
         source_name="Sentinel-1 Test",
-        is_mock=True,
         is_georeferenced=True,
         result_path=str(result_dir),
         location=WKTElement(footprint.wkt, srid=4326),
@@ -424,7 +423,6 @@ def test_exposure_api_endpoints_and_error_handling(
             hazard_type="flood",
             status="processing",
             source_name="Processing Test",
-            is_mock=True,
             is_georeferenced=True,
         )
     )
@@ -442,7 +440,6 @@ def test_exposure_api_endpoints_and_error_handling(
             hazard_type="landslide",
             status="completed",
             source_name="HDF5 Patch Test",
-            is_mock=True,
             is_georeferenced=False,
         )
     )

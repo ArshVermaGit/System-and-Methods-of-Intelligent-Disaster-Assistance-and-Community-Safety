@@ -52,7 +52,6 @@ class AssessmentResponse(BaseModel):
     processing_time: datetime
     processing_duration_ms: Optional[int] = None
     model_version: Optional[str] = None
-    is_mock: bool = False
     is_georeferenced: bool = True
     location: Optional[Dict[str, Any]] = None
     bounds: Optional[List[float]] = None  # [west, south, east, north]

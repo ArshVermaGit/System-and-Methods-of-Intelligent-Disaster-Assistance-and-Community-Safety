@@ -130,7 +130,6 @@ def test_save_and_retrieve_assessment(db_session: Session):
         hazard_type="flood",
         source_name="s1_test_scene.tif",
         status="completed",
-        is_mock=False,
         is_georeferenced=True,
         model_version="unet_v1",
         summary={
@@ -167,7 +166,6 @@ def test_geometry_round_trip_srid_4326(db_session: Session):
         source_name="s2_landslide_patch.tif",
         location=WKTElement(wkt_poly, srid=4326),
         status="completed",
-        is_mock=False,
         is_georeferenced=True,
     )
     db_session.add(assessment)

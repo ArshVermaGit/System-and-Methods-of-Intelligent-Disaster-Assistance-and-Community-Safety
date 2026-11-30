@@ -46,7 +46,6 @@ export const SystemInfoPage: React.FC = () => {
 
   const getModelDisplayStatus = (status: string) => {
     if (status === 'ready') return 'Ready';
-    if (status === 'mock') return 'Mock';
     if (status === 'unavailable') return 'Not connected';
     return status;
   };
@@ -106,8 +105,6 @@ export const SystemInfoPage: React.FC = () => {
                   className={`status-badge ${
                     model.status === 'ready'
                       ? 'ready'
-                      : model.status === 'mock'
-                      ? 'mock'
                       : 'not-connected'
                   }`}
                 >

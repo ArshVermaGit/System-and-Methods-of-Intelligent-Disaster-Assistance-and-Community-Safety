@@ -30,7 +30,7 @@ export interface DatabaseInfo {
 }
 
 export interface ModelInfo {
-  status: 'ready' | 'mock' | 'unavailable' | string;
+  status: 'ready' | 'unavailable' | string;
   reason: string;
 }
 
@@ -88,7 +88,6 @@ export interface Assessment {
   processing_time: string;
   processing_duration_ms: number | null;
   model_version: string | null;
-  is_mock: boolean;
   is_georeferenced: boolean;
   location: Record<string, unknown> | null;
   bounds: [number, number, number, number] | null;

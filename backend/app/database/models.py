@@ -51,7 +51,6 @@ class AssessmentModel(Base):
     model_version = Column(String(64), nullable=True)
     result_path = Column(String(512), nullable=True)
     status = Column(String(32), nullable=False, default="processing")
-    is_mock = Column(Boolean, nullable=False, default=False)
     is_georeferenced = Column(Boolean, nullable=False, default=True)
     summary = Column(JSONB, nullable=True)
     error_code = Column(String(64), nullable=True)
@@ -145,15 +144,13 @@ class MLModel(Base):
     version = Column(String(64), nullable=False)
     architecture = Column(String(128), nullable=True)
     checkpoint_sha256 = Column(String(64), nullable=True)
-    is_mock = Column(Boolean, nullable=False, default=False)
     metadata_json = Column("metadata", JSONB, nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
             "hazard_type",
             "version",
-            "is_mock",
-            name="uq_models_hazard_version_mock",
+            name="uq_models_hazard_version",
         ),
     )
 
