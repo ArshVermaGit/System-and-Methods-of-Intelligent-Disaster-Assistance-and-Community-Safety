@@ -46,7 +46,6 @@ export const SystemInfoPage: React.FC = () => {
 
   const getModelDisplayStatus = (status: string) => {
     if (status === 'ready') return 'Ready';
-    if (status === 'mock') return 'Mock';
     if (status === 'unavailable') return 'Not connected';
     return status;
   };
@@ -106,8 +105,6 @@ export const SystemInfoPage: React.FC = () => {
                   className={`status-badge ${
                     model.status === 'ready'
                       ? 'ready'
-                      : model.status === 'mock'
-                      ? 'mock'
                       : 'not-connected'
                   }`}
                 >
@@ -144,13 +141,25 @@ export const SystemInfoPage: React.FC = () => {
 
       {/* Data Sources (plain list) */}
       <div className="card">
-        <h2 className="card-title">Data sources</h2>
+        <h2 className="card-title">Data sources & baselines</h2>
         <ul style={{ paddingLeft: '1.25rem', fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           <li>Sentinel-1 SAR: Synthetic Aperture Radar C-band backscatter (European Space Agency)</li>
           <li>Sentinel-2: Multispectral optical imagery (European Space Agency)</li>
           <li>ALOS PALSAR: Digital elevation model and slope data (Japan Aerospace Exploration Agency)</li>
+          <li>JRC Global Surface Water: 30 m permanent water occurrence (1984–2021), Pekel et al. 2016 (Source: EC JRC/Google)</li>
           <li>OpenStreetMap: Reference layers under Open Database License (OpenStreetMap contributors)</li>
         </ul>
+      </div>
+
+      {/* Model Verification & Accuracy */}
+      <div className="card">
+        <h2 className="card-title">Model verification</h2>
+        <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+          Flood segmentation uses <strong>NIRVYX-U-Net-V2</strong> with decision threshold <code>0.35</code>.
+          Per NIRVYX scientific honesty guidelines, benchmark accuracy metrics on the held-out Sen1Floods11
+          test split are published only following full validation on held-out test chips without data leakage.
+          Water outside usual water bodies represents potential surface water inundation.
+        </p>
       </div>
 
       {/* Team (names and roles only) */}

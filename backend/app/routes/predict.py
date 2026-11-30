@@ -90,7 +90,6 @@ def predict_flood(
         source_name=source_name,
         acquisition_time=acquisition_time,
         status="processing",
-        is_mock=False,
         is_georeferenced=raster_input.is_georeferenced,
         dataset_id=dataset.id,
     )
@@ -107,7 +106,7 @@ def predict_flood(
     # 4. Run inference and generate outputs
     start_time = time.perf_counter()
     try:
-        prediction, is_mock, model_version, applied_threshold = run_flood_prediction(raster_input)
+        prediction, model_version, applied_threshold = run_flood_prediction(raster_input)
         artifacts = generate_assessment_outputs(
             assessment_id=str(assessment_id),
             hazard_type="flood",
@@ -121,7 +120,6 @@ def predict_flood(
         assessment.status = "completed"
         assessment.processing_duration_ms = duration_ms
         assessment.model_version = model_version
-        assessment.is_mock = is_mock
         assessment.result_path = artifacts.relative_result_path
         assessment.summary = artifacts.summary
         if artifacts.location_geojson:
@@ -211,7 +209,6 @@ def predict_landslide(
         source_name=source_name,
         acquisition_time=acquisition_time,
         status="processing",
-        is_mock=False,
         is_georeferenced=raster_input.is_georeferenced,
         dataset_id=dataset.id,
     )
@@ -228,7 +225,7 @@ def predict_landslide(
     # 4. Run inference and generate outputs
     start_time = time.perf_counter()
     try:
-        prediction, is_mock, model_version = run_landslide_prediction(raster_input)
+        prediction, model_version = run_landslide_prediction(raster_input)
         artifacts = generate_assessment_outputs(
             assessment_id=str(assessment_id),
             hazard_type="landslide",
@@ -241,7 +238,6 @@ def predict_landslide(
         assessment.status = "completed"
         assessment.processing_duration_ms = duration_ms
         assessment.model_version = model_version
-        assessment.is_mock = is_mock
         assessment.result_path = artifacts.relative_result_path
         assessment.summary = artifacts.summary
         if artifacts.location_geojson:

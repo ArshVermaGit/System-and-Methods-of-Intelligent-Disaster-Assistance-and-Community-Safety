@@ -956,11 +956,6 @@
             ],
             "title": "Model Version"
           },
-          "is_mock": {
-            "type": "boolean",
-            "title": "Is Mock",
-            "default": false
-          },
           "is_georeferenced": {
             "type": "boolean",
             "title": "Is Georeferenced",
@@ -1073,6 +1068,31 @@
             "minimum": 0.0,
             "title": "Valid Pixel Count"
           },
+          "total_pixel_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pixel Count"
+          },
+          "usable_data_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Data Percent"
+          },
           "hazard_fraction": {
             "type": "number",
             "maximum": 1.0,
@@ -1090,14 +1110,117 @@
             ],
             "title": "Hazard Area M2"
           },
+          "all_water_pixels": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Water Pixels"
+          },
+          "all_water_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Water Area M2"
+          },
+          "permanent_water_pixels": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Water Pixels"
+          },
+          "permanent_water_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Water Area M2"
+          },
+          "inundated_water_pixels": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inundated Water Pixels"
+          },
+          "inundated_water_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inundated Water Area M2"
+          },
           "threshold": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Threshold",
             "default": 0.5
+          },
+          "permanent_water_threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Water Threshold"
+          },
+          "permanent_water_attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Water Attribution"
+          },
+          "permanent_water_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permanent Water Note"
           }
         },
+        "additionalProperties": true,
         "type": "object",
         "required": [
           "hazard_pixel_count",

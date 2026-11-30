@@ -13,7 +13,6 @@ frontend/
 │   │   ├── Navbar.tsx      # Global header with live API connection indicator
 │   │   ├── Footer.tsx      # Global footer with mandatory disaster disclaimer
 │   │   ├── Layout.tsx      # App shell wrapper
-│   │   ├── MockBadge.tsx   # Amber badge displayed whenever is_mock=True
 │   │   ├── ErrorAlert.tsx  # Standardized error banner displaying error envelopes
 │   │   └── AssessmentResultView.tsx # Assessment metrics, visual overlay preview, asset links
 │   ├── pages/              # Core application views
@@ -79,5 +78,4 @@ Visit [http://localhost:5173](http://localhost:5173).
 - **Exact ImageOverlay Rendering:** Passes `assessment.overlay_bounds` (`[[south, west], [north, east]]`) directly to Leaflet's `ImageOverlay` for distortion-free map alignment.
 - **Layer Controls:** Interactive toggles for base OSM tiles, raster hazard overlay with opacity slider (10% to 100%), vector hazard polygons (`mask.geojson`), and highlighted exposed infrastructure features.
 - **Coordinate Inspector:** Click on the map or enter manual latitude/longitude coordinates to place markers and inspect locations.
-- **Honest Mock Indicators:** Prominent amber `MockBadge` rendered whenever `is_mock=True` to ensure mock outputs are never confused with certified models.
 - **Mandatory Disclaimer:** Visible callouts ensuring geographical overlap is understood as *potential exposure* rather than confirmed physical damage.

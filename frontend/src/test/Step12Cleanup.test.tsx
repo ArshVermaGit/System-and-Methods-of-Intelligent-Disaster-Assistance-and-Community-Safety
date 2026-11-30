@@ -93,16 +93,9 @@ describe('Step 12 UI Cleanup Requirements', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('The landslide model is not connected yet.')
+        screen.getByText('Satellite landslide assessment is not yet available')
       ).toBeInTheDocument();
     });
-
-    const landslideFileInput = document.getElementById('landslide-file-input') as HTMLInputElement;
-    const validH5 = new File(['dummy h5'], 'patch.h5', { type: 'application/x-hdf5' });
-    fireEvent.change(landslideFileInput, { target: { files: [validH5] } });
-
-    const landslideSubmitBtn = screen.getAllByRole('button', { name: /run assessment/i })[1];
-    expect(landslideSubmitBtn).toBeDisabled();
   });
 
   it('3. ready status enables submit', async () => {
@@ -210,7 +203,6 @@ describe('Step 12 UI Cleanup Requirements', () => {
       bounds: [77.3, 23.2, 77.5, 23.4],
       overlay_bounds: [[23.2, 77.3], [23.4, 77.5]],
       result_path: 'results/flood/asm-exposure-test-456',
-      is_mock: false,
       model_version: 'test-v1',
       summary: null,
       links: {

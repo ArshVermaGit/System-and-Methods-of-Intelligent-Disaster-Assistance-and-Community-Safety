@@ -30,8 +30,7 @@ const mockCompletedAssessment: Assessment = {
   bounds: [77.3, 23.2, 77.5, 23.4],
   overlay_bounds: [[23.2, 77.3], [23.4, 77.5]],
   result_path: 'results/flood/test-flood-1234',
-  is_mock: true,
-  model_version: 'mock-sen1floods11-v1',
+  model_version: 'NIRVYX-U-Net-V2',
   summary: {
     valid_pixel_count: 10000,
     hazard_pixel_count: 1500,
@@ -62,8 +61,7 @@ const mockLandslidePatchAssessment: Assessment = {
   bounds: null,
   overlay_bounds: null,
   result_path: 'results/landslide/test-landslide-patch-5678',
-  is_mock: true,
-  model_version: 'mock-landslide4sense-v1',
+  model_version: 'landslide-v1',
   summary: {
     valid_pixel_count: 16384,
     hazard_pixel_count: 800,
@@ -206,11 +204,6 @@ describe('Flood Hazard Assessment Form', () => {
       expect(predictSpy).toHaveBeenCalledTimes(1);
     });
 
-    // Check Mock Badge is displayed prominently
-    await waitFor(() => {
-      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
-    });
-
     // Check stats and downloads are rendered
     expect(screen.getByText(/1.50 km²/i)).toBeInTheDocument();
     expect(screen.getByText(/Sentinel-1 Test Scene/i)).toBeInTheDocument();
@@ -218,38 +211,26 @@ describe('Flood Hazard Assessment Form', () => {
   });
 });
 
-describe('Landslide Hazard Assessment Form', () => {
+describe('Landslide Hazard Assessment Page', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('handles non-georeferenced HDF5 patch and displays non-georeferenced warning notice', async () => {
-    vi.spyOn(apiModule, 'predictLandslide').mockResolvedValue(mockLandslidePatchAssessment);
-
+  it('displays unavailable message and official safety guidance', () => {
     render(
       <MemoryRouter>
         <LandslidePage />
       </MemoryRouter>
     );
 
-    const fileInput = document.getElementById('landslide-file-input') as HTMLInputElement;
-    expect(fileInput).not.toBeNull();
-    const validH5File = new File(['dummy h5'], 'patch.h5', { type: 'application/x-hdf5' });
-    fireEvent.change(fileInput, { target: { files: [validH5File] } });
-
-    const sourceInput = screen.getByLabelText(/source name/i);
-    fireEvent.change(sourceInput, { target: { value: 'Landslide4Sense Patch #42' } });
-
-    const submitBtn = screen.getByRole('button', { name: /run assessment/i });
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
-    });
-
-    // Notice for non-georeferenced patch
     expect(
-      screen.getByText(/note: non-georeferenced input/i)
+      screen.getByText(/Satellite landslide assessment is not yet available/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /GSI Bhusanket Portal/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Landslide safety guidance/i)
     ).toBeInTheDocument();
   });
 });
@@ -309,7 +290,6 @@ describe('Assessment Detail Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/test-flood-1234/i)).toBeInTheDocument();
-      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
     });
 
     // Verify Exposure section is populated

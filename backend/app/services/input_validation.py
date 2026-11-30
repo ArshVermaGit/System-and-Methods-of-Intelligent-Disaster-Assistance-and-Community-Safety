@@ -12,6 +12,7 @@ from rasterio.warp import transform_bounds
 
 from backend.app.core.config import get_settings
 from backend.app.core.errors import (
+    FileTooLargeError,
     InvalidChannelCountError,
     InvalidInputError,
     NotGeoreferencedError,
@@ -54,6 +55,21 @@ def validate_flood_input(file_path: Path) -> ValidatedRasterInput:
             details={"file_format": suffix, "allowed": [".tif", ".tiff"]},
         )
 
+    # Reject files exceeding maximum upload size
+    try:
+        file_size_bytes = file_path.stat().st_size
+        if file_size_bytes > settings.max_upload_bytes:
+            raise FileTooLargeError(
+                f"Raster file size ({file_size_bytes} bytes) exceeds "
+                f"maximum limit of {settings.MAX_UPLOAD_MB} MB.",
+                details={
+                    "file_size_bytes": file_size_bytes,
+                    "max_bytes": settings.max_upload_bytes,
+                },
+            )
+    except OSError as exc:
+        raise InvalidInputError(f"Could not inspect input file: {exc}") from exc
+
     try:
         with rasterio.open(file_path) as src:
             width = src.width
@@ -72,7 +88,7 @@ def validate_flood_input(file_path: Path) -> ValidatedRasterInput:
             # 2. Channel count check
             if count != 2:
                 raise InvalidChannelCountError(
-                    f"Flood input needs 2 bands (VV, VH); received {count}.",
+                    f"Flood input requires exactly 2 bands (VV, VH); received {count}.",
                     details={"received_bands": count, "expected_bands": 2},
                 )
 
@@ -93,8 +109,17 @@ def validate_flood_input(file_path: Path) -> ValidatedRasterInput:
             if src.crs is None or not bool(src.crs):
                 raise NotGeoreferencedError(
                     "Flood GeoTIFF must be georeferenced with a valid "
-                    "Coordinate Reference System (CRS).",
+                    "Coordinate Reference System (CRS). Missing or invalid CRS.",
                     details={"crs": str(src.crs)},
+                )
+
+            # Validate affine transform is non-singular
+            transform = src.transform
+            determinant = transform.a * transform.e - transform.b * transform.d
+            if abs(determinant) < 1e-15:
+                raise InvalidInputError(
+                    "Input raster has a singular or degenerate affine transform.",
+                    details={"transform": tuple(transform), "determinant": determinant},
                 )
 
             # 4. Read pixels and convert nodata to NaN
@@ -102,6 +127,47 @@ def validate_flood_input(file_path: Path) -> ValidatedRasterInput:
             nodata_val = src.nodata
             if nodata_val is not None:
                 raw_data[raw_data == nodata_val] = np.nan
+
+            # 5. Check valid pixel proportion (reject mostly-invalid scenes < 10% valid)
+            valid_mask = np.isfinite(raw_data).all(axis=0)
+            valid_pixel_count = int(np.count_nonzero(valid_mask))
+            valid_fraction = valid_pixel_count / pixel_count if pixel_count > 0 else 0.0
+            if valid_fraction < 0.10:
+                raise InvalidInputError(
+                    f"Raster contains insufficient valid data "
+                    f"({round(valid_fraction * 100, 1)}% valid pixels; minimum 10% required).",
+                    details={
+                        "valid_pixel_count": valid_pixel_count,
+                        "total_pixel_count": pixel_count,
+                        "valid_percentage": round(valid_fraction * 100, 2),
+                        "minimum_required_percentage": 10.0,
+                    },
+                )
+
+            # 6. Check for linear power backscatter (must be in decibels dB)
+            # In dB, Sentinel-1 backscatter values are in range -35 to 0 dB (mean ~ -10 to -17 dB).
+            # Linear power values are non-negative (>= 0.0, typically 0.001 to 0.5).
+            vv_valid = raw_data[0][valid_mask]
+            vh_valid = raw_data[1][valid_mask]
+            if vv_valid.size > 0 and vh_valid.size > 0:
+                vv_min = float(np.min(vv_valid))
+                vh_min = float(np.min(vh_valid))
+                vv_median = float(np.median(vv_valid))
+                vh_median = float(np.median(vh_valid))
+
+                if vv_min >= 0.0 or vh_min >= 0.0 or vv_median >= 0.0 or vh_median >= 0.0:
+                    raise InvalidInputError(
+                        "Sentinel-1 input appears to be in linear power rather than decibels (dB). "
+                        f"Observed medians: VV={vv_median:.2f}, VH={vh_median:.2f}. "
+                        "Backscatter must be provided in decibels (dB).",
+                        details={
+                            "vv_min": round(vv_min, 4),
+                            "vh_min": round(vh_min, 4),
+                            "vv_median": round(vv_median, 4),
+                            "vh_median": round(vh_median, 4),
+                            "expected_range": "Typically -35 to 0 dB",
+                        },
+                    )
 
             # 5. Compute WGS84 EPSG:4326 footprint polygon
             try:

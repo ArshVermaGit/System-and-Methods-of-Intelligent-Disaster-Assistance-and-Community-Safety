@@ -3,7 +3,7 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import geopandas as gpd
 import numpy as np
@@ -17,11 +17,13 @@ from shapely.ops import unary_union
 
 from backend.app.core.config import get_settings
 from backend.app.services.contracts import PredictionResult
+from backend.app.services.geospatial.permanent_water import sample_permanent_water
 from backend.app.services.input_validation import ValidatedRasterInput
 
 # Standard overlay color palettes (RGBA)
-FLOOD_COLOR = (30, 144, 255, 200)  # Distinct blue
-LANDSLIDE_COLOR = (230, 81, 0, 220)  # Distinct amber/orange
+FLOOD_INUNDATION_COLOR = (30, 144, 255, 230)  # Bright blue for inundation outside permanent water
+PERMANENT_WATER_COLOR = (0, 168, 204, 180)  # Deep cyan / teal for permanent water baseline
+LANDSLIDE_COLOR = (230, 81, 0, 220)  # Distinct amber/orange for landslide
 
 
 @dataclass
@@ -39,6 +41,29 @@ class AssessmentArtifacts:
     overlay_bounds: Optional[List[List[float]]]
     location_geojson: Optional[Dict[str, Any]]
     hazard_area_m2: Optional[float]
+
+
+def _compute_utm_area_m2(
+    feature_shapes: List[Any],
+    crs: Any,
+) -> Tuple[Optional[float], Optional[Any]]:
+    """Compute projected area in square meters using dynamic per-scene UTM CRS."""
+    if not feature_shapes:
+        return 0.0, None
+
+    merged_geom = unary_union(feature_shapes)
+    if merged_geom.is_empty:
+        return 0.0, None
+
+    gdf_native = gpd.GeoDataFrame(geometry=[merged_geom], crs=crs)
+    gdf_4326 = gdf_native.to_crs("EPSG:4326")
+
+    # Dynamically estimate the best UTM projection based on scene geometry centroid
+    utm_crs = gdf_4326.estimate_utm_crs()
+    gdf_utm = gdf_4326.to_crs(utm_crs)
+    area_m2 = float(gdf_utm.geometry.area.sum())
+
+    return area_m2, gdf_4326.geometry.iloc[0]
 
 
 def generate_assessment_outputs(
@@ -70,44 +95,140 @@ def generate_assessment_outputs(
     prob = prediction.probability
 
     height, width = mask.shape
+    total_pixels = height * width
     is_georef = validated_input.is_georeferenced and (validated_input.crs is not None)
 
-    # 1. Summary calculations
-    hazard_pixels = int(np.sum(mask == 1))
+    # 1. Base pixel counts
     valid_pixels = int(np.sum(mask != 255))
+    usable_data_percent = round((valid_pixels / total_pixels) * 100, 2) if total_pixels > 0 else 0.0
+
+    # 2. Permanent water separation (flood only)
+    permanent_water_mask = np.zeros((height, width), dtype=bool)
+    pw_attribution: Optional[str] = None
+    pw_note: Optional[str] = None
+    pw_threshold = settings.PERMANENT_WATER_OCCURRENCE_THRESHOLD
+
+    if hazard_type == "flood" and is_georef and validated_input.bounds:
+        pw_result = sample_permanent_water(
+            target_shape=(height, width),
+            target_crs=validated_input.crs,
+            target_transform=validated_input.transform,
+            bounds_4326=validated_input.bounds,
+        )
+        permanent_water_mask = pw_result.mask
+        pw_attribution = pw_result.attribution
+        pw_note = pw_result.note
+        pw_threshold = pw_result.occurrence_threshold
+
+    detected_water_mask = mask == 1
+    if hazard_type == "flood":
+        perm_water_mask = detected_water_mask & permanent_water_mask
+        inundated_water_mask = detected_water_mask & (~permanent_water_mask)
+        hazard_pixels = int(np.sum(inundated_water_mask))
+    else:
+        perm_water_mask = np.zeros((height, width), dtype=bool)
+        inundated_water_mask = detected_water_mask
+        hazard_pixels = int(np.sum(detected_water_mask))
+
     hazard_fraction = float(hazard_pixels / valid_pixels) if valid_pixels > 0 else 0.0
 
+    # 3. Vectorization & per-scene dynamic UTM area calculation
     hazard_area_m2: Optional[float] = None
+    all_water_area_m2: Optional[float] = None
+    perm_water_area_m2: Optional[float] = None
+    inundated_water_area_m2: Optional[float] = None
     mask_geojson_path: Optional[Path] = None
 
-    # 2. Polygonize mask and compute projected area in UTM
     if is_georef:
         try:
-            hazard_shapes = [
-                shape(geom)
-                for geom, val in shapes(
-                    mask,
-                    mask=(mask == 1),
-                    transform=validated_input.transform,
-                )
-            ]
-            if hazard_shapes:
-                merged_geom = unary_union(hazard_shapes)
-                gdf_native = gpd.GeoDataFrame(
-                    geometry=[merged_geom],
-                    crs=validated_input.crs,
-                )
-                gdf_4326 = gdf_native.to_crs("EPSG:4326")
+            geojson_features = []
 
-                # Compute area in accurate projected UTM CRS (never in degrees)
-                utm_crs = gdf_4326.estimate_utm_crs()
-                gdf_utm = gdf_4326.to_crs(utm_crs)
-                hazard_area_m2 = float(gdf_utm.geometry.area.sum())
+            if hazard_type == "flood":
+                # Compute all water area
+                all_shapes = [
+                    shape(geom)
+                    for geom, val in shapes(
+                        mask,
+                        mask=detected_water_mask,
+                        transform=validated_input.transform,
+                    )
+                ]
+                all_water_area_m2, all_geom_4326 = _compute_utm_area_m2(
+                    all_shapes, validated_input.crs
+                )
 
-                # Save mask.geojson in EPSG:4326
-                geojson_dict = {
-                    "type": "FeatureCollection",
-                    "features": [
+                # Compute inundated water area (water outside usual water bodies)
+                inundated_shapes = [
+                    shape(geom)
+                    for geom, val in shapes(
+                        mask,
+                        mask=inundated_water_mask,
+                        transform=validated_input.transform,
+                    )
+                ]
+                inundated_water_area_m2, inun_geom_4326 = _compute_utm_area_m2(
+                    inundated_shapes, validated_input.crs
+                )
+                hazard_area_m2 = inundated_water_area_m2
+
+                if inun_geom_4326 is not None:
+                    geojson_features.append(
+                        {
+                            "type": "Feature",
+                            "properties": {
+                                "hazard_type": "flood",
+                                "water_class": "inundated_water",
+                                "label": "Water outside usual water bodies",
+                                "assessment_id": assessment_id,
+                                "threshold": threshold,
+                            },
+                            "geometry": mapping(inun_geom_4326),
+                        }
+                    )
+
+                # Compute permanent water area
+                perm_shapes = [
+                    shape(geom)
+                    for geom, val in shapes(
+                        mask,
+                        mask=perm_water_mask,
+                        transform=validated_input.transform,
+                    )
+                ]
+                perm_water_area_m2, perm_geom_4326 = _compute_utm_area_m2(
+                    perm_shapes, validated_input.crs
+                )
+
+                if perm_geom_4326 is not None:
+                    geojson_features.append(
+                        {
+                            "type": "Feature",
+                            "properties": {
+                                "hazard_type": "flood",
+                                "water_class": "permanent_water",
+                                "label": "Permanent water body",
+                                "source": pw_attribution,
+                                "assessment_id": assessment_id,
+                                "threshold": threshold,
+                            },
+                            "geometry": mapping(perm_geom_4326),
+                        }
+                    )
+            else:
+                # Landslide hazard
+                landslide_shapes = [
+                    shape(geom)
+                    for geom, val in shapes(
+                        mask,
+                        mask=(mask == 1),
+                        transform=validated_input.transform,
+                    )
+                ]
+                hazard_area_m2, ls_geom_4326 = _compute_utm_area_m2(
+                    landslide_shapes, validated_input.crs
+                )
+                if ls_geom_4326 is not None:
+                    geojson_features.append(
                         {
                             "type": "Feature",
                             "properties": {
@@ -115,27 +236,24 @@ def generate_assessment_outputs(
                                 "assessment_id": assessment_id,
                                 "threshold": threshold,
                             },
-                            "geometry": mapping(gdf_4326.geometry.iloc[0]),
+                            "geometry": mapping(ls_geom_4326),
                         }
-                    ],
-                }
-            else:
-                hazard_area_m2 = 0.0
-                geojson_dict = {
-                    "type": "FeatureCollection",
-                    "features": [],
-                }
+                    )
+
+            geojson_dict = {
+                "type": "FeatureCollection",
+                "features": geojson_features,
+            }
 
             mask_geojson_path = result_dir / "mask.geojson"
             with open(mask_geojson_path, "w", encoding="utf-8") as f:
                 json.dump(geojson_dict, f)
 
         except Exception:
-            # Fallback if vectorization fails
             hazard_area_m2 = None
             mask_geojson_path = None
 
-    # 3. Write mask.tif and probability.tif
+    # 4. Write mask.tif and probability.tif
     mask_tif_path = result_dir / "mask.tif"
     prob_tif_path = result_dir / "probability.tif"
 
@@ -167,7 +285,6 @@ def generate_assessment_outputs(
         ) as dst:
             dst.write(prob, 1)
     else:
-        # Non-georeferenced standard TIFF
         with rasterio.open(
             mask_tif_path,
             "w",
@@ -190,13 +307,21 @@ def generate_assessment_outputs(
         ) as dst:
             dst.write(prob, 1)
 
-    # 4. Generate transparent RGBA overlay.png (EPSG:3857 reprojected if georeferenced)
+    # 5. Generate transparent RGBA overlay.png
     overlay_png_path = result_dir / "overlay.png"
     overlay_bounds: Optional[List[List[float]]] = None
-    hazard_rgba = FLOOD_COLOR if hazard_type == "flood" else LANDSLIDE_COLOR
+
+    # Categorical raster for rendering:
+    # 0 = dry/background, 1 = hazard/inundation, 2 = permanent water, 255 = nodata
+    cat_mask = np.zeros((height, width), dtype=np.uint8)
+    cat_mask[mask == 255] = 255
+    if hazard_type == "flood":
+        cat_mask[perm_water_mask] = 2
+        cat_mask[inundated_water_mask] = 1
+    else:
+        cat_mask[mask == 1] = 1
 
     if is_georef:
-        # Reproject mask to Web Mercator EPSG:3857 for web map tiling
         dst_crs = "EPSG:3857"
         src_crs = validated_input.crs
         src_transform = validated_input.transform
@@ -211,10 +336,10 @@ def generate_assessment_outputs(
             ),
         )
 
-        dst_mask = np.zeros((height_3857, width_3857), dtype=np.uint8)
+        dst_cat = np.full((height_3857, width_3857), fill_value=255, dtype=np.uint8)
         reproject(
-            source=mask,
-            destination=dst_mask,
+            source=cat_mask,
+            destination=dst_cat,
             src_transform=src_transform,
             src_crs=src_crs,
             dst_transform=transform_3857,
@@ -224,32 +349,63 @@ def generate_assessment_outputs(
             dst_nodata=255,
         )
 
-        # Compute corner bounds of reprojected grid in EPSG:4326
         grid_bounds_3857 = rasterio.transform.array_bounds(height_3857, width_3857, transform_3857)
         w, s, e, n = transform_bounds(dst_crs, "EPSG:4326", *grid_bounds_3857)
         overlay_bounds = [[s, w], [n, e]]
 
-        # Render RGBA
         rgba = np.zeros((height_3857, width_3857, 4), dtype=np.uint8)
-        rgba[dst_mask == 1] = hazard_rgba
+        if hazard_type == "flood":
+            rgba[dst_cat == 1] = FLOOD_INUNDATION_COLOR
+            rgba[dst_cat == 2] = PERMANENT_WATER_COLOR
+        else:
+            rgba[dst_cat == 1] = LANDSLIDE_COLOR
+
         Image.fromarray(rgba, mode="RGBA").save(overlay_png_path, format="PNG")
     else:
-        # Pixel preview for non-georeferenced images
         overlay_bounds = None
         rgba = np.zeros((height, width, 4), dtype=np.uint8)
-        rgba[mask == 1] = hazard_rgba
+        if hazard_type == "flood":
+            rgba[cat_mask == 1] = FLOOD_INUNDATION_COLOR
+            rgba[cat_mask == 2] = PERMANENT_WATER_COLOR
+        else:
+            rgba[cat_mask == 1] = LANDSLIDE_COLOR
         Image.fromarray(rgba, mode="RGBA").save(overlay_png_path, format="PNG")
 
-    # 5. Build summary payload
-    summary_dict = {
+    # 6. Build summary payload
+    summary_dict: Dict[str, Any] = {
         "hazard_pixel_count": hazard_pixels,
         "valid_pixel_count": valid_pixels,
+        "total_pixel_count": total_pixels,
+        "usable_data_percent": usable_data_percent,
         "hazard_fraction": round(hazard_fraction, 4),
         "hazard_area_m2": round(hazard_area_m2, 2) if hazard_area_m2 is not None else None,
         "threshold": threshold,
     }
 
-    # 6. Save metadata.json
+    if hazard_type == "flood":
+        summary_dict.update(
+            {
+                "all_water_pixels": int(np.sum(detected_water_mask)),
+                "all_water_area_m2": (
+                    round(all_water_area_m2, 2) if all_water_area_m2 is not None else None
+                ),
+                "permanent_water_pixels": int(np.sum(perm_water_mask)),
+                "permanent_water_area_m2": (
+                    round(perm_water_area_m2, 2) if perm_water_area_m2 is not None else None
+                ),
+                "inundated_water_pixels": int(np.sum(inundated_water_mask)),
+                "inundated_water_area_m2": (
+                    round(inundated_water_area_m2, 2)
+                    if inundated_water_area_m2 is not None
+                    else None
+                ),
+                "permanent_water_threshold": pw_threshold,
+                "permanent_water_attribution": pw_attribution,
+                "permanent_water_note": pw_note,
+            }
+        )
+
+    # 7. Save metadata.json
     metadata_json_path = result_dir / "metadata.json"
     full_metadata = {
         "assessment_id": assessment_id,

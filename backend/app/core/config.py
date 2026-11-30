@@ -48,13 +48,16 @@ class Settings(BaseSettings):
     MAX_PIXELS: int = 25_000_000
 
     # Machine Learning Models
-    MODEL_MODE: str = "real"  # "real" or "mock"
     MODEL_DEVICE: str = "cpu"
     FLOOD_PREDICTOR: str = "flood.predict"
     LANDSLIDE_PREDICTOR: str = "landslide.predict"
     FLOOD_CHECKPOINT_PATH: Optional[str] = None
     LANDSLIDE_CHECKPOINT_PATH: Optional[str] = None
     FLOOD_MODEL_VERSION: str = "v2"
+
+    # Permanent Water Baseline (JRC Global Surface Water - Pekel et al. 2016)
+    PERMANENT_WATER_OCCURRENCE_THRESHOLD: int = 80
+    PERMANENT_WATER_DATA_DIR: str = "data/permanent_water"
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod

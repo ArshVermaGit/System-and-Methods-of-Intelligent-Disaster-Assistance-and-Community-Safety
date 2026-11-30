@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useSystemStatus } from '../lib/SystemStatusContext';
-import { MockBadge } from '../components/MockBadge';
 import { fetchAssessments } from '../lib/api';
 import type { Assessment } from '../types/api';
 
@@ -68,7 +67,6 @@ export const Dashboard: React.FC = () => {
     if (!systemInfo) return 'Unknown';
     const status = systemInfo.models[type]?.status;
     if (status === 'ready') return 'Ready';
-    if (status === 'mock') return 'Mock';
     if (status === 'unavailable') return 'Not connected';
     return 'Unknown';
   };
@@ -144,8 +142,6 @@ export const Dashboard: React.FC = () => {
                 className={`status-badge ${
                   getModelStatusText('flood') === 'Ready'
                     ? 'ready'
-                    : getModelStatusText('flood') === 'Mock'
-                    ? 'mock'
                     : getModelStatusText('flood') === 'Checking'
                     ? 'checking'
                     : 'not-connected'
@@ -162,8 +158,6 @@ export const Dashboard: React.FC = () => {
                 className={`status-badge ${
                   getModelStatusText('landslide') === 'Ready'
                     ? 'ready'
-                    : getModelStatusText('landslide') === 'Mock'
-                    ? 'mock'
                     : getModelStatusText('landslide') === 'Checking'
                     ? 'checking'
                     : 'not-connected'
@@ -205,7 +199,6 @@ export const Dashboard: React.FC = () => {
                   <th>Hazard</th>
                   <th>Source name</th>
                   <th>Status</th>
-                  <th>Mode</th>
                   <th>Created</th>
                   <th>Actions</th>
                 </tr>
@@ -219,9 +212,6 @@ export const Dashboard: React.FC = () => {
                       <span className={`status-badge ${item.status}`}>
                         {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                       </span>
-                    </td>
-                    <td>
-                      {item.is_mock ? <MockBadge label="Mock" /> : 'Real'}
                     </td>
                     <td>{new Date(item.created_at).toLocaleString()}</td>
                     <td>

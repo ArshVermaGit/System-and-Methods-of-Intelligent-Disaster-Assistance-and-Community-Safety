@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
 import type { Assessment } from '../types/api';
-import { MockBadge } from './MockBadge';
 import {
   getFileDownloadUrl,
   getMaskGeoJsonUrl,
@@ -41,7 +40,6 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
             <h3 style={{ fontSize: '1.35rem', textTransform: 'capitalize' }}>
               {assessment.hazard_type} assessment result
             </h3>
-            {assessment.is_mock && <MockBadge />}
             {!assessment.is_georeferenced && (
               <span className="badge-nodata" title="Raster lacks CRS / spatial georeferencing">
                 Non-georeferenced
@@ -145,31 +143,131 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
           <h4 style={{ fontSize: '1rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}>
             Results
           </h4>
-          <div className="grid-cols-3">
-            <div className="stat-box">
-              <span className="stat-label">Area detected (% of valid pixels)</span>
-              <span className="stat-value" style={{ color: 'var(--accent-primary)' }}>
-                {(summary.hazard_fraction * 100).toFixed(2)}%
-              </span>
-            </div>
-            <div className="stat-box">
-              <span className="stat-label">Hazard area</span>
-              <span className="stat-value">
-                {summary.hazard_area_m2 !== null
-                  ? summary.hazard_area_m2 > 1_000_000
-                    ? `${(summary.hazard_area_m2 / 1_000_000).toFixed(2)} km²`
-                    : `${Math.round(summary.hazard_area_m2).toLocaleString()} m²`
-                  : 'N/A'}
-              </span>
-            </div>
-            <div className="stat-box">
-              <span className="stat-label">Hazard / valid pixels</span>
-              <span className="stat-value" style={{ fontSize: '1.25rem' }}>
-                {summary.hazard_pixel_count.toLocaleString()} / {summary.valid_pixel_count.toLocaleString()}
-              </span>
-              <span className="form-hint">Threshold: {summary.threshold}</span>
-            </div>
+
+          {/* Usable Data Banner */}
+          <div
+            style={{
+              padding: '0.65rem 0.85rem',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--radius)',
+              fontSize: '0.85rem',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            <span>
+              <strong>Usable data:</strong>{' '}
+              {summary.usable_data_percent !== undefined
+                ? `${summary.usable_data_percent.toFixed(2)}%`
+                : '100%'}
+              {' '}({summary.valid_pixel_count.toLocaleString()} valid /{' '}
+              {(summary.total_pixel_count || summary.valid_pixel_count).toLocaleString()} total pixels)
+            </span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+              No-data pixels (value 255) are strictly never counted as dry land.
+            </span>
           </div>
+
+          {assessment.hazard_type === 'flood' ? (
+            <>
+              <div className="grid-cols-3" style={{ marginBottom: '1rem' }}>
+                <div className="stat-box">
+                  <span className="stat-label">Water outside usual water bodies</span>
+                  <span className="stat-value" style={{ color: 'var(--accent-primary)' }}>
+                    {summary.inundated_water_area_m2 !== null && summary.inundated_water_area_m2 !== undefined
+                      ? summary.inundated_water_area_m2 > 1_000_000
+                        ? `${(summary.inundated_water_area_m2 / 1_000_000).toFixed(2)} km²`
+                        : `${Math.round(summary.inundated_water_area_m2).toLocaleString()} m²`
+                      : summary.hazard_area_m2 !== null
+                      ? summary.hazard_area_m2 > 1_000_000
+                        ? `${(summary.hazard_area_m2 / 1_000_000).toFixed(2)} km²`
+                        : `${Math.round(summary.hazard_area_m2).toLocaleString()} m²`
+                      : 'N/A'}
+                  </span>
+                  <span className="form-hint" style={{ marginTop: '0.25rem' }}>
+                    Potential inundation area
+                  </span>
+                </div>
+
+                <div className="stat-box">
+                  <span className="stat-label">Permanent water bodies (JRC GSW)</span>
+                  <span className="stat-value" style={{ color: '#00a8cc' }}>
+                    {summary.permanent_water_area_m2 !== null && summary.permanent_water_area_m2 !== undefined
+                      ? summary.permanent_water_area_m2 > 1_000_000
+                        ? `${(summary.permanent_water_area_m2 / 1_000_000).toFixed(2)} km²`
+                        : `${Math.round(summary.permanent_water_area_m2).toLocaleString()} m²`
+                      : '0 m²'}
+                  </span>
+                  <span className="form-hint" style={{ marginTop: '0.25rem' }}>
+                    Baseline cutoff ≥ {summary.permanent_water_threshold ?? 80}%
+                  </span>
+                </div>
+
+                <div className="stat-box">
+                  <span className="stat-label">Total detected water</span>
+                  <span className="stat-value">
+                    {summary.all_water_area_m2 !== null && summary.all_water_area_m2 !== undefined
+                      ? summary.all_water_area_m2 > 1_000_000
+                        ? `${(summary.all_water_area_m2 / 1_000_000).toFixed(2)} km²`
+                        : `${Math.round(summary.all_water_area_m2).toLocaleString()} m²`
+                      : 'N/A'}
+                  </span>
+                  <span className="form-hint" style={{ marginTop: '0.25rem' }}>
+                    Model threshold: {summary.threshold}
+                  </span>
+                </div>
+              </div>
+
+              {summary.permanent_water_attribution && (
+                <div
+                  style={{
+                    fontSize: '0.82rem',
+                    color: 'var(--text-muted)',
+                    background: 'var(--bg-subtle)',
+                    padding: '0.5rem 0.75rem',
+                    borderRadius: 'var(--radius)',
+                    borderLeft: '3px solid #00a8cc',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <strong>Permanent Water Layer:</strong> {summary.permanent_water_attribution}.{' '}
+                  {summary.permanent_water_note ||
+                    'Water outside usual water bodies represents potential surface water / inundation; newer reservoirs may not be captured in the baseline.'}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="grid-cols-3">
+              <div className="stat-box">
+                <span className="stat-label">Area detected (% of valid pixels)</span>
+                <span className="stat-value" style={{ color: 'var(--accent-primary)' }}>
+                  {(summary.hazard_fraction * 100).toFixed(2)}%
+                </span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-label">Hazard area</span>
+                <span className="stat-value">
+                  {summary.hazard_area_m2 !== null
+                    ? summary.hazard_area_m2 > 1_000_000
+                      ? `${(summary.hazard_area_m2 / 1_000_000).toFixed(2)} km²`
+                      : `${Math.round(summary.hazard_area_m2).toLocaleString()} m²`
+                    : 'N/A'}
+                </span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-label">Hazard / valid pixels</span>
+                <span className="stat-value" style={{ fontSize: '1.25rem' }}>
+                  {summary.hazard_pixel_count.toLocaleString()} / {summary.valid_pixel_count.toLocaleString()}
+                </span>
+                <span className="form-hint">Threshold: {summary.threshold}</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

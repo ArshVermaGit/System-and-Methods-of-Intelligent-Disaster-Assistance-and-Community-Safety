@@ -18,7 +18,6 @@ from backend.app.services.contracts import (
     validate_predictor_output,
 )
 from backend.app.services.input_validation import ValidatedRasterInput
-from backend.app.services.mock_predictors import predict_flood_mock
 
 logger = logging.getLogger("nirvyx.flood_service")
 
@@ -40,12 +39,6 @@ def resolve_checkpoint_path(path_str: Optional[str]) -> Optional[Path]:
 def get_flood_model_status() -> Dict[str, str]:
     """Inspect and report operational readiness of the flood hazard model."""
     settings = get_settings()
-
-    if settings.MODEL_MODE.lower() == "mock":
-        return {
-            "status": "mock",
-            "reason": "Running in mock mode with deterministic synthetic predictor.",
-        }
 
     checkpoint = settings.FLOOD_CHECKPOINT_PATH
     if not checkpoint:
@@ -80,9 +73,6 @@ def load_flood_model() -> Any:
     """Thread-safe lazy loader for flood model weights."""
     global _cached_flood_model, _cached_checkpoint_path
     settings = get_settings()
-
-    if settings.MODEL_MODE.lower() == "mock":
-        return "MOCK_FLOOD_MODEL"
 
     checkpoint = settings.FLOOD_CHECKPOINT_PATH
     if not checkpoint:
@@ -211,76 +201,71 @@ def _tiled_flood_predict(
 def run_flood_prediction(
     raster_input: ValidatedRasterInput,
     threshold: Optional[float] = None,
-) -> Tuple[PredictionResult, bool, Optional[str], float]:
+) -> Tuple[PredictionResult, Optional[str], float]:
     """Execute flood segmentation against validated raster input.
 
     Returns:
-        (prediction_result, is_mock, model_version, applied_threshold)
+        (prediction_result, model_version, applied_threshold)
     """
     settings = get_settings()
-    is_mock = settings.MODEL_MODE.lower() == "mock"
 
     model = load_flood_model()
     expected_shape = (raster_input.height, raster_input.width)
 
     try:
-        if is_mock:
-            applied_threshold = threshold if threshold is not None else 0.5
-            raw_output = predict_flood_mock(raster_input.image, threshold=applied_threshold)
+        # Determine threshold from model config if not explicitly provided
+        if threshold is not None:
+            applied_threshold = threshold
+        elif hasattr(model, "config") and hasattr(model.config, "prediction_threshold"):
+            applied_threshold = float(model.config.prediction_threshold)
         else:
-            # Determine threshold from model config if not explicitly provided
-            if threshold is not None:
-                applied_threshold = threshold
-            elif hasattr(model, "config") and hasattr(model.config, "prediction_threshold"):
-                applied_threshold = float(model.config.prediction_threshold)
-            else:
-                applied_threshold = 0.5
+            applied_threshold = 0.5
 
-            module = importlib.import_module(settings.FLOOD_PREDICTOR)
-            h, w = raster_input.height, raster_input.width
+        module = importlib.import_module(settings.FLOOD_PREDICTOR)
+        h, w = raster_input.height, raster_input.width
 
-            if hasattr(model, "predict_array"):
-                final_prob = _tiled_flood_predict(
-                    model=model,
-                    image=raster_input.image,
-                    tile_size=512,
-                    overlap=64,
-                )
-                valid_mask = np.isfinite(raster_input.image).all(axis=0) & np.isfinite(final_prob)
-                water_mask = np.where(final_prob >= applied_threshold, 1, 0).astype(np.uint8)
-                water_mask[~valid_mask] = 255
-                final_prob[~valid_mask] = np.nan
+        if hasattr(model, "predict_array"):
+            final_prob = _tiled_flood_predict(
+                model=model,
+                image=raster_input.image,
+                tile_size=512,
+                overlap=64,
+            )
+            valid_mask = np.isfinite(raster_input.image).all(axis=0) & np.isfinite(final_prob)
+            water_mask = np.where(final_prob >= applied_threshold, 1, 0).astype(np.uint8)
+            water_mask[~valid_mask] = 255
+            final_prob[~valid_mask] = np.nan
 
-                # Sanitize model metadata
-                model_meta = getattr(model, "model_info", {}).copy()
-                if "checkpoint" in model_meta and model_meta["checkpoint"]:
-                    try:
-                        chk_p = Path(model_meta["checkpoint"])
-                        rel = chk_p.relative_to(REPO_ROOT)
-                        model_meta["checkpoint"] = str(rel)
-                    except (ValueError, Exception):
-                        model_meta["checkpoint"] = Path(model_meta["checkpoint"]).name
-                model_meta["threshold"] = applied_threshold
+            # Sanitize model metadata
+            model_meta = getattr(model, "model_info", {}).copy()
+            if "checkpoint" in model_meta and model_meta["checkpoint"]:
+                try:
+                    chk_p = Path(model_meta["checkpoint"])
+                    rel = chk_p.relative_to(REPO_ROOT)
+                    model_meta["checkpoint"] = str(rel)
+                except (ValueError, Exception):
+                    model_meta["checkpoint"] = Path(model_meta["checkpoint"]).name
+            model_meta["threshold"] = applied_threshold
 
-                raw_output = {
-                    "probability": final_prob,
-                    "mask": water_mask,
-                    "valid_mask": valid_mask,
-                    "metadata": model_meta,
-                    "width": w,
-                    "height": h,
-                }
-            elif hasattr(module, "predict"):
-                raw_output = module.predict(model, raster_input.image, threshold=applied_threshold)
-            else:
-                raise InferenceFailedError("Flood predictor has no prediction function.")
+            raw_output = {
+                "probability": final_prob,
+                "mask": water_mask,
+                "valid_mask": valid_mask,
+                "metadata": model_meta,
+                "width": w,
+                "height": h,
+            }
+        elif hasattr(module, "predict"):
+            raw_output = module.predict(model, raster_input.image, threshold=applied_threshold)
+        else:
+            raise InferenceFailedError("Flood predictor has no prediction function.")
 
-            if "metadata" not in raw_output and "model" in raw_output:
-                raw_output["metadata"] = raw_output["model"]
+        if "metadata" not in raw_output and "model" in raw_output:
+            raw_output["metadata"] = raw_output["model"]
 
         result = validate_predictor_output(raw_output, expected_shape=expected_shape)
         model_version = result.metadata.get("model_version", "unknown")
-        return result, is_mock, model_version, applied_threshold
+        return result, model_version, applied_threshold
 
     except InferenceFailedError:
         raise

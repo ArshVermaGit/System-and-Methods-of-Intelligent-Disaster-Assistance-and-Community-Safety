@@ -145,8 +145,10 @@ export const FloodPage: React.FC = () => {
         <h2 className="card-title">Input requirements</h2>
         <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', paddingLeft: '1.25rem', lineHeight: 1.6 }}>
           <li>Format: 2-band GeoTIFF (.tif, .tiff)</li>
-          <li>Bands: Band 1 = VV, Band 2 = VH (Sentinel-1 backscatter in dB)</li>
-          <li>Georeferencing: Valid coordinate reference system and transform required</li>
+          <li>Bands: Band 1 = VV, Band 2 = VH (Sentinel-1 backscatter in dB; linear power values are rejected)</li>
+          <li>Georeferencing: Valid coordinate reference system and non-singular affine transform required</li>
+          <li>Valid data: Scene must contain at least 10% valid pixels (no-data is never counted as dry land)</li>
+          <li>Permanent water: Baseline separated via JRC Global Surface Water occurrence (Pekel et al. 2016, occurrence ≥ 80%)</li>
           {systemInfo?.limits && (
             <li>
               Limits: {systemInfo.limits.max_upload_mb} MB maximum upload, {systemInfo.limits.max_pixels.toLocaleString()} pixels

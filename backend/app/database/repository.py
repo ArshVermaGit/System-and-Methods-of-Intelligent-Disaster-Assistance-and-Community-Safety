@@ -95,7 +95,6 @@ def model_to_response(
         processing_time=model.processing_time,
         processing_duration_ms=model.processing_duration_ms,
         model_version=model.model_version,
-        is_mock=model.is_mock,
         is_georeferenced=model.is_georeferenced,
         location=location_dict,
         bounds=bounds,

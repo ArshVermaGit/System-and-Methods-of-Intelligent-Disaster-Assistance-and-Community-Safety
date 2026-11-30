@@ -113,8 +113,7 @@ const mockGeoreferencedFloodAssessment: Assessment = {
     [23.3999, 77.4999],
   ],
   result_path: 'results/flood/flood-bhopal-001',
-  is_mock: true,
-  model_version: 'mock-flood-v1',
+  model_version: 'NIRVYX-U-Net-V2',
   summary: {
     valid_pixel_count: 50000,
     hazard_pixel_count: 7500,
@@ -145,8 +144,7 @@ const mockNonGeoreferencedLandslideAssessment: Assessment = {
   bounds: null,
   overlay_bounds: null,
   result_path: 'results/landslide/landslide-patch-002',
-  is_mock: true,
-  model_version: 'mock-landslide-v1',
+  model_version: 'landslide-v1',
   summary: {
     valid_pixel_count: 16384,
     hazard_pixel_count: 600,
@@ -281,9 +279,6 @@ describe('Interactive GIS Map Page', () => {
         ])
       );
     });
-
-    // Check mock badge is shown
-    expect(screen.getByText(/mock result/i)).toBeInTheDocument();
   });
 
   it('never draws non-georeferenced assessment on map and displays warning notice', async () => {
