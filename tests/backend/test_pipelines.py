@@ -389,11 +389,21 @@ def test_inference_failure_records_failed_row(
     monkeypatch,
 ):
     """Verify inference exception creates a row marked 'failed' with error envelope."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
+    chk_path = Path("models/best_unet_v2.pth").resolve()
+    if not chk_path.exists():
+        # In CI where model weights are not committed, mock loader so pipeline proceeds to inference
+        monkeypatch.setattr(
+            "backend.app.routes.predict.load_flood_model",
+            lambda: object(),
+        )
+    else:
+        monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+        monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
+
     get_settings.cache_clear()
 
-    # Force mock predictor to raise an exception
-    def broken_predictor(image, threshold=0.5):
+    # Force predictor to raise an exception
+    def broken_predictor(raster_input, threshold=None):
         raise RuntimeError("GPU Out Of Memory / Computational failure")
 
     monkeypatch.setattr(
@@ -545,7 +555,12 @@ def test_flood_invalid_band_order_rejected(client: TestClient, tmp_path: Path):
 
 def test_flood_valid_band_order_accepted(client: TestClient, tmp_path: Path, monkeypatch):
     """Verify that GeoTIFF with explicit ('VV', 'VH') band descriptions is accepted."""
-    monkeypatch.setenv("MODEL_MODE", "mock")
+    chk_path = Path("models/best_unet_v2.pth").resolve()
+    if not chk_path.exists():
+        pytest.skip("models/best_unet_v2.pth not found; skipping real_model test")
+
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+    monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
     get_settings.cache_clear()
     tif = tmp_path / "valid_bands.tif"
     transform = from_origin(748000.0, 2573000.0, 20.0, 20.0)
