@@ -206,3 +206,8 @@ Thumbs.db
 /results/**
 !/results/**/
 !/results/**/README.md
+
+# Agent instructions and step prompts
+AGENTS.md
+prompts/
+
