@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import type { AxiosProgressEvent } from 'axios';
 import { AssessmentResultView } from '../components/AssessmentResultView';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { useSystemStatus } from '../lib/SystemStatusContext';
 import { parseApiError, predictFlood } from '../lib/api';
 import type { ApiError, Assessment } from '../types/api';
 
-const MAX_UPLOAD_MB = 200;
 const ALLOWED_EXTENSIONS = ['.tif', '.tiff'];
 
 export const FloodPage: React.FC = () => {
+  const { systemInfo } = useSystemStatus();
+
   const [file, setFile] = useState<File | null>(null);
   const [sourceName, setSourceName] = useState('');
   const [acquisitionTime, setAcquisitionTime] = useState('');
@@ -16,6 +18,10 @@ export const FloodPage: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [result, setResult] = useState<Assessment | null>(null);
+
+  const modelStatus = systemInfo?.models?.flood?.status;
+  const isModelUnavailable = modelStatus === 'unavailable';
+  const maxUploadMb = systemInfo?.limits?.max_upload_mb;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -31,14 +37,16 @@ export const FloodPage: React.FC = () => {
         return;
       }
 
-      const sizeMb = selected.size / (1024 * 1024);
-      if (sizeMb > MAX_UPLOAD_MB) {
-        setError({
-          code: 'FILE_TOO_LARGE',
-          message: `File size (${sizeMb.toFixed(1)} MB) exceeds the maximum allowed limit of ${MAX_UPLOAD_MB} MB.`,
-        });
-        setFile(null);
-        return;
+      if (maxUploadMb) {
+        const sizeMb = selected.size / (1024 * 1024);
+        if (sizeMb > maxUploadMb) {
+          setError({
+            code: 'FILE_TOO_LARGE',
+            message: `File size (${sizeMb.toFixed(1)} MB) exceeds the maximum allowed limit of ${maxUploadMb} MB.`,
+          });
+          setFile(null);
+          return;
+        }
       }
 
       setError(null);
@@ -72,6 +80,8 @@ export const FloodPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isModelUnavailable) return;
+
     if (!file) {
       setError({
         code: 'VALIDATION_ERROR',
@@ -123,25 +133,33 @@ export const FloodPage: React.FC = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Flood Hazard Assessment</h1>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-          Upload Sentinel-1 SAR imagery to detect surface water inundation and generate hazard masks.
+      <div style={{ marginBottom: '1.25rem' }}>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Flood assessment</h1>
+        <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem', fontSize: '0.9rem' }}>
+          Upload Sentinel-1 SAR imagery to detect surface water inundation.
         </p>
       </div>
 
-      {/* Input Specifications Callout */}
-      <div className="card" style={{ borderLeft: '4px solid var(--accent-primary)', padding: '1rem 1.25rem' }}>
-        <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--accent-primary)' }}>
-          📋 Flood Input Specifications (CONTRACTS.md Section 6)
-        </h3>
-        <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem', paddingLeft: '1.25rem', lineHeight: 1.6 }}>
-          <li><strong>Format:</strong> 2-band GeoTIFF (<code>.tif</code>, <code>.tiff</code>)</li>
-          <li><strong>Bands:</strong> Band 1 = VV polarization, Band 2 = VH polarization (Sentinel-1 backscatter in dB)</li>
-          <li><strong>Georeferencing:</strong> Valid EPSG CRS and coordinate transform are strictly required</li>
-          <li><strong>Limits:</strong> Maximum upload size: 200 MB; Maximum image pixels: 25,000,000</li>
+      {/* Input requirements */}
+      <div className="card">
+        <h2 className="card-title">Input requirements</h2>
+        <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', paddingLeft: '1.25rem', lineHeight: 1.6 }}>
+          <li>Format: 2-band GeoTIFF (.tif, .tiff)</li>
+          <li>Bands: Band 1 = VV, Band 2 = VH (Sentinel-1 backscatter in dB)</li>
+          <li>Georeferencing: Valid coordinate reference system and transform required</li>
+          {systemInfo?.limits && (
+            <li>
+              Limits: {systemInfo.limits.max_upload_mb} MB maximum upload, {systemInfo.limits.max_pixels.toLocaleString()} pixels
+            </li>
+          )}
         </ul>
       </div>
+
+      {isModelUnavailable && (
+        <div className="alert alert-warning" role="status">
+          The flood model is not connected yet.
+        </div>
+      )}
 
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
@@ -150,33 +168,27 @@ export const FloodPage: React.FC = () => {
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label" htmlFor="flood-file-input">
-              Satellite GeoTIFF File *
+              GeoTIFF file
             </label>
-            <div
-              className="file-dropzone"
-              onClick={() => document.getElementById('flood-file-input')?.click()}
-            >
-              <input
-                id="flood-file-input"
-                type="file"
-                accept=".tif,.tiff"
-                onChange={handleFileChange}
-                disabled={isProcessing}
-              />
-              <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>🌊</div>
-              <p style={{ fontWeight: 600 }}>
-                {file ? file.name : 'Click or drop 2-band Sentinel-1 GeoTIFF here'}
-              </p>
-              <p className="form-hint" style={{ marginTop: '0.25rem' }}>
-                {file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : 'Supported extensions: .tif, .tiff (Max 200 MB)'}
-              </p>
-            </div>
+            <input
+              id="flood-file-input"
+              className="form-file-input"
+              type="file"
+              accept=".tif,.tiff"
+              onChange={handleFileChange}
+              disabled={isProcessing}
+            />
+            {file && (
+              <span className="form-hint">
+                Selected: {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
+              </span>
+            )}
           </div>
 
           <div className="grid-cols-2">
             <div className="form-group">
               <label className="form-label" htmlFor="source-name">
-                Source Name *
+                Source name
               </label>
               <input
                 id="source-name"
@@ -188,12 +200,11 @@ export const FloodPage: React.FC = () => {
                 disabled={isProcessing}
                 required
               />
-              <span className="form-hint">Descriptive identifier for satellite acquisition</span>
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="acq-time">
-                Acquisition Time (Optional)
+                Acquisition time (optional)
               </label>
               <input
                 id="acq-time"
@@ -203,15 +214,14 @@ export const FloodPage: React.FC = () => {
                 onChange={(e) => setAcquisitionTime(e.target.value)}
                 disabled={isProcessing}
               />
-              <span className="form-hint">Satellite pass timestamp (sent with local timezone offset)</span>
             </div>
           </div>
 
           {/* Upload Progress & Processing Status */}
           {uploadProgress !== null && uploadProgress < 100 && (
-            <div style={{ margin: '1rem 0' }}>
+            <div style={{ margin: '0.75rem 0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                <span>Uploading raster...</span>
+                <span>Uploading file...</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="progress-container">
@@ -221,29 +231,19 @@ export const FloodPage: React.FC = () => {
           )}
 
           {isProcessing && uploadProgress === 100 && (
-            <div className="alert alert-info" style={{ marginTop: '1rem' }}>
-              <div>
-                <strong>⚙️ Processing Inference...</strong>
-                <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                  Running deep learning segmentation model on satellite bands. This may take a few moments.
-                </p>
-              </div>
+            <div className="alert alert-info" style={{ marginTop: '0.75rem' }}>
+              Processing. Keep this page open.
             </div>
           )}
 
-          <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={isProcessing || !file}
+              disabled={isProcessing || !file || isModelUnavailable}
             >
-              {isProcessing ? 'Analyzing Imagery...' : 'Run Flood Assessment'}
+              {isProcessing ? 'Processing...' : 'Run assessment'}
             </button>
-            {isProcessing && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Please do not refresh the page.
-              </span>
-            )}
           </div>
         </form>
       </div>

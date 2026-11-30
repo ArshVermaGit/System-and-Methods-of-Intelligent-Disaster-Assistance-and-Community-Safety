@@ -78,7 +78,7 @@ export const AssessmentDetailPage: React.FC = () => {
       <div>
         <div style={{ marginBottom: '1rem' }}>
           <Link to="/history" className="btn btn-secondary btn-sm">
-            ← Back to Assessment History
+            Back to history
           </Link>
         </div>
         <ErrorAlert error={error} />
@@ -89,12 +89,12 @@ export const AssessmentDetailPage: React.FC = () => {
   if (!assessment) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-        <h3>Assessment Not Found</h3>
+        <h3>Assessment not found</h3>
         <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
           No assessment with ID <code>{id}</code> exists.
         </p>
         <Link to="/history" className="btn btn-primary btn-sm" style={{ marginTop: '1rem' }}>
-          Back to History
+          Back to history
         </Link>
       </div>
     );
@@ -104,7 +104,7 @@ export const AssessmentDetailPage: React.FC = () => {
     <div>
       <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/history" className="btn btn-secondary btn-sm">
-          ← Back to Assessment History
+          Back to history
         </Link>
         <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           Recorded: {new Date(assessment.created_at).toLocaleString()}
@@ -122,7 +122,7 @@ export const AssessmentDetailPage: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
             <div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>
-                Geospatial Exposure Analysis
+                Exposure analysis
               </h3>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 Evaluates potential hazard overlap across OpenStreetMap reference layers.
@@ -134,17 +134,17 @@ export const AssessmentDetailPage: React.FC = () => {
               onClick={handleComputeExposure}
               disabled={isComputingExposure}
             >
-              {isComputingExposure ? 'Analyzing Overlap...' : exposureReport ? '🔄 Recompute Exposure' : '▶ Run Exposure Analysis'}
+              {isComputingExposure ? 'Analyzing overlap...' : exposureReport ? 'Recompute exposure' : 'Run exposure analysis'}
             </button>
           </div>
 
           {/* Mandatory Disclaimer */}
           <div className="alert alert-info" style={{ marginBottom: '1.25rem' }}>
             <div>
-              <strong>Exposure Assessment Disclaimer</strong>
+              <strong>Note</strong>
               <p style={{ fontSize: '0.85rem', marginTop: '0.2rem' }}>
                 {exposureReport?.disclaimer ||
-                  'Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility.'}
+                  'Overlap with a mapped hazard area indicates potential exposure, not confirmed damage. NIRVYX does not forecast events or replace official warnings.'}
               </p>
             </div>
           </div>
@@ -153,7 +153,7 @@ export const AssessmentDetailPage: React.FC = () => {
             <div>
               {/* Layer Summaries Cards */}
               <h4 style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                Layer Impact Summaries
+                Layer summaries
               </h4>
               <div className="grid-cols-3" style={{ marginBottom: '1.5rem' }}>
                 {exposureReport.layers.map((layer) => (
@@ -202,7 +202,7 @@ export const AssessmentDetailPage: React.FC = () => {
 
               {/* Exposed Features Table */}
               <h4 style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
-                Exposed Geographical Features ({exposureReport.features.length})
+                Exposed features ({exposureReport.features.length})
               </h4>
               {exposureReport.features.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', padding: '1rem 0' }}>
@@ -214,11 +214,11 @@ export const AssessmentDetailPage: React.FC = () => {
                     <thead>
                       <tr>
                         <th>Layer</th>
-                        <th>Feature Name</th>
+                        <th>Feature name</th>
                         <th>Type</th>
-                        <th>Metric Overlap</th>
+                        <th>Metric overlap</th>
                         <th>Exposure %</th>
-                        <th>Footprint Coverage %</th>
+                        <th>Footprint coverage %</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -227,7 +227,7 @@ export const AssessmentDetailPage: React.FC = () => {
                           <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>
                             {feat.layer_type.replace('_', ' ')}
                           </td>
-                          <td>{feat.name || 'Unnamed Feature'}</td>
+                          <td>{feat.name || 'Unnamed feature'}</td>
                           <td><code>{feat.geometry_type}</code></td>
                           <td>
                             {feat.measure === 'area_m2' && (
@@ -236,10 +236,10 @@ export const AssessmentDetailPage: React.FC = () => {
                             {feat.measure === 'length_m' && (
                               <span>{Math.round(feat.exposed_value).toLocaleString()} / {Math.round(feat.total_value).toLocaleString()} m</span>
                             )}
-                            {feat.measure === 'point' && <span>Point Location</span>}
+                            {feat.measure === 'point' && <span>Point</span>}
                           </td>
                           <td>
-                            <strong style={{ color: feat.exposure_percent > 50 ? '#f87171' : 'var(--warning-text)' }}>
+                            <strong style={{ color: feat.exposure_percent > 50 ? 'var(--status-error-text)' : 'inherit' }}>
                               {feat.exposure_percent.toFixed(1)}%
                             </strong>
                           </td>

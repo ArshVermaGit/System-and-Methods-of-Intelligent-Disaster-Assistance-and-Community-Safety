@@ -62,64 +62,51 @@ export const HistoryPage: React.FC = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Assessment History</h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            Browse and filter historical flood and landslide evaluations stored in PostgreSQL.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Link to="/flood" className="btn btn-primary btn-sm">
-            + Flood
-          </Link>
-          <Link to="/landslide" className="btn btn-primary btn-sm" style={{ backgroundColor: '#ea580c' }}>
-            + Landslide
-          </Link>
-        </div>
+      <div style={{ marginBottom: '1.25rem' }}>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>History</h1>
       </div>
 
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
       {/* Filter Toolbar */}
-      <div className="card" style={{ padding: '1rem 1.25rem', marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="card" style={{ padding: '0.85rem 1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <label htmlFor="hazard-filter" className="form-label" style={{ marginBottom: 0 }}>
+            <label htmlFor="hazard-filter" className="form-label" style={{ marginBottom: 0, fontSize: '0.85rem' }}>
               Hazard:
             </label>
             <select
               id="hazard-filter"
               className="form-select"
-              style={{ width: 'auto' }}
+              style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.85rem' }}
               value={hazardFilter}
               onChange={handleHazardChange}
             >
-              <option value="all">All Hazards</option>
-              <option value="flood">Flood Inundation</option>
-              <option value="landslide">Landslide Susceptibility</option>
+              <option value="all">All</option>
+              <option value="flood">Flood</option>
+              <option value="landslide">Landslide</option>
             </select>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <label htmlFor="status-filter" className="form-label" style={{ marginBottom: 0 }}>
+            <label htmlFor="status-filter" className="form-label" style={{ marginBottom: 0, fontSize: '0.85rem' }}>
               Status:
             </label>
             <select
               id="status-filter"
               className="form-select"
-              style={{ width: 'auto' }}
+              style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.85rem' }}
               value={statusFilter}
               onChange={handleStatusChange}
             >
-              <option value="all">All Statuses</option>
+              <option value="all">All</option>
               <option value="completed">Completed</option>
               <option value="processing">Processing</option>
               <option value="failed">Failed</option>
             </select>
           </div>
 
-          <div style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          <div style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
             Showing {assessments.length} of {total} records
           </div>
         </div>
@@ -128,11 +115,11 @@ export const HistoryPage: React.FC = () => {
       {/* History Table */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? (
-          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-            Loading historical assessments...
+          <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+            Loading assessments...
           </div>
         ) : assessments.length === 0 ? (
-          <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+          <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
             No assessments found matching the selected filters.
           </div>
         ) : (
@@ -141,69 +128,59 @@ export const HistoryPage: React.FC = () => {
               <thead>
                 <tr>
                   <th>Hazard</th>
-                  <th>Source Name</th>
+                  <th>Source name</th>
                   <th>Status</th>
                   <th>Mode</th>
-                  <th>Spatial CRS</th>
-                  <th>Acquisition Time</th>
-                  <th>Submitted At</th>
+                  <th>CRS</th>
+                  <th>Acquisition time</th>
+                  <th>Submitted</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {assessments.map((item) => (
                   <tr key={item.assessment_id}>
-                    <td style={{ fontWeight: 600, textTransform: 'capitalize' }}>
-                      {item.hazard_type === 'flood' ? '🌊 Flood' : '⛰️ Landslide'}
+                    <td>
+                      {item.hazard_type === 'flood' ? 'Flood' : 'Landslide'}
                     </td>
                     <td>{item.source_name}</td>
                     <td>
-                      <span
-                        className={`status-badge ${
-                          item.status === 'completed'
-                            ? 'connected'
-                            : item.status === 'failed'
-                            ? 'unreachable'
-                            : 'loading'
-                        }`}
-                      >
-                        <span className="status-dot" />
-                        {item.status}
+                      <span className={`status-badge ${item.status}`}>
+                        {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                       </span>
                     </td>
                     <td>
-                      {item.is_mock ? <MockBadge label="Mock" /> : <span className="badge-info">Real</span>}
+                      {item.is_mock ? <MockBadge label="Mock" /> : 'Real'}
                     </td>
                     <td>
                       {item.is_georeferenced ? (
-                        <span style={{ color: 'var(--success-text)', fontSize: '0.85rem' }}>✓ EPSG</span>
+                        <span style={{ color: 'var(--status-success-text)', fontSize: '0.85rem' }}>EPSG</span>
                       ) : (
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Non-georef</span>
                       )}
                     </td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    <td style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                       {item.acquisition_time
                         ? new Date(item.acquisition_time).toLocaleString()
                         : 'Not provided'}
                     </td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    <td style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                       {new Date(item.created_at).toLocaleString()}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                         <Link
                           to={`/history/${item.assessment_id}`}
                           className="btn btn-secondary btn-sm"
                         >
-                          View Detail
+                          View detail
                         </Link>
                         {item.is_georeferenced && item.status === 'completed' && (
                           <Link
                             to={`/map?assessment=${item.assessment_id}`}
                             className="btn btn-secondary btn-sm"
-                            title="View on interactive GIS map"
                           >
-                            🗺️ Map
+                            Map
                           </Link>
                         )}
                       </div>
@@ -217,18 +194,18 @@ export const HistoryPage: React.FC = () => {
       </div>
 
       {/* Pagination Controls */}
-      <div className="pagination">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.85rem' }}>
         <span>
           Page {page + 1} of {totalPages}
         </span>
-        <div className="pagination-controls">
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0 || isLoading}
           >
-            ← Previous
+            Previous
           </button>
           <button
             type="button"
@@ -236,7 +213,7 @@ export const HistoryPage: React.FC = () => {
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1 || isLoading}
           >
-            Next →
+            Next
           </button>
         </div>
       </div>

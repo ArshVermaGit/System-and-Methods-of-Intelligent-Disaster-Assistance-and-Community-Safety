@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router';
+import { useSearchParams } from 'react-router';
 import L, { type LatLngBoundsExpression, type LeafletMouseEvent } from 'leaflet';
 import {
   MapContainer,
@@ -317,33 +317,24 @@ export const MapPage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Interactive GIS Hazard Map</h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            Inspect georeferenced flood and landslide raster overlays, vector masks, and potential infrastructure exposure.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Link to="/flood" className="btn btn-primary btn-sm">+ Flood Assessment</Link>
-          <Link to="/landslide" className="btn btn-primary btn-sm" style={{ backgroundColor: '#ea580c' }}>+ Landslide Assessment</Link>
-        </div>
+      <div>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Map</h1>
       </div>
 
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-      {/* Main Grid: Control Panel Sidebar + Map */}
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '1.25rem', alignItems: 'start' }}>
+      {/* Main Layout: Sidebar Stacks Above Map on Narrow Screens */}
+      <div className="map-page-layout">
         {/* Controls Sidebar */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="map-sidebar" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Assessment Selector Card */}
-          <div className="card" style={{ padding: '1rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.75rem' }}>
-              1. Assessment Selection
-            </h3>
+          <div className="card" style={{ padding: '1rem', margin: 0 }}>
+            <h2 className="card-title" style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>
+              Assessment selection
+            </h2>
             <div className="form-group" style={{ marginBottom: '0.75rem' }}>
               <label className="form-label" htmlFor="assessment-select">
-                Active Assessment
+                Active assessment
               </label>
               <select
                 id="assessment-select"
@@ -354,7 +345,7 @@ export const MapPage: React.FC = () => {
                 <option value="">-- Select an assessment --</option>
                 {assessments.map((a) => (
                   <option key={a.assessment_id} value={a.assessment_id}>
-                    [{a.hazard_type.toUpperCase()}] {a.source_name} {!a.is_georeferenced ? '(Non-georef)' : ''}
+                    {a.source_name} ({a.hazard_type === 'flood' ? 'Flood' : 'Landslide'}{!a.is_georeferenced ? ', non-georeferenced' : ''})
                   </option>
                 ))}
               </select>
@@ -401,7 +392,7 @@ export const MapPage: React.FC = () => {
                         }
                       }}
                     >
-                      🎯 Zoom to Assessment
+                      Zoom to assessment
                     </button>
 
                     {/* Layer Toggles for Selected Assessment */}
@@ -412,7 +403,7 @@ export const MapPage: React.FC = () => {
                           checked={showOverlay}
                           onChange={(e) => setShowOverlay(e.target.checked)}
                         />
-                        <span>Raster Overlay ({selectedAssessment.hazard_type})</span>
+                        <span>Raster overlay ({selectedAssessment.hazard_type})</span>
                       </label>
 
                       {showOverlay && (
@@ -439,7 +430,7 @@ export const MapPage: React.FC = () => {
                           checked={showMaskPolygons}
                           onChange={(e) => setShowMaskPolygons(e.target.checked)}
                         />
-                        <span>Hazard Mask Polygons</span>
+                        <span>Hazard mask polygons</span>
                       </label>
 
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', cursor: 'pointer' }}>
@@ -448,7 +439,7 @@ export const MapPage: React.FC = () => {
                           checked={showFootprint}
                           onChange={(e) => setShowFootprint(e.target.checked)}
                         />
-                        <span>Footprint Boundary</span>
+                        <span>Footprint boundary</span>
                       </label>
 
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
@@ -457,7 +448,7 @@ export const MapPage: React.FC = () => {
                           checked={showExposedHighlights}
                           onChange={(e) => setShowExposedHighlights(e.target.checked)}
                         />
-                        <span>Highlight Exposed Features ({exposedGeoJson?.features?.length || 0})</span>
+                        <span>Highlight exposed features ({exposedGeoJson?.features?.length || 0})</span>
                       </label>
                     </div>
                   </div>
@@ -467,21 +458,21 @@ export const MapPage: React.FC = () => {
           </div>
 
           {/* Reference Layers Card */}
-          <div className="card" style={{ padding: '1rem' }}>
+          <div className="card" style={{ padding: '1rem', margin: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>
-                2. OpenStreetMap Layers
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>
+                OpenStreetMap layers
               </h3>
               {isLoadingLayers && <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)' }}>Loading...</span>}
             </div>
 
             {currentZoom < MIN_ZOOM_FOR_LAYERS ? (
-              <p style={{ fontSize: '0.8rem', color: 'var(--warning-text)', marginBottom: '0.5rem' }}>
-                ℹ️ Zoom in (level 13+) to inspect OpenStreetMap reference layers. (Current: {currentZoom})
+              <p style={{ fontSize: '0.8rem', color: 'var(--status-warning-text)', marginBottom: '0.5rem' }}>
+                Zoom in (level 13+) to inspect OpenStreetMap reference layers. (Current: {currentZoom})
               </p>
             ) : isTruncated ? (
               <div className="alert alert-warning" style={{ padding: '0.5rem', fontSize: '0.75rem', marginBottom: '0.5rem' }}>
-                ⚠️ Feature limit reached for current viewport. Zoom in for complete coverage.
+                Feature limit reached for current viewport. Zoom in for complete coverage.
               </div>
             ) : null}
 
@@ -514,9 +505,9 @@ export const MapPage: React.FC = () => {
           </div>
 
           {/* Coordinate Inspector Card */}
-          <div className="card" style={{ padding: '1rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem' }}>
-              3. Coordinate Inspector
+          <div className="card" style={{ padding: '1rem', margin: 0 }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+              Coordinate inspector
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
               Click anywhere on the map or enter coordinates to locate.
@@ -555,7 +546,7 @@ export const MapPage: React.FC = () => {
                 </div>
               </div>
               <button type="submit" className="btn btn-secondary btn-sm" style={{ width: '100%' }}>
-                Go to Coordinates
+                Go to coordinates
               </button>
             </form>
             {selectedCoords && (
@@ -566,39 +557,37 @@ export const MapPage: React.FC = () => {
           </div>
 
           {/* Map Legend */}
-          <div className="card" style={{ padding: '1rem' }}>
+          <div className="card" style={{ padding: '1rem', margin: 0 }}>
             <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.5rem' }}>
-              Map Legend
+              Legend
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '14px', height: '14px', backgroundColor: '#3b82f6', opacity: 0.7, borderRadius: '2px' }} />
-                <span>Flood Inundation (Water Mask)</span>
+                <span style={{ width: '14px', height: '14px', backgroundColor: '#2563eb', opacity: 0.7, borderRadius: '2px' }} />
+                <span>Flood area</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '14px', height: '14px', backgroundColor: '#ea580c', opacity: 0.7, borderRadius: '2px' }} />
-                <span>Landslide Susceptibility</span>
+                <span style={{ width: '14px', height: '14px', backgroundColor: '#c2410c', opacity: 0.7, borderRadius: '2px' }} />
+                <span>Landslide area</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ width: '14px', height: '14px', border: '2px dashed #f59e0b', borderRadius: '2px' }} />
-                <span>Sensor Footprint Boundary</span>
+                <span>Footprint boundary</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ width: '14px', height: '14px', backgroundColor: '#ef4444', borderRadius: '50%' }} />
-                <span>Potential Exposure (Overlap Zone)</span>
+                <span>Potential exposure</span>
               </div>
-            </div>
-            <div className="disclaimer-box" style={{ marginTop: '0.75rem', fontSize: '0.75rem', padding: '0.5rem' }}>
-              Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility.
             </div>
           </div>
         </div>
 
         {/* Leaflet Map Container */}
         <div
-          className="card"
+          className="card map-container-wrap"
           style={{
             padding: 0,
+            margin: 0,
             overflow: 'hidden',
             height: 'calc(100vh - 170px)',
             minHeight: '600px',
@@ -689,11 +678,8 @@ export const MapPage: React.FC = () => {
                 >
                   <Popup>
                     <div style={{ fontSize: '0.85rem' }}>
-                      <strong>Detected Hazard Mask</strong>
+                      <strong>Hazard mask</strong>
                       <div>Type: {selectedAssessment.hazard_type}</div>
-                      <div style={{ marginTop: '0.25rem', color: 'var(--text-secondary)' }}>
-                        Area in overlap denotes potential exposure.
-                      </div>
                     </div>
                   </Popup>
                 </LeafletGeoJSON>
@@ -734,20 +720,12 @@ export const MapPage: React.FC = () => {
                     expP.style.color = '#ef4444';
                     expP.style.fontWeight = 'bold';
                     expP.style.marginTop = '0.2rem';
-                    expP.textContent = `Potential Exposure: ${
+                    expP.textContent = `Potential exposure: ${
                       expPercent !== undefined && expPercent !== null
                         ? Number(expPercent).toFixed(1) + '%'
                         : 'Overlap detected'
                     }`;
                     div.appendChild(expP);
-
-                    const disclaimer = document.createElement('div');
-                    disclaimer.style.fontSize = '0.75rem';
-                    disclaimer.style.color = '#f59e0b';
-                    disclaimer.style.marginTop = '0.25rem';
-                    disclaimer.textContent =
-                      'Overlap indicates potential exposure. It does not prove damage or inaccessibility.';
-                    div.appendChild(disclaimer);
 
                     return div;
                   });
@@ -794,7 +772,7 @@ export const MapPage: React.FC = () => {
                         div.style.fontSize = '0.85rem';
 
                         const title = document.createElement('strong');
-                        title.textContent = name; // safe textContent, no HTML injection
+                        title.textContent = name;
                         div.appendChild(title);
 
                         const typeP = document.createElement('div');
@@ -808,13 +786,6 @@ export const MapPage: React.FC = () => {
                           srcP.textContent = `Source: ${String(props.source)}`;
                           div.appendChild(srcP);
                         }
-
-                        const disclaimer = document.createElement('div');
-                        disclaimer.style.fontSize = '0.75rem';
-                        disclaimer.style.color = '#f59e0b';
-                        disclaimer.style.marginTop = '0.25rem';
-                        disclaimer.textContent = 'Overlap indicates potential exposure.';
-                        div.appendChild(disclaimer);
 
                         return div;
                       });

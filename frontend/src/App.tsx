@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes, Route } from 'react-router';
+import { SystemStatusProvider } from './lib/SystemStatusContext';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { FloodPage } from './pages/FloodPage';
@@ -13,18 +14,20 @@ import { NotFoundPage } from './pages/NotFoundPage';
 
 export const App: React.FC = () => {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/flood" element={<FloodPage />} />
-        <Route path="/landslide" element={<LandslidePage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/history/:id" element={<AssessmentDetailPage />} />
-        <Route path="/exposure" element={<ExposurePage />} />
-        <Route path="/map" element={<MapPage />} />
-        <Route path="/system" element={<SystemInfoPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Layout>
+    <SystemStatusProvider>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/flood" element={<FloodPage />} />
+          <Route path="/landslide" element={<LandslidePage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/history/:id" element={<AssessmentDetailPage />} />
+          <Route path="/exposure" element={<ExposurePage />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route path="/system" element={<SystemInfoPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Layout>
+    </SystemStatusProvider>
   );
 };
