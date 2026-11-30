@@ -42,7 +42,7 @@ export const ExposurePage: React.FC = () => {
   // Layer upload state
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadLayerType, setUploadLayerType] = useState<LayerType>('buildings');
-  const [uploadSource, setUploadSource] = useState('OpenStreetMap contributors');
+  const [uploadSource, setUploadSource] = useState('');
   const [isUploadingLayer, setIsUploadingLayer] = useState(false);
   const [uploadSuccessMessage, setUploadSuccessMessage] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<ApiError | null>(null);
@@ -154,6 +154,14 @@ export const ExposurePage: React.FC = () => {
       return;
     }
 
+    if (!uploadSource.trim()) {
+      setUploadError({
+        code: 'VALIDATION_ERROR',
+        message: 'Please enter a data source name.',
+      });
+      return;
+    }
+
     setUploadError(null);
     setUploadSuccessMessage(null);
     setIsUploadingLayer(true);
@@ -161,7 +169,7 @@ export const ExposurePage: React.FC = () => {
     const formData = new FormData();
     formData.append('file', uploadFile);
     formData.append('layer_type', uploadLayerType);
-    formData.append('source', uploadSource.trim() || 'OpenStreetMap contributors');
+    formData.append('source', uploadSource.trim());
 
     try {
       const result = await uploadLayer(formData);
@@ -471,6 +479,7 @@ export const ExposurePage: React.FC = () => {
                 id="upload-source"
                 className="form-input"
                 type="text"
+                placeholder="e.g. OpenStreetMap contributors"
                 value={uploadSource}
                 onChange={(e) => setUploadSource(e.target.value)}
                 disabled={isUploadingLayer}

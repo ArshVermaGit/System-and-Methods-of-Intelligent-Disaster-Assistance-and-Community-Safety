@@ -202,3 +202,44 @@ Every requirement from `prompts/9.md` is mapped to its implementing test, automa
    - Live OpenStreetMap fetching (`scripts/fetch_osm.py`) relies on public Overpass instances subject to rate limits. Offline testing relies on synthetic reference layers generated via `scripts/make_sample_osm.py`.
 4. **Mandatory Disclaimer:**
    - All spatial overlap calculations represent *potential geographical exposure* and do not establish building collapse, flood damage, or road inaccessibility. NIRVYX does not forecast future disaster events and does not replace official meteorological or civil defence authorities.
+
+
+---
+
+## 7. Step 13 End-to-End Integration & Verification Audit
+
+- **Date:** 2026-11-30
+- **Step:** Step 13 — Connect everything, remove hard-coded data, prove it works
+- **Branch:** `fix/step-13-integration`
+- **Base Commit:** `ffa22e7`
+- **Status:** **PASS** (Stack fully integrated, flood model operating in real mode, landslide handling validated)
+
+### 7.1 Integration Verification Summary
+
+| Subsystem | Status | Real Evidence |
+|---|---|---|
+| **Database (PostGIS 3.4)** | **WORKING** | PostgreSQL 16 + PostGIS 3.4 container (`nirvyx-postgis`) operational on `127.0.0.1:5432`. `alembic upgrade head` and `alembic check` clean. All 7 tables present. |
+| **Backend API (FastAPI)** | **WORKING** | FastAPI running on port 8000. All error envelopes conform to `CONTRACTS.md` Section 3. `/api/health` returns `running`. |
+| **Flood Model (PyTorch U-Net)** | **WORKING** | Real checkpoint `models/best_unet_v2.pth` loaded. `scripts/check_predictor.py` passed 100%. `is_mock=false` recorded on live inference. NaN-padded sub-512 and tiled >512 inference verified. |
+| **Landslide Model** | **BLOCKED (Pending Checkpoint)** | `landslide/predict.py` and weights not delivered by Akshay Ujjwal. API cleanly rejects predictions with HTTP 503 `MODEL_UNAVAILABLE` without creating records. Frontend shows "not connected" and disables submission. |
+| **Geospatial & Exposure Engine** | **WORKING** | EPSG:32643 UTM metric area calculation, EPSG:3857 RGBA overlay generation, polygon vectorization in EPSG:4326, and spatial exposure analysis verified with real PostGIS overlap queries. |
+| **Frontend UI (React + Vite)** | **WORKING** | Vite React app running on `http://localhost:5173`. Dynamic system status indicator, dynamic upload limits from `/api/system/info`, configurable map defaults, zero emoji, all 24/24 Vitest tests passing. |
+
+### 7.2 Hard-Coded Data Audit & Removals
+
+| Item / Value | File | Action Taken |
+|---|---|---|
+| Database password `disaster_password_change_me` | `alembic.ini` | Removed hardcoded password; dynamically loaded from `DATABASE_URL` via `database/migrations/env.py`. Fails with clear message if unset. |
+| Fallback database URL without validation | `database/migrations/env.py` | Explicitly validates `DATABASE_URL` presence and raises `RuntimeError` if missing. |
+| Hardcoded map center `[23.2599, 77.4126]` & zoom `12` | `frontend/src/pages/MapPage.tsx` | Converted to optional `VITE_MAP_DEFAULT_LAT`, `VITE_MAP_DEFAULT_LNG`, `VITE_MAP_DEFAULT_ZOOM` settings with documented defaults. |
+| Default OSM data source `'OpenStreetMap contributors'` | `frontend/src/pages/ExposurePage.tsx` | Initialized to empty string `''`; requires user to provide source; placeholder indicates example. |
+| Emoji prefix `⚠️ Mock Prediction` | `frontend/src/pages/MapPage.tsx` | Cleaned to plain text `Mock prediction`. |
+| Edge contamination from `-25.0` padding | `backend/app/services/flood_service.py` | Changed to `np.nan` padding so nodata pixels are masked out cleanly without altering edge probabilities. |
+| Hardcoded threshold `0.5` in real mode | `backend/app/services/flood_service.py` | Reads applied threshold dynamically from model config (`0.35` for v2, `0.45` for v1) and records it in assessment summary and metadata. |
+| Absolute host paths in checkpoint metadata | `backend/app/services/flood_service.py` | Sanitized checkpoint paths to be relative to `REPO_ROOT` or filename. |
+
+### 7.3 Test Suite Execution Summary
+- `REQUIRE_DB=1 pytest`: **86 passed**, 4 warnings in 13.55s (includes real_model tests).
+- `scripts/smoke_test.py`: **28 of 28 checks passed**, 0 failed.
+- Frontend: `npm run lint`, `npm run typecheck`, `npm test` (24/24 passed), `npm run build` (built in 283ms).
+- `ruff check .` & `ruff format --check .`: Clean (0 errors, 72 files formatted).

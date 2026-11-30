@@ -527,3 +527,109 @@ def test_system_info_reports_unavailable_mode(client: TestClient, monkeypatch):
     data = res.json()
     assert data["models"]["flood"]["status"] == "unavailable"
     assert data["models"]["landslide"]["status"] == "unavailable"
+
+
+def test_flood_invalid_band_order_rejected(client: TestClient, tmp_path: Path):
+    """Verify that GeoTIFF with reversed band descriptions ('VH', 'VV') is rejected."""
+    tif = tmp_path / "reversed_bands.tif"
+    transform = from_origin(748000.0, 2573000.0, 20.0, 20.0)
+    data = np.full((32, 32), -15.0, dtype=np.float32)
+
+    with rasterio.open(
+        tif,
+        "w",
+        driver="GTiff",
+        height=32,
+        width=32,
+        count=2,
+        dtype=rasterio.float32,
+        crs="EPSG:32643",
+        transform=transform,
+    ) as dst:
+        dst.write(data, 1)
+        dst.write(data, 2)
+        dst.descriptions = ("VH", "VV")
+
+    with open(tif, "rb") as f:
+        res = client.post(
+            "/api/flood/predict",
+            files={"file": ("reversed_bands.tif", f, "image/tiff")},
+            data={"source_name": "reversed_test"},
+        )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_INPUT"
+    assert "Expected Sentinel-1 bands in VV, VH order" in res.json()["error"]["message"]
+
+
+def test_flood_valid_band_order_accepted(client: TestClient, tmp_path: Path, monkeypatch):
+    """Verify that GeoTIFF with explicit ('VV', 'VH') band descriptions is accepted."""
+    monkeypatch.setenv("MODEL_MODE", "mock")
+    get_settings.cache_clear()
+    tif = tmp_path / "valid_bands.tif"
+    transform = from_origin(748000.0, 2573000.0, 20.0, 20.0)
+    data = np.full((32, 32), -15.0, dtype=np.float32)
+
+    with rasterio.open(
+        tif,
+        "w",
+        driver="GTiff",
+        height=32,
+        width=32,
+        count=2,
+        dtype=rasterio.float32,
+        crs="EPSG:32643",
+        transform=transform,
+    ) as dst:
+        dst.write(data, 1)
+        dst.write(data, 2)
+        dst.descriptions = ("VV", "VH")
+
+    with open(tif, "rb") as f:
+        res = client.post(
+            "/api/flood/predict",
+            files={"file": ("valid_bands.tif", f, "image/tiff")},
+            data={"source_name": "valid_desc_test"},
+        )
+    assert res.status_code == 201
+
+
+@pytest.mark.real_model
+def test_flood_real_model_padding_and_tiling(client: TestClient, tmp_path: Path, monkeypatch):
+    """Verify real flood U-Net model handles sub-512 with NaN padding and >512 with tiling."""
+    chk_path = Path("models/best_unet_v2.pth")
+    if not chk_path.exists():
+        pytest.skip("models/best_unet_v2.pth not found; skipping real_model test")
+
+    monkeypatch.setenv("MODEL_MODE", "real")
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", str(chk_path))
+    monkeypatch.setenv("FLOOD_MODEL_VERSION", "v2")
+    get_settings.cache_clear()
+
+    # 1. Test sub-512 (128x128)
+    sub512_tif = create_mock_flood_geotiff(tmp_path / "sub512.tif", width=128, height=128)
+    with open(sub512_tif, "rb") as f:
+        res1 = client.post(
+            "/api/flood/predict",
+            files={"file": ("sub512.tif", f, "image/tiff")},
+            data={"source_name": "sub512_run"},
+        )
+    assert res1.status_code == 201
+    data1 = res1.json()
+    assert data1["status"] == "completed"
+    assert data1["is_mock"] is False
+    assert data1["summary"]["threshold"] == 0.35  # v2 threshold
+    assert data1["summary"]["valid_pixel_count"] == 128 * 128 - 4
+
+    # 2. Test tiled (>512, 600x600)
+    tiled_tif = create_mock_flood_geotiff(tmp_path / "tiled.tif", width=600, height=600)
+    with open(tiled_tif, "rb") as f:
+        res2 = client.post(
+            "/api/flood/predict",
+            files={"file": ("tiled.tif", f, "image/tiff")},
+            data={"source_name": "tiled_run"},
+        )
+    assert res2.status_code == 201
+    data2 = res2.json()
+    assert data2["status"] == "completed"
+    assert data2["is_mock"] is False
+    assert data2["summary"]["valid_pixel_count"] == 600 * 600 - 4

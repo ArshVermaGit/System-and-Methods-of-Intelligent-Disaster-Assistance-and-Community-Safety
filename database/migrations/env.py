@@ -36,7 +36,9 @@ def get_url() -> str:
             url = ""
 
     if not url:
-        url = config.get_main_option("sqlalchemy.url") or ""
+        raise RuntimeError(
+            "DATABASE_URL is unset. Please configure DATABASE_URL in your environment or .env file."
+        )
 
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+psycopg2://", 1)

@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     LANDSLIDE_PREDICTOR: str = "landslide.predict"
     FLOOD_CHECKPOINT_PATH: Optional[str] = None
     LANDSLIDE_CHECKPOINT_PATH: Optional[str] = None
+    FLOOD_MODEL_VERSION: str = "v2"
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod

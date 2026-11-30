@@ -76,6 +76,19 @@ def validate_flood_input(file_path: Path) -> ValidatedRasterInput:
                     details={"received_bands": count, "expected_bands": 2},
                 )
 
+            # Band order check: reject if explicitly labeled in non-(VV, VH) order
+            descriptions = src.descriptions
+            if descriptions and any(d for d in descriptions):
+                d1 = (descriptions[0] or "").strip().upper()
+                d2 = (descriptions[1] or "").strip().upper()
+                is_vv_vh = ("VV" in d1) and ("VH" in d2)
+                if not is_vv_vh:
+                    raise InvalidInputError(
+                        "Expected Sentinel-1 bands in VV, VH order; "
+                        f"received descriptions: {descriptions}.",
+                        details={"descriptions": list(descriptions), "expected": ["VV", "VH"]},
+                    )
+
             # 3. Georeferencing requirement
             if src.crs is None or not bool(src.crs):
                 raise NotGeoreferencedError(

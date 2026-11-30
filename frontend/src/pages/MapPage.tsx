@@ -32,9 +32,14 @@ import type {
 import { MockBadge } from '../components/MockBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
 
-// Default map center (Bhopal, Madhya Pradesh)
-const DEFAULT_CENTER: [number, number] = [23.2599, 77.4126];
-const DEFAULT_ZOOM = 12;
+// Configurable map default center and zoom (defaults to Bhopal, India if unset)
+const DEFAULT_CENTER_LAT = Number(import.meta.env.VITE_MAP_DEFAULT_LAT ?? 23.2599);
+const DEFAULT_CENTER_LNG = Number(import.meta.env.VITE_MAP_DEFAULT_LNG ?? 77.4126);
+const DEFAULT_CENTER: [number, number] = [
+  isNaN(DEFAULT_CENTER_LAT) ? 23.2599 : DEFAULT_CENTER_LAT,
+  isNaN(DEFAULT_CENTER_LNG) ? 77.4126 : DEFAULT_CENTER_LNG,
+];
+const DEFAULT_ZOOM = Number(import.meta.env.VITE_MAP_DEFAULT_ZOOM ?? 12) || 12;
 const MIN_ZOOM_FOR_LAYERS = 13;
 
 const BASE_TILE_URL =
@@ -656,7 +661,7 @@ export const MapPage: React.FC = () => {
                       <div>ID: {selectedAssessment.assessment_id}</div>
                       <div>Source: {selectedAssessment.source_name}</div>
                       <div>Hazard: {selectedAssessment.hazard_type}</div>
-                      {selectedAssessment.is_mock && <div>⚠️ Mock Prediction</div>}
+                      {selectedAssessment.is_mock && <div>Mock prediction</div>}
                     </div>
                   </Popup>
                 </LeafletGeoJSON>

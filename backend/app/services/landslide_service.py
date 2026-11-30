@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from backend.app.core.config import get_settings
+from backend.app.core.config import REPO_ROOT, get_settings
 from backend.app.core.errors import (
     InferenceFailedError,
     ModelUnavailableError,
@@ -23,6 +23,16 @@ logger = logging.getLogger("nirvyx.landslide_service")
 _model_lock = threading.Lock()
 _cached_landslide_model: Optional[Any] = None
 _cached_checkpoint_path: Optional[str] = None
+
+
+def resolve_checkpoint_path(path_str: Optional[str]) -> Optional[Path]:
+    """Resolve a checkpoint path against the repo root if relative."""
+    if not path_str:
+        return None
+    p = Path(path_str)
+    if not p.is_absolute():
+        p = (REPO_ROOT / p).resolve()
+    return p
 
 
 def get_landslide_model_status() -> Dict[str, str]:
@@ -42,8 +52,8 @@ def get_landslide_model_status() -> Dict[str, str]:
             "reason": "LANDSLIDE_CHECKPOINT_PATH is not configured.",
         }
 
-    chk_path = Path(checkpoint)
-    if not chk_path.exists():
+    resolved_path = resolve_checkpoint_path(checkpoint)
+    if resolved_path is None or not resolved_path.exists():
         return {
             "status": "unavailable",
             "reason": f"Landslide checkpoint file does not exist at '{checkpoint}'.",
@@ -85,8 +95,8 @@ def load_landslide_model() -> Any:
             details={"configured": False, "hazard": "landslide"},
         )
 
-    chk_path = Path(checkpoint)
-    if not chk_path.exists():
+    resolved_path = resolve_checkpoint_path(checkpoint)
+    if resolved_path is None or not resolved_path.exists():
         raise ModelUnavailableError(
             f"Landslide model checkpoint file not found at '{checkpoint}'.",
             details={"path": checkpoint, "hazard": "landslide"},
@@ -112,9 +122,9 @@ def load_landslide_model() -> Any:
             )
 
         try:
-            model = module.load_model(str(chk_path), device=settings.MODEL_DEVICE)
+            model = module.load_model(str(resolved_path), device=settings.MODEL_DEVICE)
             _cached_landslide_model = model
-            _cached_checkpoint_path = checkpoint
+            _cached_checkpoint_path = str(resolved_path)
             return model
         except Exception as exc:
             logger.error("Failed to load landslide model: %s", exc)

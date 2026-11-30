@@ -54,16 +54,14 @@ def predict_flood(
     validate input -> check model -> check database -> create processing row ->
     run inference -> mark completed or failed.
     """
-    # 1. Validate input (stream upload & inspect headers)
+    # 1. Validate input and check model availability
     saved_path, sha256_hex, file_size = save_uploaded_file_sync(file, prefix="flood_")
     try:
         raster_input = validate_flood_input(saved_path)
+        load_flood_model()
     except Exception:
         saved_path.unlink(missing_ok=True)
         raise
-
-    # 2. Check model (raises ModelUnavailableError if missing; no row created)
-    load_flood_model()
 
     # 3. Create dataset & initial processing row in database
     assessment_id = uuid.uuid4()
@@ -109,12 +107,13 @@ def predict_flood(
     # 4. Run inference and generate outputs
     start_time = time.perf_counter()
     try:
-        prediction, is_mock, model_version = run_flood_prediction(raster_input)
+        prediction, is_mock, model_version, applied_threshold = run_flood_prediction(raster_input)
         artifacts = generate_assessment_outputs(
             assessment_id=str(assessment_id),
             hazard_type="flood",
             validated_input=raster_input,
             prediction=prediction,
+            threshold=applied_threshold,
         )
         duration_ms = int((time.perf_counter() - start_time) * 1000)
 
@@ -176,16 +175,14 @@ def predict_landslide(
     validate input -> check model -> check database -> create processing row ->
     run inference -> mark completed or failed.
     """
-    # 1. Validate input
+    # 1. Validate input and check model availability
     saved_path, sha256_hex, file_size = save_uploaded_file_sync(file, prefix="landslide_")
     try:
         raster_input = validate_landslide_input(saved_path)
+        load_landslide_model()
     except Exception:
         saved_path.unlink(missing_ok=True)
         raise
-
-    # 2. Check model (raises ModelUnavailableError if missing; no row created)
-    load_landslide_model()
 
     # 3. Create dataset & initial processing row in database
     assessment_id = uuid.uuid4()

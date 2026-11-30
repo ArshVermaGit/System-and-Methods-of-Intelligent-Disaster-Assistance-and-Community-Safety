@@ -149,7 +149,7 @@ def main() -> int:
 
                 padded = np.full(
                     (raster_input.image.shape[0], 512, 512),
-                    fill_value=-25.0,
+                    fill_value=np.nan,
                     dtype=np.float32,
                 )
                 padded[:, :h, :w] = raster_input.image
