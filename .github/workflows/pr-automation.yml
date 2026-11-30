@@ -15,6 +15,7 @@ jobs:
     steps:
       - name: PR Size Calculation
         uses: codelytv/pr-size-labeler@v1
+        continue-on-error: true
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           xs_label: 'size/XS'

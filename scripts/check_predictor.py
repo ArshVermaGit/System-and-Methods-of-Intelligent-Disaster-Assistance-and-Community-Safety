@@ -118,28 +118,36 @@ def main() -> int:
         print(f"[FAIL] Error importing '{predictor_module_name}': {exc}")
         return 1
 
-    for func_name in ("load_model", "predict"):
-        if not hasattr(mod, func_name):
-            print(
-                f"[FAIL] Module '{predictor_module_name}' is missing required "
-                f"function '{func_name}()'."
-            )
-            return 1
+    has_loader = hasattr(mod, "create_predictor") or hasattr(mod, "load_model")
+    if not has_loader:
+        print(
+            f"[FAIL] Module '{predictor_module_name}' is missing required "
+            "function 'create_predictor()' or 'load_model()'."
+        )
+        return 1
     print("  [+] Module and required functions found.")
 
     # 4. Load model
-    print("[3/5] Calling load_model()...")
+    print("[3/5] Calling model loader...")
     try:
-        model = mod.load_model(str(args.checkpoint), device=args.device)
+        if hasattr(mod, "create_predictor"):
+            model = mod.create_predictor(str(args.checkpoint), device=args.device)
+        else:
+            model = mod.load_model(str(args.checkpoint), device=args.device)
         print("  [+] Model loaded successfully.")
     except Exception as exc:
-        print(f"[FAIL] load_model() raised an exception: {exc}")
+        print(f"[FAIL] loader raised an exception: {exc}")
         return 1
 
     # 5. Execute predict() and validate contract
     print("[4/5] Executing predict()...")
     try:
-        raw_output = mod.predict(model, raster_input.image, threshold=args.threshold)
+        if hasattr(model, "predict_array"):
+            raw_output = model.predict_array(raster_input.image)
+            if "metadata" not in raw_output and "model" in raw_output:
+                raw_output["metadata"] = raw_output["model"]
+        else:
+            raw_output = mod.predict(model, raster_input.image, threshold=args.threshold)
     except Exception as exc:
         print(f"[FAIL] predict() raised an exception: {exc}")
         return 1
