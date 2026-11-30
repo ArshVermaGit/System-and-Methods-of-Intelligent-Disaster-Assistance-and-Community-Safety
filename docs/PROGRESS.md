@@ -15,6 +15,55 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | 9 | `test/step-9-system` | `done` | 2026-11-29 | System testing, smoke test, traceability matrix, and audit report |
 | 10 | `docs/step-10-deliverables` | `done` | 2026-11-29 | System documentation, OpenAPI specs, architecture, database & deliverables reports |
 | 11 | `model/step-11-real-models` | `pending` | — | Real model integration |
+| 12 | `refactor/step-12-ui-cleanup` | `done` | 2026-11-30 | Plain, professional engineering interface cleanup, removing marketing decoration and false metrics |
+
+---
+
+## Step 12 Details
+
+- **Date:** 2026-11-30
+- **Status:** `done`
+- **What changed:**
+  - Interface Visual Restraint & Typography:
+    - Replaced marketing theme, gradients, glassmorphism, orbit SVGs, decorative halos, and hover lifts with a restrained engineering interface.
+    - Flat background (`#f8fafc`), maximum border radius 4px, thin solid borders (`#e2e8f0`), single subtle shadow.
+    - System font stack; removed external Google Fonts links in `index.html` and `theme.css`.
+    - Removed all emoji and symbol prefixes (🛰️, 🌊, ⛰️, 📋, ⚙️, 🗺️, 📊, 🎯, ⚠️, ℹ️, ▶, ⬇, ↻, 🔄, ●, ◎, →, ←, ✓) across all pages and buttons.
+    - Sentence case applied across headings and buttons.
+  - False or Hardcoded Information Fixed:
+    - Navbar connection status: Replaced hardcoded "Backend connected" and pulsing dot with dynamic indicator driven by `/api/health` via shared `SystemStatusProvider` (`checking`, `connected`, `unreachable`).
+    - Navbar: Removed non-functional user profile button and redundant "EPICS Phase I, VIT Bhopal" badge.
+    - Dashboard: Eliminated hardcoded "TLS 1.3", latency values, "PostGIS Spatial Engine active", "Across 6 disaster monitoring sectors", "India disaster monitoring sectors", "India AOIs", "verified hazard footprints/boundaries", "orbital", and "Step 11 Pending".
+    - Dashboard: Replaced hardcoded "● Operational" and "PRODUCTION NEURAL PIPELINE ACTIVE" with actual model status (**Ready**, **Mock**, **Not connected**).
+    - Failure state handling: Failed count or list requests show "Unavailable" instead of `0` or "No assessments yet".
+    - Model availability handling: When a model status is `unavailable`, form displays "The flood model is not connected yet." (or landslide) and disables the submit button. Form enables automatically when status is `ready` or `mock`.
+    - Dynamic limits: `FloodPage` and `LandslidePage` read upload size and pixel limits dynamically from `/api/system/info`, falling back to server validation if unavailable.
+    - Accessible file inputs: Replaced non-interactive fake dropzones with standard, accessible, keyboard-focusable file inputs.
+    - Exposure downloads: Replaced hardcoded `http://127.0.0.1:8000` with configured `API_BASE_URL` from `lib/api.ts`.
+  - Component Cleanup:
+    - Dashboard reduced to exactly 3 blocks: (1) Assessment counts, (2) System status, (3) Recent assessments table with link to History.
+    - Removed duplicate disclaimers; kept exact required two-sentence disclaimer in `Footer.tsx` and server disclaimer next to exposure results.
+    - `ErrorAlert`: Cleaned up to show error message only, removing `[CODE]` prefixes and raw JSON while preserving invalid feature lists and `×` dismiss button.
+    - Cleaned up `AssessmentResultView` and `AssessmentDetailPage` by removing leftover dark theme background colors (`rgba(15, 23, 42, 0.4)`), renaming "Hazard Fraction" to "Area detected (% of valid pixels)", and removing UTM metric projected area hint.
+    - Deleted unused files `frontend/src/pages/PlaceholderPage.tsx` and `frontend/public/icons.svg`.
+  - Automated Tests:
+    - Updated assertions across `App.test.tsx`, `DashboardPages.test.tsx`, and `MapPage.test.tsx` for new plain text and structure.
+    - Added comprehensive test suite `frontend/src/test/Step12Cleanup.test.tsx` verifying:
+      1. Navbar shows unreachable when health endpoint fails.
+      2. Unavailable model shows "not connected" and disables submit.
+      3. `ready` status enables submit.
+      4. Failed count request displays "Unavailable", not `0`.
+      5. Exposure download URL uses the configured API base URL.
+- **Checks run:**
+  - `cd frontend && npm run lint`: Passed (0 errors, 0 warnings).
+  - `cd frontend && npm run typecheck`: Passed (tsc cleanly exited 0).
+  - `cd frontend && npm test -- --run`: Passed (24 of 24 tests passed across 4 test suites).
+  - `cd frontend && npm run build`: Passed (production client bundle generated in 126ms).
+  - Forbidden strings audit in `frontend/src`: Zero occurrences of `TLS`, `orbital`, `Step 11`, `susceptibility` (outside explicit CONTRACTS comment in `types/api.ts`), and `127.0.0.1` appears strictly in `lib/api.ts`.
+  - Backend checks: `./venv/bin/ruff check .` & `./venv/bin/ruff format --check .` (0 errors, 55 files formatted).
+  - Backend tests: `pytest` passed (13 of 13 tests passed in 1.73s).
+- **Open items / Hand-off:**
+  - Step 11 (`model/step-11-real-models`) remains pending for real model checkpoints.
 
 ---
 

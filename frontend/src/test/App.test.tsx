@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { App } from '../App';
@@ -23,14 +23,15 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /flood assessment/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /landslide assessment/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /interactive map/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /exposure analysis/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /history/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /system info/i })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: /main navigation/i });
+    expect(nav).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Flood' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Landslide' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Map' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Exposure' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'History' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'System' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId('connection-status')).toHaveTextContent(/connected/i);
@@ -44,8 +45,8 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: /flood hazard assessment/i })).toBeInTheDocument();
-    expect(screen.getByText(/CONTRACTS.md Section 6/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /flood assessment/i })).toBeInTheDocument();
+    expect(screen.getByText(/input requirements/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/source name/i)).toBeInTheDocument();
   });
 
@@ -64,7 +65,7 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /interactive gis hazard map/i })
+      screen.getByRole('heading', { level: 1, name: 'Map' })
     ).toBeInTheDocument();
   });
 
@@ -126,10 +127,10 @@ describe('Dashboard Live Backend Status', () => {
       expect(badge).toHaveTextContent(/connected/i);
     });
 
-    expect(screen.getByText(/● Operational/i)).toBeInTheDocument();
-    expect(screen.getByText(/Total Assessments/i)).toBeInTheDocument();
-    expect(screen.getByText(/Flood Inundation/i)).toBeInTheDocument();
-    expect(screen.getByText(/Landslide Susceptibility/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total assessments/i)).toBeInTheDocument();
+    expect(screen.getByText(/Flood assessments/i)).toBeInTheDocument();
+    expect(screen.getByText(/Landslide assessments/i)).toBeInTheDocument();
+    expect(screen.getByText(/System status/i)).toBeInTheDocument();
   });
 
   it('shows unreachable state with retry button when backend fails', async () => {
@@ -145,10 +146,10 @@ describe('Dashboard Live Backend Status', () => {
 
     await waitFor(() => {
       const badge = screen.getByTestId('connection-status');
-      expect(badge).toHaveTextContent(/backend unreachable/i);
+      expect(badge).toHaveTextContent(/unreachable/i);
     });
 
-    const retryBtn = screen.getByRole('button', { name: /retry connection/i });
+    const retryBtn = screen.getByRole('button', { name: /retry/i });
     expect(retryBtn).toBeInTheDocument();
 
     await act(async () => {

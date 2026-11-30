@@ -249,7 +249,7 @@ describe('Interactive GIS Map Page', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: /interactive gis hazard map/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Map' })).toBeInTheDocument();
 
     const tileLayer = screen.getByTestId('tile-layer');
     expect(tileLayer).toBeInTheDocument();

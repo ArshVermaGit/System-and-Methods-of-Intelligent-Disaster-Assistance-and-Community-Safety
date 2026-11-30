@@ -198,7 +198,7 @@ describe('Flood Hazard Assessment Form', () => {
     const sourceInput = screen.getByLabelText(/source name/i);
     fireEvent.change(sourceInput, { target: { value: 'Sentinel-1 Test Scene' } });
 
-    const submitBtn = screen.getByRole('button', { name: /run flood assessment/i });
+    const submitBtn = screen.getByRole('button', { name: /run assessment/i });
     expect(submitBtn).not.toBeDisabled();
     fireEvent.click(submitBtn);
 
@@ -208,13 +208,13 @@ describe('Flood Hazard Assessment Form', () => {
 
     // Check Mock Badge is displayed prominently
     await waitFor(() => {
-      expect(screen.getByText(/mock result/i)).toBeInTheDocument();
+      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
     });
 
     // Check stats and downloads are rendered
     expect(screen.getByText(/1.50 km²/i)).toBeInTheDocument();
     expect(screen.getByText(/Sentinel-1 Test Scene/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /⬇ Overlay PNG/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Overlay PNG/i })).toBeInTheDocument();
   });
 });
 
@@ -240,16 +240,16 @@ describe('Landslide Hazard Assessment Form', () => {
     const sourceInput = screen.getByLabelText(/source name/i);
     fireEvent.change(sourceInput, { target: { value: 'Landslide4Sense Patch #42' } });
 
-    const submitBtn = screen.getByRole('button', { name: /run landslide assessment/i });
+    const submitBtn = screen.getByRole('button', { name: /run assessment/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/mock result/i)).toBeInTheDocument();
+      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
     });
 
     // Notice for non-georeferenced patch
     expect(
-      screen.getByText(/notice: non-georeferenced input/i)
+      screen.getByText(/note: non-georeferenced input/i)
     ).toBeInTheDocument();
   });
 });
@@ -309,7 +309,7 @@ describe('Assessment Detail Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/test-flood-1234/i)).toBeInTheDocument();
-      expect(screen.getByText(/mock result/i)).toBeInTheDocument();
+      expect(screen.getByText(/^mock$/i)).toBeInTheDocument();
     });
 
     // Verify Exposure section is populated
@@ -418,11 +418,11 @@ describe('System Info Page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/system information & specifications/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /system information/i })).toBeInTheDocument();
       expect(screen.getByText(/Arsh Verma/i)).toBeInTheDocument();
       expect(screen.getByText(/Ayush Gupta/i)).toBeInTheDocument();
       expect(screen.getByText(/Akshay Ujjwal/i)).toBeInTheDocument();
-      expect(screen.getAllByText(/Sentinel-1 SAR/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Sentinel-1/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/OpenStreetMap/i).length).toBeGreaterThan(0);
     });
   });

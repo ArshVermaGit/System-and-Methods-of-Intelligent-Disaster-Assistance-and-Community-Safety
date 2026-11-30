@@ -39,12 +39,12 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: '1.35rem', textTransform: 'capitalize' }}>
-              {assessment.hazard_type} Assessment Result
+              {assessment.hazard_type} assessment result
             </h3>
             {assessment.is_mock && <MockBadge />}
             {!assessment.is_georeferenced && (
               <span className="badge-nodata" title="Raster lacks CRS / spatial georeferencing">
-                Non-Georeferenced
+                Non-georeferenced
               </span>
             )}
             <span
@@ -52,8 +52,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
                 isCompleted ? 'connected' : isFailed ? 'unreachable' : 'loading'
               }`}
             >
-              <span className="status-dot" />
-              {assessment.status.toUpperCase()}
+              {assessment.status}
             </span>
           </div>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
@@ -67,14 +66,14 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
               to={`/map?assessment=${assessment.assessment_id}`}
               className="btn btn-secondary btn-sm"
             >
-              🗺️ View on Map
+              View on map
             </Link>
             {showExposureLink && (
               <Link
                 to={`/exposure?assessment_id=${assessment.assessment_id}`}
                 className="btn btn-primary btn-sm"
               >
-                📊 Run Exposure Analysis
+                Run exposure analysis
               </Link>
             )}
           </div>
@@ -85,11 +84,9 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       {!assessment.is_georeferenced && (
         <div className="alert alert-warning" style={{ marginBottom: '1.25rem' }}>
           <div>
-            <strong>Notice: Non-Georeferenced Input</strong>
+            <strong>Note: Non-georeferenced input</strong>
             <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
-              This input (e.g. Landslide4Sense HDF5 patch) does not include a coordinate reference
-              system (CRS). Spatial overlays and exposure overlap calculations are disabled.
-              Pixel predictions and preview downloads remain available below.
+              This input does not include a coordinate reference system (CRS). Spatial overlays and exposure overlap calculations are disabled. Pixel predictions and preview downloads remain available below.
             </p>
           </div>
         </div>
@@ -99,7 +96,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       {isFailed && assessment.error && (
         <div className="alert alert-error" style={{ marginBottom: '1.25rem' }}>
           <div>
-            <strong>Assessment Failed [{assessment.error.code}]</strong>
+            <strong>Assessment failed</strong>
             <p style={{ fontSize: '0.9rem', marginTop: '0.25rem' }}>{assessment.error.message}</p>
           </div>
         </div>
@@ -109,22 +106,23 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       <div
         className="grid-cols-2"
         style={{
-          background: 'rgba(15, 23, 42, 0.4)',
+          background: 'var(--bg-subtle)',
+          border: '1px solid var(--border-color)',
           padding: '1rem',
           borderRadius: 'var(--radius)',
           marginBottom: '1.25rem',
         }}
       >
         <div>
-          <span className="stat-label">Source Name</span>
+          <span className="stat-label">Source name</span>
           <p style={{ fontWeight: 600 }}>{assessment.source_name || 'Not provided'}</p>
         </div>
         <div>
-          <span className="stat-label">Model Version</span>
+          <span className="stat-label">Model version</span>
           <p style={{ fontWeight: 600 }}>{assessment.model_version || 'Not provided'}</p>
         </div>
         <div>
-          <span className="stat-label">Acquisition Time</span>
+          <span className="stat-label">Acquisition time</span>
           <p style={{ fontWeight: 600 }}>
             {assessment.acquisition_time
               ? new Date(assessment.acquisition_time).toLocaleString()
@@ -132,7 +130,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
           </p>
         </div>
         <div>
-          <span className="stat-label">Processing Duration</span>
+          <span className="stat-label">Processing duration</span>
           <p style={{ fontWeight: 600 }}>
             {assessment.processing_duration_ms !== null && assessment.processing_duration_ms !== undefined
               ? `${assessment.processing_duration_ms.toLocaleString()} ms`
@@ -145,18 +143,17 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       {isCompleted && summary && (
         <div style={{ marginBottom: '1.5rem' }}>
           <h4 style={{ fontSize: '1rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}>
-            Detection Statistics
+            Results
           </h4>
           <div className="grid-cols-3">
             <div className="stat-box">
-              <span className="stat-label">Hazard Fraction</span>
+              <span className="stat-label">Area detected (% of valid pixels)</span>
               <span className="stat-value" style={{ color: 'var(--accent-primary)' }}>
                 {(summary.hazard_fraction * 100).toFixed(2)}%
               </span>
-              <span className="form-hint">of valid raster pixels</span>
             </div>
             <div className="stat-box">
-              <span className="stat-label">Hazard Area</span>
+              <span className="stat-label">Hazard area</span>
               <span className="stat-value">
                 {summary.hazard_area_m2 !== null
                   ? summary.hazard_area_m2 > 1_000_000
@@ -164,10 +161,9 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
                     : `${Math.round(summary.hazard_area_m2).toLocaleString()} m²`
                   : 'N/A'}
               </span>
-              <span className="form-hint">UTM metric projected area</span>
             </div>
             <div className="stat-box">
-              <span className="stat-label">Hazard / Valid Pixels</span>
+              <span className="stat-label">Hazard / valid pixels</span>
               <span className="stat-value" style={{ fontSize: '1.25rem' }}>
                 {summary.hazard_pixel_count.toLocaleString()} / {summary.valid_pixel_count.toLocaleString()}
               </span>
@@ -181,7 +177,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       {isCompleted && (
         <div style={{ marginBottom: '1.5rem' }}>
           <h4 style={{ fontSize: '1rem', marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>
-            Hazard Mask Visual Preview
+            Hazard mask preview
           </h4>
           <div className="preview-box">
             <img
@@ -197,7 +193,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       {isCompleted && (
         <div>
           <h4 style={{ fontSize: '0.95rem', marginBottom: '0.6rem', color: 'var(--text-secondary)' }}>
-            Asset Downloads
+            Downloads
           </h4>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
             <a
@@ -207,7 +203,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
               target="_blank"
               rel="noreferrer"
             >
-              ⬇ Overlay PNG
+              Overlay PNG
             </a>
             {assessment.is_georeferenced && (
               <a
@@ -217,7 +213,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
               >
-                ⬇ Mask GeoJSON
+                Mask GeoJSON
               </a>
             )}
             <a
@@ -225,14 +221,14 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
               download={`${assessment.hazard_type}_${assessment.assessment_id}_mask.tif`}
               className="btn btn-secondary btn-sm"
             >
-              ⬇ Mask GeoTIFF
+              Mask GeoTIFF
             </a>
             <a
               href={getFileDownloadUrl(assessment.assessment_id, 'probability')}
               download={`${assessment.hazard_type}_${assessment.assessment_id}_probability.tif`}
               className="btn btn-secondary btn-sm"
             >
-              ⬇ Probability GeoTIFF
+              Probability GeoTIFF
             </a>
           </div>
         </div>
