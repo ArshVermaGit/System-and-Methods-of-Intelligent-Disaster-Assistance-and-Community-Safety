@@ -44,14 +44,14 @@ def get_flood_model_status() -> Dict[str, str]:
     if not checkpoint:
         return {
             "status": "unavailable",
-            "reason": "FLOOD_CHECKPOINT_PATH is not configured.",
+            "reason": "Flood model weights are not configured.",
         }
 
     resolved_path = resolve_checkpoint_path(checkpoint)
     if resolved_path is None or not resolved_path.exists():
         return {
             "status": "unavailable",
-            "reason": f"Flood checkpoint file does not exist at '{checkpoint}'.",
+            "reason": "Flood model weights are not available on this server.",
         }
 
     try:
@@ -59,13 +59,13 @@ def get_flood_model_status() -> Dict[str, str]:
         load_flood_model()
         return {
             "status": "ready",
-            "reason": "Flood prediction module and checkpoint verified.",
+            "reason": "Flood prediction module and model weights verified.",
         }
     except Exception as exc:
         logger.warning("Flood model loading verification failed: %s", exc)
         return {
             "status": "unavailable",
-            "reason": f"Failed to load flood model: {exc}",
+            "reason": "Flood model could not be initialized on this server.",
         }
 
 

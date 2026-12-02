@@ -11,6 +11,7 @@ from geoalchemy2.elements import WKTElement
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import get_settings
 from backend.app.database.models import AssessmentModel
 from backend.app.database.session import get_db, get_db_sessionmaker
 from backend.app.main import app
@@ -166,7 +167,8 @@ def test_non_georeferenced_assessment_exposure_compute_refused(
     system_db_session.add(assessment)
     system_db_session.commit()
 
-    resp = client.post(f"/api/assessments/{aid}/exposure", json={})
+    team_headers = {"X-Team-Key": get_settings().TEAM_API_KEY}
+    resp = client.post(f"/api/assessments/{aid}/exposure", json={}, headers=team_headers)
     assert resp.status_code == 409
     err = resp.json().get("error", {})
     assert err.get("code") == "NOT_GEOREFERENCED"
@@ -176,6 +178,7 @@ def test_incomplete_assessment_exposure_compute_refused(
     client: TestClient, system_db_session: Session
 ):
     """Verify that computing exposure on processing or failed assessment returns 409."""
+    team_headers = {"X-Team-Key": get_settings().TEAM_API_KEY}
     for bad_status in ("processing", "failed"):
         aid = uuid.uuid4()
         assessment = AssessmentModel(
@@ -189,7 +192,7 @@ def test_incomplete_assessment_exposure_compute_refused(
         system_db_session.add(assessment)
         system_db_session.commit()
 
-        resp = client.post(f"/api/assessments/{aid}/exposure", json={})
+        resp = client.post(f"/api/assessments/{aid}/exposure", json={}, headers=team_headers)
         assert resp.status_code == 409
         err = resp.json().get("error", {})
         assert err.get("code") == "ASSESSMENT_NOT_COMPLETED"

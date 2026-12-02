@@ -22,6 +22,33 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P4 | `feat/phase-4-real-satellite-data` | `partial` | 2026-12-02 | Phase 4: Real Copernicus Sentinel-1 pipeline, team auth, publication review workflow (live CDSE parity verification pending credentials) |
 | P5 | `feat/phase-5-real-osm-exposure` | `done` | 2026-12-02 | Phase 5: Real OSM extracts (Bhopal & Narmadapuram), inundation-only exposure overlap, ODbL & tile policy compliance |
 | P6 | `feat/phase-6-official-info` | `done` | 2026-12-02 | Phase 6: NDMA SACHET CAP/RSS integration (ETag caching + explicit failure status), official portal links, offline safety & verified helplines, IST formatting & student disclaimer |
+| P7 | `feat/phase-7-public-admin-hardening` | `done` | 2026-12-02 | Phase 7: Public vs team `/admin` separation, auth & rate-limit hardening, internal path scrubbing, accessibility/text summaries & unpublished Hindi draft guard |
+
+---
+
+## Phase 7 Details (Public/Team Separation, Security, Accessibility & Bilingual Readiness)
+
+- **Date:** 2026-12-02
+- **Status:** `done`
+- **What changed:**
+  - **Server Security, Auth Hardening & Rate Limiting (`backend/app/core/rate_limit.py`, `backend/app/core/config.py`, `backend/app/main.py`, `backend/app/routes/predict.py`, `backend/app/routes/assessments.py`, `backend/app/routes/system.py`, `backend/app/services/flood_service.py`, `backend/app/services/landslide_service.py`, `.env.example`):**
+    - Protected `POST /api/landslide/predict`, `POST /api/assessments/{id}/exposure`, and `GET /api/system/info` with `verify_team_member` (`401 Unauthorized` when unauthenticated).
+    - Added thread-safe sliding-window `RateLimitMiddleware` enforcing separate public (`RATE_LIMIT_PUBLIC_RPM=120`) and mutation (`RATE_LIMIT_MUTATION_RPM=20`) limits with standard `429 RATE_LIMIT_EXCEEDED` and `Retry-After` responses.
+    - Scrubbed `result_path`, `published_by`, `withdrawn_by`, internal file paths, and device/checkpoint paths from unauthenticated API responses; added safe `GET /api/public/config` for non-sensitive public configuration.
+    - Regenerated `docs/openapi.json`.
+  - **Team Admin Area & Bilingual Hindi Human-Review State (`backend/app/routes/admin.py`, `backend/app/schemas/admin.py`, `backend/app/services/official/translations.py`, `backend/app/content/translations.json`):**
+    - Added `POST /api/admin/auth/verify`, `GET /api/admin/overview` (database/model diagnostics, workflow counts, external source health, server event logs), `GET /api/admin/translations/hi`, and `POST /api/admin/translations/hi/approve`.
+    - Stored machine-drafted Hindi UI copy marked `review_status="needs_human_review"` and `published=false`, keeping it unpublished on public UI until explicitly approved by a team reviewer.
+  - **Public Page Separation, Accessibility & Team Portal UI (`frontend/src/App.tsx`, `Layout.tsx`, `Navbar.tsx`, `Footer.tsx`, `Dashboard.tsx`, `FloodPage.tsx`, `HistoryPage.tsx`, `MapPage.tsx`, `SystemInfoPage.tsx`, `AdminPage.tsx`, `AssessmentResultView.tsx`, `SystemStatusContext.tsx`, `lib/i18n.tsx`, `styles/theme.css`):**
+    - Removed upload forms, backend/DB status, and assessment counts from public `/` and `/flood`.
+    - Updated `Dashboard.tsx` to enforce `OBSERVATION_STALENESS_DAYS` warning (`"No recent observation for this area. This does not mean the area is safe."`), display published water & exposure figures, and include a text summary alongside the map overlay.
+    - Updated `FloodPage.tsx` to render published observations, non-color-alone legend swatches, GeoJSON downloads prominently with GeoTIFF rasters under `<details>Advanced downloads</details>`, and NDMA/IMD flood safety guidance.
+    - Added `/admin` (`AdminPage.tsx`) with server-verified login, flood upload, Copernicus Sentinel-1 fetch, OSM sync, review/publish queue, source health, logs, and Hindi review controls.
+    - Added `EN | हिन्दी` toggle, skip-to-content link, `:focus-visible` outlines, mobile-first stacking CSS, and a map text summary panel on `MapPage.tsx`.
+- **Checks run:**
+  - `REQUIRE_DB=1 venv/bin/pytest`: Passed (`113` of `113` tests passed, including 5 new Phase 7 tests in `tests/backend/test_phase7_security_and_admin.py` and `tests/test_api_docs.py`).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `31/31` Vitest tests across `6` files including `Phase7PublicAdmin.test.tsx`, and clean Vite build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check .`: Passed (`0` errors across `96` Python files).
 
 ---
 

@@ -227,12 +227,14 @@ def test_valid_flood_pipeline(
 
 
 def test_landslide_geotiff_unavailable_returns_503(client: TestClient, tmp_path: Path):
-    """Verify 14-band landslide GeoTIFF returns 503 while model is not connected."""
+    """Verify 14-band landslide GeoTIFF requires auth and returns 503 while not connected."""
     tif_path = create_mock_landslide_geotiff(tmp_path / "landslide.tif")
+    team_key = get_settings().TEAM_API_KEY
 
     with open(tif_path, "rb") as f:
         response = client.post(
             "/api/landslide/predict",
+            headers={"X-Team-Key": team_key},
             files={"file": ("landslide.tif", f, "image/tiff")},
             data={"source_name": "Sentinel2_Slope_DEM"},
         )
@@ -246,10 +248,12 @@ def test_landslide_geotiff_unavailable_returns_503(client: TestClient, tmp_path:
 def test_landslide_hdf5_unavailable_returns_503(client: TestClient, tmp_path: Path):
     """Verify HDF5 patch returns 503 while model is not connected."""
     h5_path = create_mock_landslide_hdf5(tmp_path / "patch.h5")
+    team_key = get_settings().TEAM_API_KEY
 
     with open(h5_path, "rb") as f:
         response = client.post(
             "/api/landslide/predict",
+            headers={"X-Team-Key": team_key},
             files={"file": ("patch.h5", f, "application/x-hdf5")},
             data={"source_name": "Landslide4Sense_Patch_01"},
         )
@@ -521,15 +525,17 @@ def test_nan_handling_and_discounting(client: TestClient, tmp_path: Path, monkey
 
 
 def test_system_info_reports_unavailable_mode(client: TestClient, monkeypatch):
-    """Verify /api/system/info reports unavailable when without checkpoints."""
-    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", "")
+    """Verify /api/system/info (team only) reports unavailable cleanly when without checkpoints."""
+    monkeypatch.setenv("FLOOD_CHECKPOINT_PATH", "/secret/internal/flood.pt")
     monkeypatch.setenv("LANDSLIDE_CHECKPOINT_PATH", "")
     get_settings.cache_clear()
 
-    res = client.get("/api/system/info")
+    team_key = get_settings().TEAM_API_KEY
+    res = client.get("/api/system/info", headers={"X-Team-Key": team_key})
     assert res.status_code == 200
     data = res.json()
     assert data["models"]["flood"]["status"] == "unavailable"
+    assert "/secret/internal/flood.pt" not in data["models"]["flood"]["reason"]
     assert data["models"]["landslide"]["status"] == "unavailable"
 
 

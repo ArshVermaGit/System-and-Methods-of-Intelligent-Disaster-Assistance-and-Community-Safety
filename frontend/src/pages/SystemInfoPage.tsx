@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { fetchSystemInfo, parseApiError } from '../lib/api';
+import { Link } from 'react-router';
+import { fetchSystemInfo, getTeamKey, parseApiError } from '../lib/api';
 import type { ApiError, SystemInfoResponse } from '../types/api';
 
 export const SystemInfoPage: React.FC = () => {
   const [info, setInfo] = useState<SystemInfoResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const hasKey = Boolean(getTeamKey());
+  const [loading, setLoading] = useState<boolean>(hasKey);
   const [error, setError] = useState<ApiError | null>(null);
 
   useEffect(() => {
+    if (!hasKey) {
+      return;
+    }
     async function loadInfo() {
       try {
         const data = await fetchSystemInfo();
@@ -19,7 +24,26 @@ export const SystemInfoPage: React.FC = () => {
       }
     }
     loadInfo();
-  }, []);
+  }, [hasKey]);
+
+  if (!hasKey) {
+    return (
+      <div className="card">
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Team diagnostics restricted</h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
+          Backend database, server limits, and model runtime status are available only to authenticated team members.
+        </p>
+        <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1rem' }}>
+          <Link to="/admin" className="btn btn-primary btn-sm">
+            Go to Team Admin login
+          </Link>
+          <Link to="/about" className="btn btn-secondary btn-sm">
+            Public methodology & limitations
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

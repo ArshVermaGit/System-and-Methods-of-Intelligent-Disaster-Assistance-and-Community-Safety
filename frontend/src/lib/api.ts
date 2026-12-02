@@ -1,11 +1,14 @@
 import axios, { AxiosError, type AxiosProgressEvent } from 'axios';
 import type {
+  AdminAuthVerifyResponse,
+  AdminOverviewResponse,
   ApiError,
   ApiErrorEnvelope,
   ApiHealthResponse,
   Assessment,
   AssessmentsListResponse,
   ExposureReport,
+  HindiTranslationReviewInfo,
   LayerFeatureCollection,
   LayerImportResponse,
   LayerSummary,
@@ -14,6 +17,7 @@ import type {
   OfficialAlertsResponse,
   OfficialInfoResponse,
   OsmSyncResponse,
+  PublicConfigResponse,
   ReviewActionRequest,
   SatelliteFetchRequest,
   SatelliteFetchResponse,
@@ -319,5 +323,33 @@ export async function fetchOfficialAlerts(
 
 export async function fetchOfficialInfo(): Promise<OfficialInfoResponse> {
   const response = await apiClient.get<OfficialInfoResponse>('/api/official/info');
+  return response.data;
+}
+
+// --- Public Safe Config & Team Admin ---
+
+export async function fetchPublicConfig(): Promise<PublicConfigResponse> {
+  const response = await apiClient.get<PublicConfigResponse>('/api/public/config');
+  return response.data;
+}
+
+export async function verifyAdminAuth(): Promise<AdminAuthVerifyResponse> {
+  const response = await apiClient.post<AdminAuthVerifyResponse>('/api/admin/auth/verify');
+  return response.data;
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverviewResponse> {
+  const response = await apiClient.get<AdminOverviewResponse>('/api/admin/overview');
+  return response.data;
+}
+
+export async function approveHindiTranslation(
+  approved: boolean,
+  reviewer?: string
+): Promise<HindiTranslationReviewInfo> {
+  const response = await apiClient.post<HindiTranslationReviewInfo>(
+    '/api/admin/translations/hi/approve',
+    { approved, reviewer }
+  );
   return response.data;
 }

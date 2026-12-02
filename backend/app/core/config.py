@@ -83,6 +83,12 @@ class Settings(BaseSettings):
     SACHET_CACHE_TTL_SECONDS: int = 300
     SACHET_MAX_ITEMS: int = 40
     OBSERVATION_STALENESS_DAYS: int = 14
+    HINDI_TRANSLATION_APPROVED: bool = False
+
+    # Security & Rate Limiting
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_PUBLIC_RPM: int = 120
+    RATE_LIMIT_MUTATION_RPM: int = 20
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod

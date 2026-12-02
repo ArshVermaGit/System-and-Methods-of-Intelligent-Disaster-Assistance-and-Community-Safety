@@ -29,6 +29,19 @@ from backend.app.services.geospatial.exposure import (
 router = APIRouter(prefix="/api/assessments", tags=["Assessments"])
 
 
+def _sanitize_assessment(assessment: AssessmentResponse, is_team: bool) -> AssessmentResponse:
+    """Remove internal storage paths and staff identifiers from public responses."""
+    if is_team:
+        return assessment
+    return assessment.model_copy(
+        update={
+            "result_path": None,
+            "published_by": None,
+            "withdrawn_by": None,
+        }
+    )
+
+
 @router.get(
     "",
     response_model=AssessmentListResponse,
@@ -86,7 +99,7 @@ def get_assessments(
         offset=offset,
     )
     return AssessmentListResponse(
-        items=items,
+        items=[_sanitize_assessment(item, is_team) for item in items],
         total=total,
         limit=limit,
         offset=offset,
@@ -119,7 +132,8 @@ def get_assessment_by_id(
     db: Session = Depends(get_db),
 ):
     """Retrieve full details, summary metrics, and asset links for an assessment."""
-    return _get_accessible_assessment(db=db, assessment_id=assessment_id, is_team=is_team)
+    assessment = _get_accessible_assessment(db=db, assessment_id=assessment_id, is_team=is_team)
+    return _sanitize_assessment(assessment, is_team)
 
 
 @router.post(
@@ -297,11 +311,11 @@ def get_assessment_file(
 def compute_assessment_exposure(
     assessment_id: uuid.UUID,
     body: Optional[ExposureComputeRequest] = None,
-    is_team: bool = Depends(get_optional_team_member),
+    team_member: str = Depends(verify_team_member),
     db: Session = Depends(get_db),
 ) -> ExposureReport:
-    """Trigger exposure analysis for an assessment."""
-    _get_accessible_assessment(db=db, assessment_id=assessment_id, is_team=is_team)
+    """Trigger exposure analysis for an assessment (Team only)."""
+    _get_accessible_assessment(db=db, assessment_id=assessment_id, is_team=True)
     target_layers = body.layers if body else None
     return run_exposure_analysis(db=db, assessment_id=assessment_id, layers=target_layers)
 

@@ -1,416 +1,327 @@
 import React, { useEffect, useState } from 'react';
-import type { AxiosProgressEvent } from 'axios';
+import { Link } from 'react-router';
 import { AssessmentResultView } from '../components/AssessmentResultView';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { useSystemStatus } from '../lib/SystemStatusContext';
-import {
-  fetchMonitoredAreas,
-  fetchSatelliteScenes,
-  getTeamKey,
-  parseApiError,
-  predictFlood,
-  setTeamKey,
-} from '../lib/api';
-import type { ApiError, Assessment, MonitoredArea, SatelliteFetchResponse } from '../types/api';
+import officialData from '../data/officialInfo.json';
+import { fetchAssessmentExposure, fetchAssessments, fetchMonitoredAreas, parseApiError } from '../lib/api';
+import { formatAge, formatIST } from '../lib/formatDate';
+import type { ApiError, Assessment, ExposureReport, MonitoredArea, SafetySection } from '../types/api';
 
-const ALLOWED_EXTENSIONS = ['.tif', '.tiff'];
+const floodSafety = (officialData.safety_sections as SafetySection[]).find(
+  (s) => s.id === 'floods'
+);
 
 export const FloodPage: React.FC = () => {
-  const { systemInfo } = useSystemStatus();
-
-  const [file, setFile] = useState<File | null>(null);
-  const [sourceName, setSourceName] = useState('');
-  const [acquisitionTime, setAcquisitionTime] = useState('');
-  const [areaId, setAreaId] = useState('bhopal');
   const [areas, setAreas] = useState<MonitoredArea[]>([]);
-  const [teamKeyInput, setTeamKeyInput] = useState('');
-  const [hasTeamAccess, setHasTeamAccess] = useState<boolean>(() => Boolean(getTeamKey()));
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isFetchingSatellite, setIsFetchingSatellite] = useState(false);
-  const [satelliteFetchMsg, setSatelliteFetchMsg] = useState<string | null>(null);
+  const [selectedAreaId, setSelectedAreaId] = useState<string>('');
+  const [observations, setObservations] = useState<Assessment[]>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [exposure, setExposure] = useState<ExposureReport | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
-  const [result, setResult] = useState<Assessment | null>(null);
 
   useEffect(() => {
     fetchMonitoredAreas()
-      .then((data) => {
-        setAreas(data);
-        if (data.length > 0) {
-          setAreaId(data[0].area_id);
-        }
-      })
+      .then((list) => setAreas(list))
       .catch(() => {});
   }, []);
 
-  const modelStatus = systemInfo?.models?.flood?.status;
-  const isModelUnavailable = modelStatus === 'unavailable';
-  const maxUploadMb = systemInfo?.limits?.max_upload_mb;
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      const ext = '.' + selected.name.split('.').pop()?.toLowerCase();
-
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setError({
-          code: 'UNSUPPORTED_FORMAT',
-          message: `File must be a GeoTIFF (${ALLOWED_EXTENSIONS.join(', ')}). Selected: ${selected.name}`,
+  useEffect(() => {
+    let ignore = false;
+    async function loadPublished() {
+      try {
+        const res = await fetchAssessments({
+          hazard_type: 'flood',
+          publication_status: 'published',
+          area_id: selectedAreaId || undefined,
+          limit: 20,
         });
-        setFile(null);
-        return;
-      }
-
-      if (maxUploadMb) {
-        const sizeMb = selected.size / (1024 * 1024);
-        if (sizeMb > maxUploadMb) {
-          setError({
-            code: 'FILE_TOO_LARGE',
-            message: `File size (${sizeMb.toFixed(1)} MB) exceeds the maximum allowed limit of ${maxUploadMb} MB.`,
-          });
-          setFile(null);
-          return;
+        if (ignore) return;
+        const published = (res.items || []).filter(
+          (item) => item.publication_status === 'published' && item.status === 'completed'
+        );
+        setObservations(published);
+        setSelectedId((prev) =>
+          published.some((item) => item.assessment_id === prev)
+            ? prev
+            : published[0]?.assessment_id || ''
+        );
+        setError(null);
+        setLoading(false);
+      } catch (err: unknown) {
+        if (!ignore) {
+          setError(parseApiError(err));
+          setObservations([]);
+          setSelectedId('');
+          setLoading(false);
         }
       }
-
-      setError(null);
-      setFile(selected);
-      if (!sourceName) {
-        setSourceName(selected.name.replace(/\.[^/.]+$/, ''));
-      }
     }
-  };
+    loadPublished();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedAreaId]);
 
-  const formatWithTimezoneOffset = (localDateTimeStr: string): string => {
-    if (!localDateTimeStr) return '';
-    const date = new Date(localDateTimeStr);
-    if (isNaN(date.getTime())) return '';
+  const activeObservation =
+    observations.find((item) => item.assessment_id === selectedId) || observations[0] || null;
 
-    const pad = (num: number) => String(num).padStart(2, '0');
-    const offsetMinutes = -date.getTimezoneOffset();
-    const sign = offsetMinutes >= 0 ? '+' : '-';
-    const hours = pad(Math.floor(Math.abs(offsetMinutes) / 60));
-    const mins = pad(Math.abs(offsetMinutes) % 60);
-
-    const year = date.getFullYear();
-    const month = pad(date.getMonth() + 1);
-    const day = pad(date.getDate());
-    const h = pad(date.getHours());
-    const m = pad(date.getMinutes());
-    const s = pad(date.getSeconds());
-
-    return `${year}-${month}-${day}T${h}:${m}:${s}${sign}${hours}:${mins}`;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isModelUnavailable) return;
-
-    if (!file) {
-      setError({
-        code: 'VALIDATION_ERROR',
-        message: 'Please select a valid GeoTIFF file to assess.',
-      });
+  useEffect(() => {
+    let ignore = false;
+    if (!activeObservation?.is_georeferenced) {
       return;
     }
-
-    if (!sourceName.trim()) {
-      setError({
-        code: 'VALIDATION_ERROR',
-        message: 'Source name is required.',
+    fetchAssessmentExposure(activeObservation.assessment_id)
+      .then((report) => {
+        if (!ignore) setExposure(report);
+      })
+      .catch(() => {
+        if (!ignore) setExposure(null);
       });
-      return;
-    }
-
-    if (!acquisitionTime) {
-      setError({
-        code: 'VALIDATION_ERROR',
-        message: 'Acquisition timestamp is required for manual flood assessments.',
-      });
-      return;
-    }
-
-    setError(null);
-    setResult(null);
-    setUploadProgress(0);
-    setIsProcessing(true);
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('source_name', sourceName.trim());
-    formData.append('area_id', areaId);
-
-    const formattedTime = formatWithTimezoneOffset(acquisitionTime);
-    if (formattedTime) {
-      formData.append('acquisition_time', formattedTime);
-    } else {
-      formData.append('acquisition_time', acquisitionTime);
-    }
-
-    try {
-      const assessment = await predictFlood(formData, (progressEvent: AxiosProgressEvent) => {
-        if (progressEvent.total) {
-          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          setUploadProgress(percent);
-        }
-      });
-      setResult(assessment);
-      setUploadProgress(null);
-    } catch (err: unknown) {
-      setError(parseApiError(err));
-      setUploadProgress(null);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleFetchCopernicus = async () => {
-    setError(null);
-    setSatelliteFetchMsg(null);
-    setIsFetchingSatellite(true);
-    try {
-      const resp: SatelliteFetchResponse = await fetchSatelliteScenes({
-        area_id: areaId,
-        days_back: 10,
-        max_scenes: 3,
-      });
-      if (resp.processed_assessments.length > 0) {
-        setResult(resp.processed_assessments[0]);
-      }
-      setSatelliteFetchMsg(
-        `Area: ${resp.area_name} — Found ${resp.scenes_found} Sentinel-1 scene(s): ${resp.processed_count} assessed (pending review), ${resp.skipped_count} skipped.` +
-          (resp.errors.length > 0 ? ` Errors: ${resp.errors.join('; ')}` : '')
-      );
-    } catch (err: unknown) {
-      setError(parseApiError(err));
-    } finally {
-      setIsFetchingSatellite(false);
-    }
-  };
+    return () => {
+      ignore = true;
+    };
+  }, [activeObservation]);
 
   return (
     <div>
-      <div style={{ marginBottom: '1.25rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Flood assessment</h1>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem', fontSize: '0.9rem' }}>
-          Upload Sentinel-1 SAR imagery to detect surface water inundation.
-        </p>
-      </div>
-
-      {/* Input requirements */}
-      <div className="card">
-        <h2 className="card-title">Input requirements</h2>
-        <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', paddingLeft: '1.25rem', lineHeight: 1.6 }}>
-          <li>Format: 2-band GeoTIFF (.tif, .tiff)</li>
-          <li>Bands: Band 1 = VV, Band 2 = VH (Sentinel-1 backscatter in dB; linear power values are rejected)</li>
-          <li>Georeferencing: Valid coordinate reference system and non-singular affine transform required</li>
-          <li>Valid data: Scene must contain at least 10% valid pixels (no-data is never counted as dry land)</li>
-          <li>Permanent water: Baseline separated via JRC Global Surface Water occurrence (Pekel et al. 2016, occurrence ≥ 80%)</li>
-          {systemInfo?.limits && (
-            <li>
-              Limits: {systemInfo.limits.max_upload_mb} MB maximum upload, {systemInfo.limits.max_pixels.toLocaleString()} pixels
-            </li>
-          )}
-        </ul>
-      </div>
-
-      {isModelUnavailable && (
-        <div className="alert alert-warning" role="status">
-          The flood model is not connected yet.
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          marginBottom: '1.25rem',
+        }}
+      >
+        <div>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Published flood observations</h1>
+          <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem', fontSize: '0.9rem' }}>
+            Reviewed Sentinel-1 surface water detections with permanent water comparison (JRC GSW) and potential exposure. Not a flood forecast.
+          </p>
         </div>
-      )}
+
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <select
+            className="form-select"
+            value={selectedAreaId}
+            onChange={(e) => {
+              setLoading(true);
+              setSelectedAreaId(e.target.value);
+            }}
+            aria-label="Filter flood observations by area"
+            style={{ minWidth: '185px' }}
+          >
+            <option value="">All Monitored Areas</option>
+            {areas.map((a) => (
+              <option key={a.area_id} value={a.area_id}>
+                {a.name}, {a.state}
+              </option>
+            ))}
+          </select>
+
+          {observations.length > 1 && (
+            <select
+              className="form-select"
+              value={activeObservation?.assessment_id || ''}
+              onChange={(e) => setSelectedId(e.target.value)}
+              aria-label="Select published flood scene"
+              style={{ minWidth: '220px' }}
+            >
+              {observations.map((obs) => (
+                <option key={obs.assessment_id} value={obs.assessment_id}>
+                  {obs.source_name} ({formatIST(obs.acquisition_time || obs.processing_time)})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
 
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-      {/* Team Authentication Controls */}
-      <div className="card" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h2 className="card-title" style={{ marginBottom: '0.2rem' }}>
-              Team Access
-            </h2>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              {hasTeamAccess
-                ? 'Authenticated as NIRVYX team member. You can fetch Sentinel-1 scenes, upload GeoTIFFs, and publish/withdraw assessments.'
-                : 'Enter the server TEAM_API_KEY to enable satellite fetch, manual upload, and review publishing.'}
-            </p>
+      {/* Non-color-alone Legend */}
+      <div className="card" style={{ padding: '0.85rem 1rem' }}>
+        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <strong style={{ fontSize: '0.86rem' }}>Map legend:</strong>
+          <span className="legend-item">
+            <span className="legend-swatch legend-swatch-water" />
+            Detected water outside usual water bodies
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch legend-swatch-permanent" />
+            Permanent water (EC JRC/Google, 1984–2021)
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch legend-swatch-nodata" />
+            No data / outside valid radar coverage (never counted as dry)
+          </span>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="card" style={{ color: 'var(--text-muted)' }}>
+          Loading published flood observations...
+        </div>
+      ) : !activeObservation ? (
+        <div className="card">
+          <div className="alert alert-warning" style={{ marginBottom: '0.75rem' }}>
+            <strong>No recent observation for this area. This does not mean the area is safe.</strong>
           </div>
-          {hasTeamAccess ? (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setTeamKey(null);
-                setHasTeamAccess(false);
-              }}
-            >
-              Sign out team session
-            </button>
-          ) : (
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                type="password"
-                className="form-input"
-                placeholder="Enter team key"
-                value={teamKeyInput}
-                onChange={(e) => setTeamKeyInput(e.target.value)}
-                aria-label="Team API Key"
-                style={{ width: '200px' }}
-              />
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  if (teamKeyInput.trim()) {
-                    setTeamKey(teamKeyInput.trim());
-                    setHasTeamAccess(true);
-                    setTeamKeyInput('');
-                  }
-                }}
-              >
-                Unlock team tools
-              </button>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            Only observations reviewed and published by the monitoring team are visible here. Team operators can run or publish scenes in the{' '}
+            <Link to="/admin">Team admin area</Link>.
+          </p>
+        </div>
+      ) : (
+        <div>
+          {/* Overlay bounds & text summary beside result */}
+          <div className="card" aria-label="Published observation spatial metadata">
+            <div className="grid-cols-2" style={{ alignItems: 'start' }}>
+              <div>
+                <h2 className="card-title" style={{ marginBottom: '0.4rem' }}>
+                  Spatial coverage & capture time
+                </h2>
+                <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  <strong>Satellite capture (IST):</strong>{' '}
+                  {formatIST(activeObservation.acquisition_time)} (
+                  {formatAge(activeObservation.acquisition_time || activeObservation.processing_time)})
+                  <br />
+                  <strong>Overlay bounds (lat, lon):</strong>{' '}
+                  {activeObservation.overlay_bounds
+                    ? `[${activeObservation.overlay_bounds[0].map((v) => v.toFixed(4)).join(', ')}] to [${activeObservation.overlay_bounds[1].map((v) => v.toFixed(4)).join(', ')}]`
+                    : 'Not georeferenced'}
+                </p>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
+                  <Link
+                    to={`/map?assessment=${activeObservation.assessment_id}`}
+                    className="btn btn-primary btn-sm"
+                  >
+                    Open on interactive map
+                  </Link>
+                  <Link
+                    to={`/exposure?assessment=${activeObservation.assessment_id}`}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Full exposure report
+                  </Link>
+                </div>
+              </div>
+
+              <div className="stat-box" aria-label="Potential exposure quick summary">
+                <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Potential exposure summary
+                </h3>
+                {!exposure ? (
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    No precomputed exposure report loaded yet. Open the exposure report above to view overlap metrics.
+                  </p>
+                ) : (
+                  <ul style={{ paddingLeft: '1.1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                    {exposure.layers.map((layer) => (
+                      <li key={layer.layer_type}>
+                        <strong style={{ textTransform: 'capitalize' }}>
+                          {layer.layer_type.replace('_', ' ')}:
+                        </strong>{' '}
+                        {layer.data_status === 'no_data'
+                          ? 'No data'
+                          : `${layer.features_exposed} potentially exposed (out of ${layer.features_tested} tested)`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
+          </div>
+
+          <AssessmentResultView assessment={activeObservation} />
+
+          {/* Past observations */}
+          {observations.length > 0 && (
+            <section className="card" style={{ marginTop: '1.25rem' }}>
+              <h2 className="card-title">Past published flood observations</h2>
+              <div className="table-container">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Scene</th>
+                      <th>Captured (IST)</th>
+                      <th>Usable data</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {observations.map((obs) => (
+                      <tr key={obs.assessment_id}>
+                        <td>{obs.source_name}</td>
+                        <td>{formatIST(obs.acquisition_time || obs.processing_time)}</td>
+                        <td>
+                          {obs.summary?.usable_data_percent != null
+                            ? `${obs.summary.usable_data_percent.toFixed(1)}%`
+                            : 'N/A'}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setSelectedId(obs.assessment_id)}
+                          >
+                            Inspect
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Automated Satellite Fetch (Copernicus Data Space) */}
-      <div className="card" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <h2 className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Automated Sentinel-1 Fetch (Copernicus Data Space)
-            </h2>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Fetch orthorectified Sentinel-1 IW GRD dual-pol (VV+VH) scenes for a configured monitoring area. New results start as pending review.
-            </p>
+      {/* Flood Safety Guidance Summary */}
+      {floodSafety && (
+        <section className="card" style={{ marginTop: '1.25rem' }} aria-label="Flood safety guidance">
+          <div className="card-title">
+            <h2>Flood safety guidance</h2>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Link to="/safety" className="btn btn-secondary btn-sm">
+                All safety guides
+              </Link>
+              <Link to="/helplines" className="btn btn-secondary btn-sm">
+                Helplines
+              </Link>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <select
-              className="form-select"
-              value={areaId}
-              onChange={(e) => setAreaId(e.target.value)}
-              disabled={isFetchingSatellite}
-              style={{ minWidth: '180px' }}
-              aria-label="Monitoring area"
-            >
-              {areas.length === 0 ? (
-                <option value="bhopal">Bhopal, Madhya Pradesh</option>
-              ) : (
-                areas.map((a) => (
-                  <option key={a.area_id} value={a.area_id}>
-                    {a.name}, {a.state}
-                  </option>
-                ))
-              )}
-            </select>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleFetchCopernicus}
-              disabled={isFetchingSatellite || isModelUnavailable}
-            >
-              {isFetchingSatellite ? 'Fetching scenes...' : 'Fetch Latest Satellite Scenes'}
-            </button>
-          </div>
-        </div>
-        {satelliteFetchMsg && (
-          <div className="alert alert-info" style={{ marginTop: '0.85rem', fontSize: '0.85rem' }}>
-            {satelliteFetchMsg}
-          </div>
-        )}
-      </div>
-
-      {/* Submission Form (Team-Only Manual Upload) */}
-      <div className="card">
-        <h2 className="card-title">Manual upload (Team-only)</h2>
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="flood-file-input">
-              GeoTIFF file
-            </label>
-            <input
-              id="flood-file-input"
-              className="form-file-input"
-              type="file"
-              accept=".tif,.tiff"
-              onChange={handleFileChange}
-              disabled={isProcessing}
-            />
-            {file && (
-              <span className="form-hint">
-                Selected: {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
-              </span>
-            )}
-          </div>
-
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+            <strong>{floodSafety.summary_label}</strong>{' '}
+            {floodSafety.sources.map((src, idx) => (
+              <React.Fragment key={src.url}>
+                {idx > 0 && ' · '}
+                <a href={src.url} target="_blank" rel="noopener noreferrer">
+                  {src.name}
+                </a>
+              </React.Fragment>
+            ))}{' '}
+            (last checked {floodSafety.last_checked})
+          </p>
           <div className="grid-cols-2">
-            <div className="form-group">
-              <label className="form-label" htmlFor="source-name">
-                Source name
-              </label>
-              <input
-                id="source-name"
-                className="form-input"
-                type="text"
-                placeholder="e.g. Sentinel-1A IW GRD Bhopal"
-                value={sourceName}
-                onChange={(e) => setSourceName(e.target.value)}
-                disabled={isProcessing}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="acq-time">
-                Acquisition time (required)
-              </label>
-              <input
-                id="acq-time"
-                className="form-input"
-                type="datetime-local"
-                value={acquisitionTime}
-                onChange={(e) => setAcquisitionTime(e.target.value)}
-                disabled={isProcessing}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Upload Progress & Processing Status */}
-          {uploadProgress !== null && uploadProgress < 100 && (
-            <div style={{ margin: '0.75rem 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                <span>Uploading file...</span>
-                <span>{uploadProgress}%</span>
+            {floodSafety.groups.slice(0, 2).map((grp) => (
+              <div key={grp.heading} className="stat-box">
+                <h3 style={{ fontSize: '0.92rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  {grp.heading}
+                </h3>
+                <ul style={{ paddingLeft: '1.15rem', fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  {grp.items.map((pt, i) => (
+                    <li key={i}>{pt}</li>
+                  ))}
+                </ul>
               </div>
-              <div className="progress-container">
-                <div className="progress-bar" style={{ width: `${uploadProgress}%` }} />
-              </div>
-            </div>
-          )}
-
-          {isProcessing && uploadProgress === 100 && (
-            <div className="alert alert-info" style={{ marginTop: '0.75rem' }}>
-              Processing. Keep this page open.
-            </div>
-          )}
-
-          <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isProcessing || !file || isModelUnavailable}
-            >
-              {isProcessing ? 'Processing...' : 'Run assessment'}
-            </button>
+            ))}
           </div>
-        </form>
-      </div>
-
-      {/* Result View */}
-      {result && <AssessmentResultView assessment={result} />}
+        </section>
+      )}
     </div>
   );
 };

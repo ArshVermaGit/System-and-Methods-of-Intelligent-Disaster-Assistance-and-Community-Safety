@@ -49,7 +49,7 @@ def get_landslide_model_status() -> Dict[str, str]:
     if resolved_path is None or not resolved_path.exists():
         return {
             "status": "unavailable",
-            "reason": f"Landslide checkpoint file does not exist at '{checkpoint}'.",
+            "reason": "Satellite landslide assessment is not yet available.",
         }
 
     try:
@@ -57,19 +57,18 @@ def get_landslide_model_status() -> Dict[str, str]:
     except ModuleNotFoundError:
         return {
             "status": "unavailable",
-            "reason": (
-                f"Predictor module '{settings.LANDSLIDE_PREDICTOR}' is not installed or found."
-            ),
+            "reason": "Satellite landslide predictor module is not available.",
         }
     except Exception as exc:
+        logger.warning("Landslide predictor inspection failed: %s", exc)
         return {
             "status": "unavailable",
-            "reason": f"Error inspecting predictor module '{settings.LANDSLIDE_PREDICTOR}': {exc}",
+            "reason": "Satellite landslide predictor could not be verified.",
         }
 
     return {
         "status": "ready",
-        "reason": "Landslide prediction module and checkpoint verified.",
+        "reason": "Landslide prediction module and weights verified.",
     }
 
 

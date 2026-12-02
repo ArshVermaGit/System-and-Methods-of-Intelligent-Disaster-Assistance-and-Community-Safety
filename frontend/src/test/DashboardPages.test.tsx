@@ -2,6 +2,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { FloodPage } from '../pages/FloodPage';
+import { AdminPage } from '../pages/AdminPage';
 import { LandslidePage } from '../pages/LandslidePage';
 import { HistoryPage } from '../pages/HistoryPage';
 import { AssessmentDetailPage } from '../pages/AssessmentDetailPage';
@@ -157,46 +158,111 @@ const mockExposureReport: ExposureReport = {
   ],
 };
 
-describe('Flood Hazard Assessment Form', () => {
+describe('Flood Hazard Assessment Page & Admin Upload', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    apiModule.setTeamKey(null);
   });
 
-  it('validates file extension on client side', async () => {
+  it('public /flood renders published observation without upload form', async () => {
+    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue([]);
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      items: [{ ...mockCompletedAssessment, publication_status: 'published' }],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    vi.spyOn(apiModule, 'fetchAssessmentExposure').mockResolvedValue(mockExposureReport);
+
     render(
       <MemoryRouter>
         <FloodPage />
       </MemoryRouter>
     );
 
-    const fileInput = document.getElementById('flood-file-input') as HTMLInputElement;
-    expect(fileInput).not.toBeNull();
-    const invalidFile = new File(['dummy'], 'invalid.txt', { type: 'text/plain' });
+    await waitFor(() => {
+      expect(screen.getByText(/1.50 km²/i)).toBeInTheDocument();
+    });
+    expect(document.getElementById('flood-file-input')).toBeNull();
+    expect(screen.getByRole('link', { name: /Overlay PNG/i })).toBeInTheDocument();
+    expect(screen.getByText(/Advanced downloads \(GeoTIFF rasters\)/i)).toBeInTheDocument();
+  });
 
+  it('validates file extension and submits GeoTIFF inside AdminPage', async () => {
+    apiModule.setTeamKey('test-team-key');
+    vi.spyOn(apiModule, 'verifyAdminAuth').mockResolvedValue({ authenticated: true, role: 'team_member' });
+    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue([]);
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 30,
+      offset: 0,
+    });
+    vi.spyOn(apiModule, 'fetchAdminOverview').mockResolvedValue({
+      system_info: {
+        application: 'NIRVYX',
+        version: '1.0.0',
+        environment: 'development',
+        database: { status: 'ready', message: 'PostGIS' },
+        models: { flood: { status: 'ready', reason: 'OK' } },
+        limits: { max_upload_mb: 200, max_pixels: 25000000 },
+        input_specs: {},
+        disclaimer: 'Disclaimer',
+      },
+      assessment_counts: {
+        total: 0,
+        published: 0,
+        pending_review: 0,
+        withdrawn: 0,
+        completed: 0,
+        failed: 0,
+      },
+      source_health: {
+        sachet_status: 'ok',
+        sachet_last_checked: null,
+        sachet_etag: null,
+        copernicus_configured: false,
+        copernicus_backscatter_verified: false,
+        satellite_automation_enabled: false,
+        jrc_permanent_water_tiles: 0,
+      },
+      recent_logs: [],
+      hindi_translation: {
+        review_status: 'needs_human_review',
+        published: false,
+        note: 'Pending review',
+        approved_by: null,
+        approved_at: null,
+        strings: {},
+      },
+    });
+    const predictSpy = vi.spyOn(apiModule, 'predictFlood').mockResolvedValue(mockCompletedAssessment);
+
+    render(
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(document.getElementById('flood-file-input')).not.toBeNull();
+    });
+
+    const fileInput = document.getElementById('flood-file-input') as HTMLInputElement;
+    const invalidFile = new File(['dummy'], 'invalid.txt', { type: 'text/plain' });
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
 
     await waitFor(() => {
       expect(screen.getByText(/file must be a geotiff/i)).toBeInTheDocument();
     });
-  });
 
-  it('submits valid GeoTIFF and displays MOCK RESULT and metrics', async () => {
-    const predictSpy = vi.spyOn(apiModule, 'predictFlood').mockResolvedValue(mockCompletedAssessment);
-
-    render(
-      <MemoryRouter>
-        <FloodPage />
-      </MemoryRouter>
-    );
-
-    const fileInput = document.getElementById('flood-file-input') as HTMLInputElement;
     const validFile = new File(['dummy tiff'], 'flood_scene.tif', { type: 'image/tiff' });
     fireEvent.change(fileInput, { target: { files: [validFile] } });
 
     const sourceInput = screen.getByLabelText(/source name/i);
     fireEvent.change(sourceInput, { target: { value: 'Sentinel-1 Test Scene' } });
 
-    const acqInput = screen.getByLabelText(/acquisition time/i);
+    const acqInput = screen.getByLabelText(/acquisition timestamp/i);
     fireEvent.change(acqInput, { target: { value: '2026-05-15T10:30' } });
 
     const submitBtn = screen.getByRole('button', { name: /run assessment/i });
@@ -206,11 +272,7 @@ describe('Flood Hazard Assessment Form', () => {
     await waitFor(() => {
       expect(predictSpy).toHaveBeenCalledTimes(1);
     });
-
-    // Check stats and downloads are rendered
     expect(screen.getByText(/1.50 km²/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sentinel-1 Test Scene/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Overlay PNG/i })).toBeInTheDocument();
   });
 });
 
@@ -394,6 +456,7 @@ describe('System Info Page', () => {
       disclaimer: 'Geographical overlap indicates potential exposure. It does not prove damage.',
     };
 
+    apiModule.setTeamKey('test-team-key');
     vi.spyOn(apiModule, 'fetchSystemInfo').mockResolvedValue(mockSysInfo);
 
     render(
@@ -410,5 +473,6 @@ describe('System Info Page', () => {
       expect(screen.getAllByText(/Sentinel-1/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/OpenStreetMap/i).length).toBeGreaterThan(0);
     });
+    apiModule.setTeamKey(null);
   });
 });

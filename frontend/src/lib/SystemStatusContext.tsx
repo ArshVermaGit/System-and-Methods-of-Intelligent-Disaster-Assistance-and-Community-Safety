@@ -1,13 +1,19 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { fetchApiHealth, fetchSystemInfo, parseApiError } from './api';
-import type { ApiError, ApiHealthResponse, SystemInfoResponse } from '../types/api';
+import { fetchApiHealth, fetchPublicConfig, fetchSystemInfo, getTeamKey, parseApiError } from './api';
+import type {
+  ApiError,
+  ApiHealthResponse,
+  PublicConfigResponse,
+  SystemInfoResponse,
+} from '../types/api';
 
 export type ConnectionState = 'checking' | 'connected' | 'unreachable';
 
 export interface SystemStatusContextValue {
   connectionState: ConnectionState;
   healthData: ApiHealthResponse | null;
+  publicConfig: PublicConfigResponse | null;
   systemInfo: SystemInfoResponse | null;
   error: ApiError | null;
   refresh: () => Promise<void>;
@@ -18,6 +24,7 @@ const SystemStatusContext = createContext<SystemStatusContextValue | undefined>(
 export const SystemStatusProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [connectionState, setConnectionState] = useState<ConnectionState>('checking');
   const [healthData, setHealthData] = useState<ApiHealthResponse | null>(null);
+  const [publicConfig, setPublicConfig] = useState<PublicConfigResponse | null>(null);
   const [systemInfo, setSystemInfo] = useState<SystemInfoResponse | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -28,15 +35,25 @@ export const SystemStatusProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const health = await fetchApiHealth();
       setHealthData(health);
       setConnectionState('connected');
-      // Fetch system diagnostics after health confirmed
+
       try {
-        const sys = await fetchSystemInfo();
-        setSystemInfo(sys);
+        const pub = await fetchPublicConfig();
+        setPublicConfig(pub);
       } catch {
-        // System info failure is secondary; health is primary
+        // secondary public metadata
+      }
+
+      if (getTeamKey()) {
+        try {
+          const sys = await fetchSystemInfo();
+          setSystemInfo(sys);
+        } catch {
+          setSystemInfo(null);
+        }
       }
     } catch (err) {
       setHealthData(null);
+      setPublicConfig(null);
       setSystemInfo(null);
       setError(parseApiError(err));
       setConnectionState('unreachable');
@@ -51,16 +68,26 @@ export const SystemStatusProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (ignore) return;
         setHealthData(health);
         setConnectionState('connected');
+
         try {
-          const sys = await fetchSystemInfo();
-          if (ignore) return;
-          setSystemInfo(sys);
+          const pub = await fetchPublicConfig();
+          if (!ignore) setPublicConfig(pub);
         } catch {
           // secondary
+        }
+
+        if (getTeamKey()) {
+          try {
+            const sys = await fetchSystemInfo();
+            if (!ignore) setSystemInfo(sys);
+          } catch {
+            if (!ignore) setSystemInfo(null);
+          }
         }
       } catch (err) {
         if (ignore) return;
         setHealthData(null);
+        setPublicConfig(null);
         setSystemInfo(null);
         setError(parseApiError(err));
         setConnectionState('unreachable');
@@ -77,6 +104,7 @@ export const SystemStatusProvider: React.FC<{ children: React.ReactNode }> = ({ 
       value={{
         connectionState,
         healthData,
+        publicConfig,
         systemInfo,
         error,
         refresh: checkStatus,
@@ -93,6 +121,7 @@ export function useSystemStatus(): SystemStatusContextValue {
     return {
       connectionState: 'connected',
       healthData: null,
+      publicConfig: null,
       systemInfo: null,
       error: null,
       refresh: async () => {},

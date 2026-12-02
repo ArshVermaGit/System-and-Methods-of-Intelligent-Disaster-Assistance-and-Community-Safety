@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { fetchAssessments, parseApiError } from '../lib/api';
+import { formatIST } from '../lib/formatDate';
 import type { ApiError, Assessment } from '../types/api';
 
 const PAGE_SIZE = 10;
@@ -22,12 +23,17 @@ export const HistoryPage: React.FC = () => {
         const params = {
           hazard_type: hazardFilter === 'all' ? undefined : hazardFilter,
           status: statusFilter === 'all' ? undefined : statusFilter,
+          publication_status: 'published' as const,
           limit: PAGE_SIZE,
           offset: page * PAGE_SIZE,
         };
         const data = await fetchAssessments(params);
         if (!ignore) {
-          setAssessments(data.items);
+          setAssessments(
+            data.items.filter(
+              (a) => !a.publication_status || a.publication_status === 'published'
+            )
+          );
           setTotal(data.total);
           setError(null);
           setIsLoading(false);
@@ -155,12 +161,10 @@ export const HistoryPage: React.FC = () => {
                       )}
                     </td>
                     <td style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                      {item.acquisition_time
-                        ? new Date(item.acquisition_time).toLocaleString()
-                        : 'Not provided'}
+                      {item.acquisition_time ? formatIST(item.acquisition_time) : 'Not provided'}
                     </td>
                     <td style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatIST(item.created_at)}
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
