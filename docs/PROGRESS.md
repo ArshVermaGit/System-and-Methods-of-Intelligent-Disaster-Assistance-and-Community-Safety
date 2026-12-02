@@ -21,6 +21,32 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P3 | `feat/phase-3-flood-model` | `done` | 2026-12-01 | Phase 3: Flood model correctness, input validation, JRC permanent water baseline, per-scene UTM area |
 | P4 | `feat/phase-4-real-satellite-data` | `partial` | 2026-12-02 | Phase 4: Real Copernicus Sentinel-1 pipeline, team auth, publication review workflow (live CDSE parity verification pending credentials) |
 | P5 | `feat/phase-5-real-osm-exposure` | `done` | 2026-12-02 | Phase 5: Real OSM extracts (Bhopal & Narmadapuram), inundation-only exposure overlap, ODbL & tile policy compliance |
+| P6 | `feat/phase-6-official-info` | `done` | 2026-12-02 | Phase 6: NDMA SACHET CAP/RSS integration (ETag caching + explicit failure status), official portal links, offline safety & verified helplines, IST formatting & student disclaimer |
+
+---
+
+## Phase 6 Details (Official Information, Safety & Verified Helplines)
+
+- **Date:** 2026-12-02
+- **Status:** `done`
+- **What changed:**
+  - **Server-Side NDMA SACHET CAP/RSS Integration (`backend/app/services/official/sachet.py`, `backend/app/routes/official.py`, `backend/app/schemas/official.py`, `backend/app/core/config.py`, `backend/app/core/areas.py`, `requirements.txt`):**
+    - Added `defusedxml>=0.7.1` for safe XML parsing of NDMA SACHET RSS (`https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml`) and CAP 1.2 documents (`FetchXMLFile?identifier=...`).
+    - Implemented thread-safe `SachetFeedCache` with mandatory `If-None-Match` ETag header support and `304 Not Modified` handling, expiry filtering, CAP `Update`/`Cancel` reference supersession, and monitored-area matching (keyword + CAP `<polygon>`/`<circle>` bbox overlap).
+    - Kept official CAP headline, description, and instruction wording verbatim, and ensured feed failures explicitly return `feed_status="unavailable"` with diagnostic error + official link (never `"No alerts"`).
+    - Mounted `GET /api/official/alerts` and `GET /api/official/info` in `backend/app/main.py` and regenerated `docs/openapi.json`.
+  - **Verified Helplines, Portal Links & Offline Safety Guides (`backend/app/content/safety_helplines.json`, `frontend/src/data/officialInfo.json`):**
+    - Added versioned official content with `source_url`, `last_checked` (`2026-11-30`), and `review_status` covering only verified helplines (`112`, `1079`, `108`, `101`, `100`, `+91-11-26701728`; unverified pending numbers `1070`, `1077`, `1078` omitted), link-only official portals (IMD APIs, CWC FloodWatch India Android/iOS apps, GSI Bhusanket), and NDMA/IMD safety summaries (`Floods`, `Urban floods`, `Landslides`) labeled `"Summarised from ..."`.
+  - **Frontend Emergency UI, Offline Pages & Date Formatting (`frontend/src/components/Layout.tsx`, `Navbar.tsx`, `Footer.tsx`, `Dashboard.tsx`, `AlertsPage.tsx`, `SafetyPage.tsx`, `HelplinesPage.tsx`, `AboutPage.tsx`, `App.tsx`, `lib/formatDate.ts`, `styles/theme.css`):**
+    - Added persistent red top bar (`Emergency? Call 112. NIRVYX is not an official warning service.`) on every route and student non-government disclaimer in footer and About page.
+    - Added `/alerts`, `/safety`, `/helplines`, and `/about` routes; `/safety` and `/helplines` read local bundled `officialInfo.json` so they render cleanly offline without backend, DB, or map connectivity.
+    - Updated `Dashboard.tsx` to lead with the Official alerts card and format timestamps in IST (`Asia/Kolkata`, e.g., `"30 Nov 2026, 1:50 PM IST"`).
+- **Checks run:**
+  - `REQUIRE_DB=1 venv/bin/pytest`: Passed (`108` of `108` tests passed, including 5 new Phase 6 tests in `tests/backend/test_phase6_official_info.py` and OpenAPI contract test `tests/test_api_docs.py`).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`28` of `28` Vitest tests passed across 5 files, including 4 new tests in `frontend/src/test/Phase6OfficialInfo.test.tsx`, plus clean ESLint, `tsc -b`, and Vite production build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check .`: Passed (`0` errors across 90 Python files).
+- **Notes / Open items:**
+  - Branch `feat/phase-6-official-info` was branched from unmerged `feat/phase-5-real-osm-exposure` (`bc2ab30`, open PR #18).
 
 ---
 

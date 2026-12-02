@@ -270,3 +270,87 @@ export interface SatelliteFetchResponse {
   skipped_scenes: string[];
   errors: string[];
 }
+
+// --- Official Information, NDMA SACHET Alerts, Safety & Helplines (Phase 6) ---
+
+export interface OfficialAlertItem {
+  identifier: string;
+  sender: string;
+  sent: string | null;
+  status: string;
+  msg_type: string;
+  category: string | null;
+  event: string | null;
+  urgency: string | null;
+  severity: string | null;
+  certainty: string | null;
+  effective: string | null;
+  onset: string | null;
+  expires: string | null;
+  headline: string;
+  description: string | null;
+  instruction: string | null;
+  area_desc: string[];
+  language: string | null;
+  source_url: string;
+}
+
+export interface OfficialPortalLink {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+  secondary_url?: string | null;
+  feed_url?: string | null;
+  access_mode: 'live_feed' | 'link_only';
+  coverage_note: string;
+  last_checked: string;
+}
+
+export interface OfficialAlertsResponse {
+  source_name: string;
+  source_url: string;
+  portal_url: string;
+  feed_status: 'ok' | 'unavailable';
+  area_id: string | null;
+  area_name: string | null;
+  scope: 'area' | 'all';
+  last_checked: string;
+  etag: string | null;
+  cached: boolean;
+  active_count: number;
+  alerts: OfficialAlertItem[];
+  error_message: string | null;
+  official_portals: OfficialPortalLink[];
+}
+
+export interface HelplineEntry {
+  number: string;
+  tel_href: string;
+  service: string;
+  region: string;
+  source_name: string;
+  source_url: string;
+  secondary_source_url?: string | null;
+  last_checked: string;
+  is_primary: boolean;
+}
+
+export interface SafetySection {
+  id: string;
+  title: string;
+  summary_label: string;
+  sources: Array<{ name: string; url: string }>;
+  last_checked: string;
+  review_status: string;
+  groups: Array<{ heading: string; items: string[] }>;
+}
+
+export interface OfficialInfoResponse {
+  version: string;
+  last_checked: string;
+  helplines: HelplineEntry[];
+  official_portals: OfficialPortalLink[];
+  safety_sections: SafetySection[];
+  flood_evaluation?: Record<string, unknown> | null;
+}

@@ -11,6 +11,8 @@ import type {
   LayerSummary,
   LayerType,
   MonitoredArea,
+  OfficialAlertsResponse,
+  OfficialInfoResponse,
   OsmSyncResponse,
   ReviewActionRequest,
   SatelliteFetchRequest,
@@ -300,4 +302,22 @@ export async function fetchAssessmentExposureGeoJson(
 
 export function getExposureGeoJsonUrl(assessmentId: string): string {
   return `${API_BASE_URL}/api/assessments/${assessmentId}/exposure.geojson`;
+}
+
+// --- Official Alerts & Content ---
+
+export async function fetchOfficialAlerts(
+  areaId = 'bhopal',
+  scope: 'area' | 'all' = 'area',
+  refresh = false
+): Promise<OfficialAlertsResponse> {
+  const response = await apiClient.get<OfficialAlertsResponse>('/api/official/alerts', {
+    params: { area_id: areaId, scope, refresh },
+  });
+  return response.data;
+}
+
+export async function fetchOfficialInfo(): Promise<OfficialInfoResponse> {
+  const response = await apiClient.get<OfficialInfoResponse>('/api/official/info');
+  return response.data;
 }

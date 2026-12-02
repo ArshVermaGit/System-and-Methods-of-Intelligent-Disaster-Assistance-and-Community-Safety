@@ -26,6 +26,7 @@ class MonitoredArea:
     center: Tuple[float, float]  # (latitude, longitude)
     description: str
     enabled: bool = True
+    match_terms: Tuple[str, ...] = ()
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -42,6 +43,7 @@ DEFAULT_MONITORED_AREAS: Dict[str, MonitoredArea] = {
         center=(23.2599, 77.4126),
         description="Bhopal District and Urban Agglomeration (including Bhojtal / Upper Lake)",
         enabled=True,
+        match_terms=("bhopal", "madhya pradesh"),
     ),
     "narmadapuram": MonitoredArea(
         area_id="narmadapuram",
@@ -52,6 +54,7 @@ DEFAULT_MONITORED_AREAS: Dict[str, MonitoredArea] = {
         center=(22.7516, 77.7289),
         description="Narmadapuram (Hoshangabad) Narmada River basin floodplain",
         enabled=True,
+        match_terms=("narmadapuram", "hoshangabad", "madhya pradesh"),
     ),
 }
 
@@ -75,6 +78,10 @@ def get_monitored_areas() -> Dict[str, MonitoredArea]:
                 center=tuple(item["center"]),  # type: ignore
                 description=item.get("description", ""),
                 enabled=item.get("enabled", True),
+                match_terms=tuple(
+                    item.get("match_terms")
+                    or [item["name"].lower(), item.get("state", "india").lower()]
+                ),
             )
             areas[area.area_id] = area
         return areas

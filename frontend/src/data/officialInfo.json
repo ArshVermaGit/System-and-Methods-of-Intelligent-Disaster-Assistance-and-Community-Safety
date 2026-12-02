@@ -1,0 +1,242 @@
+{
+  "version": "1.0.0",
+  "last_checked": "2026-11-30",
+  "helplines": [
+    {
+      "number": "112",
+      "tel_href": "tel:112",
+      "service": "National emergency: police, fire and rescue, health. Also the \"112 India\" app.",
+      "region": "India",
+      "source_name": "112.gov.in",
+      "source_url": "https://112.gov.in/about",
+      "last_checked": "2026-11-30",
+      "is_primary": true
+    },
+    {
+      "number": "1079",
+      "tel_href": "tel:1079",
+      "service": "Madhya Pradesh State Disaster Management Authority, toll free",
+      "region": "Madhya Pradesh",
+      "source_name": "Narsinghpur & Neemuch District Disaster Management",
+      "source_url": "https://narsinghpur.nic.in/en/disaster-management/",
+      "secondary_source_url": "https://neemuch.nic.in/en/disaster-management/",
+      "last_checked": "2026-11-30",
+      "is_primary": false
+    },
+    {
+      "number": "108",
+      "tel_href": "tel:108",
+      "service": "Ambulance (Madhya Pradesh)",
+      "region": "Madhya Pradesh",
+      "source_name": "Barwani District Disaster Management",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "last_checked": "2026-11-30",
+      "is_primary": false
+    },
+    {
+      "number": "101",
+      "tel_href": "tel:101",
+      "service": "Fire",
+      "region": "Madhya Pradesh",
+      "source_name": "Barwani District Disaster Management",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "last_checked": "2026-11-30",
+      "is_primary": false
+    },
+    {
+      "number": "100",
+      "tel_href": "tel:100",
+      "service": "Police",
+      "region": "Madhya Pradesh",
+      "source_name": "Barwani District Disaster Management",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "last_checked": "2026-11-30",
+      "is_primary": false
+    },
+    {
+      "number": "+91-11-26701728",
+      "tel_href": "tel:+911126701728",
+      "service": "NDMA Control Room, New Delhi (controlroom@ndma.gov.in)",
+      "region": "India",
+      "source_name": "NDMA SACHET",
+      "source_url": "https://sachet.ndma.gov.in/About",
+      "last_checked": "2026-11-30",
+      "is_primary": false
+    }
+  ],
+  "official_portals": [
+    {
+      "id": "ndma_sachet",
+      "name": "NDMA SACHET",
+      "description": "Official Common Alerting Protocol (CAP) early warning dissemination portal for India.",
+      "url": "https://sachet.ndma.gov.in/About",
+      "feed_url": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",
+      "access_mode": "live_feed",
+      "coverage_note": "Live CAP/RSS alerts cached server-side with If-None-Match ETag validation.",
+      "last_checked": "2026-12-02"
+    },
+    {
+      "id": "imd",
+      "name": "India Meteorological Department (IMD)",
+      "description": "Official district-level weather warnings and rainfall information.",
+      "url": "https://mausam.imd.gov.in/responsive/apis.php",
+      "secondary_url": "https://api.imd.gov.in/public/api_reference.html",
+      "access_mode": "link_only",
+      "coverage_note": "Official API requires IP whitelisting and attribution approval. Use the official IMD portal directly for forecasts and warnings.",
+      "last_checked": "2026-11-30"
+    },
+    {
+      "id": "cwc_floodwatch",
+      "name": "CWC FloodWatch India",
+      "description": "Central Water Commission river flood monitoring and forecast mobile applications.",
+      "url": "https://play.google.com/store/apps/details?id=in.gov.affcwc",
+      "secondary_url": "https://apps.apple.com/in/app/floodwatch-india/id6478849444",
+      "access_mode": "link_only",
+      "coverage_note": "Official river flood forecasts are available via CWC FloodWatch India.",
+      "last_checked": "2026-11-30"
+    },
+    {
+      "id": "gsi_bhusanket",
+      "name": "GSI Bhusanket",
+      "description": "Geological Survey of India landslide bulletins and national susceptibility maps.",
+      "url": "https://bhusanket.gsi.gov.in/",
+      "access_mode": "link_only",
+      "coverage_note": "National bulletins do not guarantee landslide forecast coverage for every individual district.",
+      "last_checked": "2026-11-30"
+    }
+  ],
+  "safety_sections": [
+    {
+      "id": "floods",
+      "title": "Floods",
+      "summary_label": "Summarised from NDMA floods & IMD Agrimet flood sheet. Read the original.",
+      "sources": [
+        {
+          "name": "NDMA floods",
+          "url": "https://ndma.gov.in/Natural-Hazards/Floods/Do-Donts"
+        },
+        {
+          "name": "IMD Agrimet flood sheet",
+          "url": "https://imdagrimet.gov.in/Files/Dos_Donts/Floods_Dos_and_Donts.pdf"
+        }
+      ],
+      "last_checked": "2026-11-30",
+      "review_status": "verified_summary",
+      "groups": [
+        {
+          "heading": "Prepare",
+          "items": [
+            "Avoid building in flood-prone places unless the home is raised and reinforced.",
+            "Raise the electric panel, water heater and furnace if they can flood. Fit check valves in sewer traps. Waterproof basement walls.",
+            "Ask local officials about flood barriers planned for your area.",
+            "Prepare an emergency kit and first aid box. Keep documents and valuables in waterproof bags.",
+            "Store at least a week of ready-to-eat food and water. Keep phones charged.",
+            "Learn the safe route to the nearest shelter or raised, strong building."
+          ]
+        },
+        {
+          "heading": "When a flood is likely",
+          "items": [
+            "Follow radio, TV and official updates. Ignore rumours and stay calm.",
+            "If a flash flood is possible, move to higher ground at once without waiting for instructions.",
+            "Watch streams, drains and gorges. They can flood suddenly, with or without warning signs such as rain clouds or heavy rain.",
+            "Untie animals so they can reach safety."
+          ]
+        },
+        {
+          "heading": "Evacuating",
+          "items": [
+            "Leave when officials tell you to.",
+            "If there is time, bring outdoor items in and move essentials upstairs.",
+            "Switch off power and gas at the mains if instructed. Never touch electrical equipment while wet or standing in water.",
+            "Do not walk through moving water: six inches can knock you down. In still water, test the ground with a stick.",
+            "Do not drive into flooded areas. If water rises around your car, leave it and move higher if it is safe to do so."
+          ]
+        },
+        {
+          "heading": "After",
+          "items": [
+            "Return only when officials say it is safe. Keep children out of floodwater.",
+            "Drink boiled or chlorinated water. Throw away food touched by floodwater.",
+            "Watch for loose wires, broken poles, sharp debris and snakes.",
+            "Have damaged electrical items checked before use. Use mosquito nets.",
+            "Clean and disinfect everything that got wet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "urban_floods",
+      "title": "Urban floods",
+      "summary_label": "Summarised from NDMA urban floods. Read the original.",
+      "sources": [
+        {
+          "name": "NDMA urban floods",
+          "url": "https://ndma.gov.in/Natural-Hazards/Urban-Floods/Dos-Donts"
+        }
+      ],
+      "last_checked": "2026-11-30",
+      "review_status": "verified_summary",
+      "groups": [
+        {
+          "heading": "Do's and Don'ts",
+          "items": [
+            "Do not throw waste or plastic into drains.",
+            "When high tide and heavy rain coincide, stay home. Follow forecasts and municipal alerts, and move out of low-lying places.",
+            "Pack a torch, food, drinking water, dry clothes and documents. Each family member should carry identification.",
+            "Switch off electricity and stay away from open wires. Do not spread rumours.",
+            "Do not enter or swim in floodwater. It may be fast or contaminated.",
+            "Do not reconnect power until a qualified person has checked it. Avoid flames if gas may be leaking.",
+            "Afterwards, drink only boiled or chlorinated water."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "landslides",
+      "title": "Landslides",
+      "summary_label": "Summarised from NDMA landslides. Read the original.",
+      "sources": [
+        {
+          "name": "NDMA landslides",
+          "url": "https://ndma.gov.in/Natural-Hazards/Landslide/Dos-Donts"
+        }
+      ],
+      "last_checked": "2026-11-30",
+      "review_status": "verified_summary",
+      "groups": [
+        {
+          "heading": "Prepare and prevent",
+          "items": [
+            "Check weather information before travelling to hills.",
+            "Avoid building or living in vulnerable places, near steep slopes or drainage paths.",
+            "Keep drains and weep holes clear. Protect the base of slopes and plant trees."
+          ]
+        },
+        {
+          "heading": "Warning signs",
+          "items": [
+            "Cracks, rockfall, sinking buildings, unusually muddy river water, or sounds of trees cracking and boulders knocking.",
+            "Move somewhere safer and tell the nearest Tehsil or District Headquarters."
+          ]
+        },
+        {
+          "heading": "During",
+          "items": [
+            "Move quickly away from the landslide path and downstream valleys. Stay alert, awake and active.",
+            "Go to a shelter and try to stay with family or companions.",
+            "Do not walk over loose material or touch electrical wires or poles."
+          ]
+        },
+        {
+          "heading": "After",
+          "items": [
+            "Check for injured and trapped people. Do not move an injured person without first aid unless they are in immediate danger.",
+            "Do not drink untreated water from rivers, springs or wells.",
+            "Mark your route so you are not lost, and learn how to signal rescue helicopters and teams."
+          ]
+        }
+      ]
+    }
+  ]
+}
