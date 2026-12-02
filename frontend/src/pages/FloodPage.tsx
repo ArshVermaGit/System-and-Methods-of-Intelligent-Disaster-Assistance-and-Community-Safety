@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { AxiosProgressEvent } from 'axios';
 import { AssessmentResultView } from '../components/AssessmentResultView';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { useSystemStatus } from '../lib/SystemStatusContext';
-import { parseApiError, predictFlood } from '../lib/api';
-import type { ApiError, Assessment } from '../types/api';
+import {
+  fetchMonitoredAreas,
+  fetchSatelliteScenes,
+  getTeamKey,
+  parseApiError,
+  predictFlood,
+  setTeamKey,
+} from '../lib/api';
+import type { ApiError, Assessment, MonitoredArea, SatelliteFetchResponse } from '../types/api';
 
 const ALLOWED_EXTENSIONS = ['.tif', '.tiff'];
 
@@ -14,10 +21,27 @@ export const FloodPage: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [sourceName, setSourceName] = useState('');
   const [acquisitionTime, setAcquisitionTime] = useState('');
+  const [areaId, setAreaId] = useState('bhopal');
+  const [areas, setAreas] = useState<MonitoredArea[]>([]);
+  const [teamKeyInput, setTeamKeyInput] = useState('');
+  const [hasTeamAccess, setHasTeamAccess] = useState<boolean>(() => Boolean(getTeamKey()));
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isFetchingSatellite, setIsFetchingSatellite] = useState(false);
+  const [satelliteFetchMsg, setSatelliteFetchMsg] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [result, setResult] = useState<Assessment | null>(null);
+
+  useEffect(() => {
+    fetchMonitoredAreas()
+      .then((data) => {
+        setAreas(data);
+        if (data.length > 0) {
+          setAreaId(data[0].area_id);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const modelStatus = systemInfo?.models?.flood?.status;
   const isModelUnavailable = modelStatus === 'unavailable';
@@ -98,6 +122,14 @@ export const FloodPage: React.FC = () => {
       return;
     }
 
+    if (!acquisitionTime) {
+      setError({
+        code: 'VALIDATION_ERROR',
+        message: 'Acquisition timestamp is required for manual flood assessments.',
+      });
+      return;
+    }
+
     setError(null);
     setResult(null);
     setUploadProgress(0);
@@ -106,12 +138,13 @@ export const FloodPage: React.FC = () => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('source_name', sourceName.trim());
+    formData.append('area_id', areaId);
 
-    if (acquisitionTime) {
-      const formattedTime = formatWithTimezoneOffset(acquisitionTime);
-      if (formattedTime) {
-        formData.append('acquisition_time', formattedTime);
-      }
+    const formattedTime = formatWithTimezoneOffset(acquisitionTime);
+    if (formattedTime) {
+      formData.append('acquisition_time', formattedTime);
+    } else {
+      formData.append('acquisition_time', acquisitionTime);
     }
 
     try {
@@ -128,6 +161,30 @@ export const FloodPage: React.FC = () => {
       setUploadProgress(null);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleFetchCopernicus = async () => {
+    setError(null);
+    setSatelliteFetchMsg(null);
+    setIsFetchingSatellite(true);
+    try {
+      const resp: SatelliteFetchResponse = await fetchSatelliteScenes({
+        area_id: areaId,
+        days_back: 10,
+        max_scenes: 3,
+      });
+      if (resp.processed_assessments.length > 0) {
+        setResult(resp.processed_assessments[0]);
+      }
+      setSatelliteFetchMsg(
+        `Area: ${resp.area_name} — Found ${resp.scenes_found} Sentinel-1 scene(s): ${resp.processed_count} assessed (pending review), ${resp.skipped_count} skipped.` +
+          (resp.errors.length > 0 ? ` Errors: ${resp.errors.join('; ')}` : '')
+      );
+    } catch (err: unknown) {
+      setError(parseApiError(err));
+    } finally {
+      setIsFetchingSatellite(false);
     }
   };
 
@@ -165,8 +222,109 @@ export const FloodPage: React.FC = () => {
 
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-      {/* Submission Form */}
+      {/* Team Authentication Controls */}
+      <div className="card" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h2 className="card-title" style={{ marginBottom: '0.2rem' }}>
+              Team Access
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              {hasTeamAccess
+                ? 'Authenticated as NIRVYX team member. You can fetch Sentinel-1 scenes, upload GeoTIFFs, and publish/withdraw assessments.'
+                : 'Enter the server TEAM_API_KEY to enable satellite fetch, manual upload, and review publishing.'}
+            </p>
+          </div>
+          {hasTeamAccess ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setTeamKey(null);
+                setHasTeamAccess(false);
+              }}
+            >
+              Sign out team session
+            </button>
+          ) : (
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <input
+                type="password"
+                className="form-input"
+                placeholder="Enter team key"
+                value={teamKeyInput}
+                onChange={(e) => setTeamKeyInput(e.target.value)}
+                aria-label="Team API Key"
+                style={{ width: '200px' }}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  if (teamKeyInput.trim()) {
+                    setTeamKey(teamKeyInput.trim());
+                    setHasTeamAccess(true);
+                    setTeamKeyInput('');
+                  }
+                }}
+              >
+                Unlock team tools
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Automated Satellite Fetch (Copernicus Data Space) */}
+      <div className="card" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h2 className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Automated Sentinel-1 Fetch (Copernicus Data Space)
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              Fetch orthorectified Sentinel-1 IW GRD dual-pol (VV+VH) scenes for a configured monitoring area. New results start as pending review.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <select
+              className="form-select"
+              value={areaId}
+              onChange={(e) => setAreaId(e.target.value)}
+              disabled={isFetchingSatellite}
+              style={{ minWidth: '180px' }}
+              aria-label="Monitoring area"
+            >
+              {areas.length === 0 ? (
+                <option value="bhopal">Bhopal, Madhya Pradesh</option>
+              ) : (
+                areas.map((a) => (
+                  <option key={a.area_id} value={a.area_id}>
+                    {a.name}, {a.state}
+                  </option>
+                ))
+              )}
+            </select>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleFetchCopernicus}
+              disabled={isFetchingSatellite || isModelUnavailable}
+            >
+              {isFetchingSatellite ? 'Fetching scenes...' : 'Fetch Latest Satellite Scenes'}
+            </button>
+          </div>
+        </div>
+        {satelliteFetchMsg && (
+          <div className="alert alert-info" style={{ marginTop: '0.85rem', fontSize: '0.85rem' }}>
+            {satelliteFetchMsg}
+          </div>
+        )}
+      </div>
+
+      {/* Submission Form (Team-Only Manual Upload) */}
       <div className="card">
+        <h2 className="card-title">Manual upload (Team-only)</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label" htmlFor="flood-file-input">
@@ -206,7 +364,7 @@ export const FloodPage: React.FC = () => {
 
             <div className="form-group">
               <label className="form-label" htmlFor="acq-time">
-                Acquisition time (optional)
+                Acquisition time (required)
               </label>
               <input
                 id="acq-time"
@@ -215,6 +373,7 @@ export const FloodPage: React.FC = () => {
                 value={acquisitionTime}
                 onChange={(e) => setAcquisitionTime(e.target.value)}
                 disabled={isProcessing}
+                required
               />
             </div>
           </div>

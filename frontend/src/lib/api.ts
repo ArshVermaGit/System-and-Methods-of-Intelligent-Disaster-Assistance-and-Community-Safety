@@ -10,6 +10,10 @@ import type {
   LayerImportResponse,
   LayerSummary,
   LayerType,
+  MonitoredArea,
+  ReviewActionRequest,
+  SatelliteFetchRequest,
+  SatelliteFetchResponse,
   SystemInfoResponse,
 } from '../types/api';
 
@@ -22,6 +26,35 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+export function getTeamKey(): string | null {
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem('nirvyx_team_key');
+    if (stored && stored.trim()) {
+      return stored.trim();
+    }
+  }
+  const envKey = import.meta.env.VITE_TEAM_API_KEY as string | undefined;
+  return envKey && envKey.trim() ? envKey.trim() : null;
+}
+
+export function setTeamKey(key: string | null): void {
+  if (typeof window !== 'undefined') {
+    if (key) {
+      localStorage.setItem('nirvyx_team_key', key);
+    } else {
+      localStorage.removeItem('nirvyx_team_key');
+    }
+  }
+}
+
+apiClient.interceptors.request.use((config) => {
+  const teamKey = getTeamKey();
+  if (teamKey) {
+    config.headers['X-Team-Key'] = teamKey;
+  }
+  return config;
 });
 
 /**
@@ -120,6 +153,9 @@ export async function predictLandslide(
 export interface FetchAssessmentsParams {
   hazard_type?: 'flood' | 'landslide';
   status?: 'processing' | 'completed' | 'failed';
+  publication_status?: 'pending_review' | 'published' | 'withdrawn';
+  area_id?: string;
+  include_pending?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -133,6 +169,40 @@ export async function fetchAssessments(params?: FetchAssessmentsParams): Promise
 
 export async function fetchAssessment(id: string): Promise<Assessment> {
   const response = await apiClient.get<Assessment>(`/api/assessments/${id}`);
+  return response.data;
+}
+
+export async function publishAssessment(
+  id: string,
+  reviewData?: ReviewActionRequest
+): Promise<Assessment> {
+  const response = await apiClient.post<Assessment>(
+    `/api/assessments/${id}/publish`,
+    reviewData || {}
+  );
+  return response.data;
+}
+
+export async function withdrawAssessment(
+  id: string,
+  reviewData: ReviewActionRequest
+): Promise<Assessment> {
+  const response = await apiClient.post<Assessment>(
+    `/api/assessments/${id}/withdraw`,
+    reviewData
+  );
+  return response.data;
+}
+
+export async function fetchMonitoredAreas(): Promise<MonitoredArea[]> {
+  const response = await apiClient.get<MonitoredArea[]>('/api/satellite/areas');
+  return response.data;
+}
+
+export async function fetchSatelliteScenes(
+  req: SatelliteFetchRequest
+): Promise<SatelliteFetchResponse> {
+  const response = await apiClient.post<SatelliteFetchResponse>('/api/satellite/fetch', req);
   return response.data;
 }
 

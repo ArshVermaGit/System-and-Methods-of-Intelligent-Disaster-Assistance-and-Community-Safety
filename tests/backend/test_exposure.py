@@ -422,6 +422,7 @@ def test_exposure_api_endpoints_and_error_handling(
             assessment_id=processing_id,
             hazard_type="flood",
             status="processing",
+            publication_status="published",
             source_name="Processing Test",
             is_georeferenced=True,
         )
@@ -439,6 +440,7 @@ def test_exposure_api_endpoints_and_error_handling(
             assessment_id=non_georef_id,
             hazard_type="landslide",
             status="completed",
+            publication_status="published",
             source_name="HDF5 Patch Test",
             is_georeferenced=False,
         )

@@ -62,7 +62,7 @@ def client(pipeline_db_session: Session) -> Generator[TestClient, None, None]:
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    test_client = TestClient(app)
+    test_client = TestClient(app, headers={"X-Team-Key": get_settings().TEAM_API_KEY})
     try:
         yield test_client
     finally:
@@ -169,7 +169,10 @@ def test_valid_flood_pipeline(
         response = client.post(
             "/api/flood/predict",
             files={"file": ("test_flood.tif", f, "image/tiff")},
-            data={"source_name": "Sentinel1_Bhopal_Scene"},
+            data={
+                "source_name": "Sentinel1_Bhopal_Scene",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
 
     assert response.status_code == 201
@@ -417,7 +420,10 @@ def test_inference_failure_records_failed_row(
         res = client.post(
             "/api/flood/predict",
             files={"file": ("broken_inf.tif", f, "image/tiff")},
-            data={"source_name": "inference_fail"},
+            data={
+                "source_name": "inference_fail",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
 
     assert res.status_code == 500
@@ -468,7 +474,10 @@ def test_bad_predictor_output_contract_violator(
         res = client.post(
             "/api/flood/predict",
             files={"file": ("illegal.tif", f, "image/tiff")},
-            data={"source_name": "bad_contract"},
+            data={
+                "source_name": "bad_contract",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
 
     assert res.status_code == 500
@@ -495,7 +504,10 @@ def test_nan_handling_and_discounting(client: TestClient, tmp_path: Path, monkey
         res = client.post(
             "/api/flood/predict",
             files={"file": ("nan_test.tif", f, "image/tiff")},
-            data={"source_name": "nan_test"},
+            data={
+                "source_name": "nan_test",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
 
     assert res.status_code == 201
@@ -585,7 +597,10 @@ def test_flood_valid_band_order_accepted(client: TestClient, tmp_path: Path, mon
         res = client.post(
             "/api/flood/predict",
             files={"file": ("valid_bands.tif", f, "image/tiff")},
-            data={"source_name": "valid_desc_test"},
+            data={
+                "source_name": "valid_desc_test",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
     assert res.status_code == 201
 
@@ -608,7 +623,10 @@ def test_flood_real_model_padding_and_tiling(client: TestClient, tmp_path: Path,
         res1 = client.post(
             "/api/flood/predict",
             files={"file": ("sub512.tif", f, "image/tiff")},
-            data={"source_name": "sub512_run"},
+            data={
+                "source_name": "sub512_run",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
     assert res1.status_code == 201
     data1 = res1.json()
@@ -622,7 +640,10 @@ def test_flood_real_model_padding_and_tiling(client: TestClient, tmp_path: Path,
         res2 = client.post(
             "/api/flood/predict",
             files={"file": ("tiled.tif", f, "image/tiff")},
-            data={"source_name": "tiled_run"},
+            data={
+                "source_name": "tiled_run",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
     assert res2.status_code == 201
     data2 = res2.json()

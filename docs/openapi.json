@@ -102,6 +102,11 @@
         "summary": "List Assessments",
         "description": "Retrieve paginated assessment history, ordered newest first.",
         "operationId": "get_assessments_api_assessments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "hazard_type",
@@ -149,6 +154,59 @@
             "description": "Filter by assessment execution status"
           },
           {
+            "name": "publication_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending_review",
+                    "published",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by publication status",
+              "title": "Publication Status"
+            },
+            "description": "Filter by publication status"
+          },
+          {
+            "name": "area_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by monitored area ID",
+              "title": "Area Id"
+            },
+            "description": "Filter by monitored area ID"
+          },
+          {
+            "name": "include_pending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include pending_review assessments (requires team authentication)",
+              "default": false,
+              "title": "Include Pending"
+            },
+            "description": "Include pending_review assessments (requires team authentication)"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -174,6 +232,22 @@
               "title": "Offset"
             },
             "description": "Number of records to skip for pagination"
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
           }
         ],
         "responses": {
@@ -208,6 +282,11 @@
         "summary": "Get Assessment Details",
         "description": "Retrieve full details, summary metrics, and asset links for an assessment.",
         "operationId": "get_assessment_by_id_api_assessments__assessment_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -218,8 +297,181 @@
               "format": "uuid",
               "title": "Assessment Id"
             }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/publish": {
+      "post": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Publish Assessment",
+        "description": "Publish an assessment after review (Team only).",
+        "operationId": "publish_assessment_api_assessments__assessment_id__publish_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReviewActionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Review Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assessments/{assessment_id}/withdraw": {
+      "post": {
+        "tags": [
+          "Assessments"
+        ],
+        "summary": "Withdraw Assessment",
+        "description": "Withdraw an assessment with reason (Team only).",
+        "operationId": "withdraw_assessment_api_assessments__assessment_id__withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewActionRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -252,6 +504,11 @@
         "summary": "Download Transparent Overlay PNG",
         "description": "Download transparent RGBA PNG overlay for map rendering.",
         "operationId": "get_assessment_overlay_api_assessments__assessment_id__overlay_png_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -261,6 +518,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -294,6 +567,11 @@
         "summary": "Download Hazard Mask GeoJSON",
         "description": "Download polygonized EPSG:4326 hazard mask GeoJSON (georeferenced inputs only).",
         "operationId": "get_assessment_mask_geojson_api_assessments__assessment_id__mask_geojson_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -303,6 +581,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -336,6 +630,11 @@
         "summary": "Download Mask or Probability GeoTIFF",
         "description": "Download raster file asset (kind: 'mask' or 'probability').",
         "operationId": "get_assessment_file_api_assessments__assessment_id__files__kind__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -354,6 +653,22 @@
             "schema": {
               "type": "string",
               "title": "Kind"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -387,6 +702,11 @@
         "summary": "Compute Exposure Analysis",
         "description": "Calculate exposure for an assessment across specified or all layers.",
         "operationId": "compute_assessment_exposure_api_assessments__assessment_id__exposure_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -396,6 +716,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -446,6 +782,11 @@
         "summary": "Get Exposure Report",
         "description": "Retrieve the latest exposure assessment report.",
         "operationId": "get_assessment_exposure_api_assessments__assessment_id__exposure_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -455,6 +796,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -490,6 +847,11 @@
         "summary": "Get Exposed Features GeoJSON",
         "description": "Retrieve exposed features as an EPSG:4326 GeoJSON FeatureCollection.",
         "operationId": "get_assessment_exposure_geojson_api_assessments__assessment_id__exposure_geojson_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assessment_id",
@@ -499,6 +861,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Assessment Id"
+            }
+          },
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
             }
           }
         ],
@@ -536,15 +914,38 @@
         "summary": "Predict Flood Hazard",
         "description": "Execute flood segmentation following CONTRACTS.md request order:\n\nvalidate input -> check model -> check database -> create processing row ->\nrun inference -> mark completed or failed.",
         "operationId": "predict_flood_api_flood_predict_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_predict_flood_api_flood_predict_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -752,6 +1153,97 @@
           }
         }
       }
+    },
+    "/api/satellite/areas": {
+      "get": {
+        "tags": [
+          "Satellite"
+        ],
+        "summary": "List Monitored Areas",
+        "description": "List all geographically configured Sentinel-1 monitoring areas.",
+        "operationId": "list_monitored_areas_api_satellite_areas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MonitoredAreaResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Monitored Areas Api Satellite Areas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/satellite/fetch": {
+      "post": {
+        "tags": [
+          "Satellite"
+        ],
+        "summary": "Fetch Sentinel-1 Scenes",
+        "description": "Query Copernicus Sentinel Hub API, fetch new IW GRD scenes, and assess flood hazard (Team only).",
+        "operationId": "fetch_satellite_data_api_satellite_fetch_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SatelliteFetchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteFetchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -912,6 +1404,129 @@
               "failed"
             ],
             "title": "Status"
+          },
+          "publication_status": {
+            "type": "string",
+            "enum": [
+              "pending_review",
+              "published",
+              "withdrawn"
+            ],
+            "title": "Publication Status",
+            "default": "pending_review"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "orbit_direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orbit Direction"
+          },
+          "processing_settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Settings"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          },
+          "withdrawn_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn By"
+          },
+          "withdrawal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Reason"
+          },
+          "copernicus_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copernicus Credit"
           },
           "source_name": {
             "type": "string",
@@ -1281,7 +1896,44 @@
               }
             ],
             "title": "Acquisition Time",
-            "description": "Raster acquisition timestamp"
+            "description": "Raster acquisition timestamp (required for manual upload)"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "Optional Sentinel-1 product ID"
+          },
+          "orbit_direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orbit Direction",
+            "description": "ASCENDING or DESCENDING"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id",
+            "description": "Configured monitoring area ID",
+            "default": "bhopal"
           }
         },
         "type": "object",
@@ -1796,6 +2448,191 @@
         "title": "ModelInfo",
         "description": "Model status and availability."
       },
+      "MonitoredAreaResponse": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "bbox": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Bbox"
+          },
+          "center": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Center"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_id",
+          "name",
+          "state",
+          "country",
+          "bbox",
+          "center",
+          "description",
+          "enabled"
+        ],
+        "title": "MonitoredAreaResponse"
+      },
+      "ReviewActionRequest": {
+        "properties": {
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Name",
+            "default": "NIRVYX Team Member"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "ReviewActionRequest",
+        "description": "Payload for publishing or withdrawing an assessment."
+      },
+      "SatelliteFetchRequest": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id",
+            "description": "ID of configured area to fetch data for (e.g. 'bhopal')"
+          },
+          "days_back": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Days Back",
+            "description": "How many days back to search for Sentinel-1 scenes",
+            "default": 7
+          },
+          "max_scenes": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Scenes",
+            "description": "Maximum number of scenes to attempt to process",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_id"
+        ],
+        "title": "SatelliteFetchRequest"
+      },
+      "SatelliteFetchResponse": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name"
+          },
+          "scenes_found": {
+            "type": "integer",
+            "title": "Scenes Found"
+          },
+          "processed_count": {
+            "type": "integer",
+            "title": "Processed Count"
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count"
+          },
+          "processed_assessments": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentResponse"
+            },
+            "type": "array",
+            "title": "Processed Assessments"
+          },
+          "skipped_scenes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Scenes"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_id",
+          "area_name",
+          "scenes_found",
+          "processed_count",
+          "skipped_count",
+          "processed_assessments",
+          "skipped_scenes",
+          "errors"
+        ],
+        "title": "SatelliteFetchResponse"
+      },
       "SystemInfoResponse": {
         "properties": {
           "application": {
@@ -1892,6 +2729,12 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

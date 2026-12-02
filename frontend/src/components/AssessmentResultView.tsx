@@ -1,24 +1,70 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 import type { Assessment } from '../types/api';
 import {
   getFileDownloadUrl,
   getMaskGeoJsonUrl,
   getOverlayImageUrl,
+  getTeamKey,
+  publishAssessment,
+  withdrawAssessment,
 } from '../lib/api';
 
 interface AssessmentResultViewProps {
   assessment: Assessment;
   showExposureLink?: boolean;
+  onStatusUpdated?: (updated: Assessment) => void;
 }
 
 export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
   assessment,
   showExposureLink = true,
+  onStatusUpdated,
 }) => {
-  const summary = assessment.summary;
-  const isCompleted = assessment.status === 'completed';
-  const isFailed = assessment.status === 'failed';
+  const [updatedAssessment, setUpdatedAssessment] = useState<Assessment | null>(null);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  const current =
+    updatedAssessment && updatedAssessment.assessment_id === assessment.assessment_id
+      ? updatedAssessment
+      : assessment;
+  const summary = current.summary;
+  const isCompleted = current.status === 'completed';
+  const isFailed = current.status === 'failed';
+  const hasTeamKey = Boolean(getTeamKey());
+
+  const handlePublish = async () => {
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await publishAssessment(current.assessment_id, { reviewer: 'team_member' });
+      setUpdatedAssessment(updated);
+      onStatusUpdated?.(updated);
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await withdrawAssessment(current.assessment_id, {
+        reviewer: 'team_member',
+        reason: 'Withdrawn after team review',
+      });
+      setUpdatedAssessment(updated);
+      onStatusUpdated?.(updated);
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const pubStatus = current.publication_status || 'pending_review';
+  const pubBadgeClass =
+    pubStatus === 'published'
+      ? 'connected'
+      : pubStatus === 'withdrawn'
+      ? 'unreachable'
+      : 'loading';
 
   return (
     <div className="card" style={{ marginTop: '1.5rem' }}>
@@ -38,9 +84,9 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: '1.35rem', textTransform: 'capitalize' }}>
-              {assessment.hazard_type} assessment result
+              {current.hazard_type} assessment result
             </h3>
-            {!assessment.is_georeferenced && (
+            {!current.is_georeferenced && (
               <span className="badge-nodata" title="Raster lacks CRS / spatial georeferencing">
                 Non-georeferenced
               </span>
@@ -50,32 +96,61 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
                 isCompleted ? 'connected' : isFailed ? 'unreachable' : 'loading'
               }`}
             >
-              {assessment.status}
+              {current.status}
+            </span>
+            <span className={`status-badge ${pubBadgeClass}`} title="Publication review status">
+              {pubStatus === 'pending_review'
+                ? 'Pending Review'
+                : pubStatus === 'published'
+                ? 'Published'
+                : 'Withdrawn'}
             </span>
           </div>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-            ID: <code style={{ color: 'var(--text-secondary)' }}>{assessment.assessment_id}</code>
+            ID: <code style={{ color: 'var(--text-secondary)' }}>{current.assessment_id}</code>
           </p>
         </div>
 
-        {isCompleted && assessment.is_georeferenced && (
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <Link
-              to={`/map?assessment=${assessment.assessment_id}`}
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {hasTeamKey && isCompleted && pubStatus !== 'published' && (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={isUpdatingStatus}
+              className="btn btn-primary btn-sm"
+            >
+              {isUpdatingStatus ? 'Updating...' : 'Publish Assessment'}
+            </button>
+          )}
+          {hasTeamKey && pubStatus === 'published' && (
+            <button
+              type="button"
+              onClick={handleWithdraw}
+              disabled={isUpdatingStatus}
               className="btn btn-secondary btn-sm"
             >
-              View on map
-            </Link>
-            {showExposureLink && (
+              {isUpdatingStatus ? 'Updating...' : 'Withdraw'}
+            </button>
+          )}
+          {isCompleted && current.is_georeferenced && (
+            <>
               <Link
-                to={`/exposure?assessment_id=${assessment.assessment_id}`}
-                className="btn btn-primary btn-sm"
+                to={`/map?assessment=${current.assessment_id}`}
+                className="btn btn-secondary btn-sm"
               >
-                Run exposure analysis
+                View on map
               </Link>
-            )}
-          </div>
-        )}
+              {showExposureLink && (
+                <Link
+                  to={`/exposure?assessment_id=${current.assessment_id}`}
+                  className="btn btn-primary btn-sm"
+                >
+                  Run exposure analysis
+                </Link>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Non-Georeferenced Warning Banner */}
@@ -113,29 +188,62 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
       >
         <div>
           <span className="stat-label">Source name</span>
-          <p style={{ fontWeight: 600 }}>{assessment.source_name || 'Not provided'}</p>
+          <p style={{ fontWeight: 600 }}>{current.source_name || 'Not provided'}</p>
         </div>
         <div>
           <span className="stat-label">Model version</span>
-          <p style={{ fontWeight: 600 }}>{assessment.model_version || 'Not provided'}</p>
+          <p style={{ fontWeight: 600 }}>{current.model_version || 'Not provided'}</p>
         </div>
         <div>
           <span className="stat-label">Acquisition time</span>
           <p style={{ fontWeight: 600 }}>
-            {assessment.acquisition_time
-              ? new Date(assessment.acquisition_time).toLocaleString()
+            {current.acquisition_time
+              ? new Date(current.acquisition_time).toLocaleString()
               : 'Not provided'}
           </p>
         </div>
         <div>
           <span className="stat-label">Processing duration</span>
           <p style={{ fontWeight: 600 }}>
-            {assessment.processing_duration_ms !== null && assessment.processing_duration_ms !== undefined
-              ? `${assessment.processing_duration_ms.toLocaleString()} ms`
+            {current.processing_duration_ms !== null && current.processing_duration_ms !== undefined
+              ? `${current.processing_duration_ms.toLocaleString()} ms`
               : 'Not provided'}
           </p>
         </div>
+        {current.product_id && (
+          <div>
+            <span className="stat-label">Sentinel-1 Product ID</span>
+            <p style={{ fontWeight: 600, fontSize: '0.82rem', wordBreak: 'break-all' }}>
+              {current.product_id}
+            </p>
+          </div>
+        )}
+        {current.orbit_direction && (
+          <div>
+            <span className="stat-label">Orbit / Area</span>
+            <p style={{ fontWeight: 600 }}>
+              {current.orbit_direction} {current.area_id ? `(${current.area_id})` : ''}
+            </p>
+          </div>
+        )}
       </div>
+
+      {/* Copernicus Sentinel Credit Notice */}
+      {current.copernicus_credit && (
+        <div
+          style={{
+            fontSize: '0.82rem',
+            color: 'var(--text-secondary)',
+            background: 'var(--bg-subtle)',
+            padding: '0.5rem 0.75rem',
+            borderRadius: 'var(--radius)',
+            borderLeft: '3px solid var(--accent-primary)',
+            marginBottom: '1.25rem',
+          }}
+        >
+          <strong>Data Attribution:</strong> {current.copernicus_credit}
+        </div>
+      )}
 
       {/* Statistical Summary Metrics */}
       {isCompleted && summary && (

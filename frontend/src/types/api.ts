@@ -100,6 +100,17 @@ export interface Assessment {
   processing_duration_ms: number | null;
   model_version: string | null;
   is_georeferenced: boolean;
+  publication_status?: 'pending_review' | 'published' | 'withdrawn';
+  product_id?: string | null;
+  orbit_direction?: string | null;
+  processing_settings?: Record<string, unknown> | null;
+  area_id?: string | null;
+  published_at?: string | null;
+  published_by?: string | null;
+  withdrawn_at?: string | null;
+  withdrawn_by?: string | null;
+  withdrawal_reason?: string | null;
+  copernicus_credit?: string | null;
   location: Record<string, unknown> | null;
   bounds: [number, number, number, number] | null;
   overlay_bounds: [[number, number], [number, number]] | null;
@@ -199,4 +210,39 @@ export interface ApiError {
 
 export interface ApiErrorEnvelope {
   error: ApiError;
+}
+
+// --- Real Satellite & Areas Configuration (Phase 4) ---
+
+export interface MonitoredArea {
+  area_id: string;
+  name: string;
+  state: string;
+  country: string;
+  bbox: [number, number, number, number];
+  center: [number, number];
+  description: string;
+  enabled: boolean;
+}
+
+export interface ReviewActionRequest {
+  reviewer?: string;
+  reason?: string;
+}
+
+export interface SatelliteFetchRequest {
+  area_id: string;
+  days_back?: number;
+  max_scenes?: number;
+}
+
+export interface SatelliteFetchResponse {
+  area_id: string;
+  area_name: string;
+  scenes_found: number;
+  processed_count: number;
+  skipped_count: number;
+  processed_assessments: Assessment[];
+  skipped_scenes: string[];
+  errors: string[];
 }

@@ -10,7 +10,12 @@ from geoalchemy2.elements import WKTElement
 from shapely.geometry import shape as shapely_shape
 from sqlalchemy.orm import Session
 
-from backend.app.core.errors import InferenceFailedError
+from backend.app.core.auth import verify_team_member
+from backend.app.core.config import get_settings
+from backend.app.core.errors import (
+    InferenceFailedError,
+    InvalidInputError,
+)
 from backend.app.database.models import (
     AssessmentEventModel,
     AssessmentModel,
@@ -46,7 +51,14 @@ router = APIRouter(prefix="/api", tags=["Prediction"])
 def predict_flood(
     file: UploadFile = File(..., description="2-band GeoTIFF (VV, VH)"),
     source_name: str = Form(..., description="Identifying name of the source raster"),
-    acquisition_time: Optional[datetime] = Form(None, description="Raster acquisition timestamp"),
+    acquisition_time: Optional[datetime] = Form(
+        None,
+        description="Raster acquisition timestamp (required for manual upload)",
+    ),
+    product_id: Optional[str] = Form(None, description="Optional Sentinel-1 product ID"),
+    orbit_direction: Optional[str] = Form(None, description="ASCENDING or DESCENDING"),
+    area_id: Optional[str] = Form("bhopal", description="Configured monitoring area ID"),
+    team_member: str = Depends(verify_team_member),
     db: Session = Depends(get_db),
 ):
     """Execute flood segmentation following CONTRACTS.md request order:
@@ -54,6 +66,8 @@ def predict_flood(
     validate input -> check model -> check database -> create processing row ->
     run inference -> mark completed or failed.
     """
+    settings = get_settings()
+
     # 1. Validate input and check model availability
     saved_path, sha256_hex, file_size = save_uploaded_file_sync(file, prefix="flood_")
     try:
@@ -62,6 +76,12 @@ def predict_flood(
     except Exception:
         saved_path.unlink(missing_ok=True)
         raise
+
+    if acquisition_time is None:
+        raise InvalidInputError(
+            message="acquisition_time is required for manual flood assessments.",
+            details={"required_format": "ISO 8601 (e.g. 2026-05-15T10:30:00Z)"},
+        )
 
     # 3. Create dataset & initial processing row in database
     assessment_id = uuid.uuid4()
@@ -90,6 +110,11 @@ def predict_flood(
         source_name=source_name,
         acquisition_time=acquisition_time,
         status="processing",
+        publication_status="pending_review",
+        product_id=product_id,
+        orbit_direction=orbit_direction,
+        area_id=area_id,
+        copernicus_credit=settings.COPERNICUS_DATA_CREDIT,
         is_georeferenced=raster_input.is_georeferenced,
         dataset_id=dataset.id,
     )

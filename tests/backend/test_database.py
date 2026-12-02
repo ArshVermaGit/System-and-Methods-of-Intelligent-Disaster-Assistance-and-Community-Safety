@@ -296,6 +296,7 @@ def test_api_assessments_endpoints_with_db(db_client: TestClient, db_session: Se
         hazard_type="flood",
         source_name="api_test.tif",
         status="completed",
+        publication_status="published",
         summary={
             "hazard_pixel_count": 100,
             "valid_pixel_count": 200,

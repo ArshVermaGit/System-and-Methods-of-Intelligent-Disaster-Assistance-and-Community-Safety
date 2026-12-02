@@ -196,6 +196,9 @@ describe('Flood Hazard Assessment Form', () => {
     const sourceInput = screen.getByLabelText(/source name/i);
     fireEvent.change(sourceInput, { target: { value: 'Sentinel-1 Test Scene' } });
 
+    const acqInput = screen.getByLabelText(/acquisition time/i);
+    fireEvent.change(acqInput, { target: { value: '2026-05-15T10:30' } });
+
     const submitBtn = screen.getByRole('button', { name: /run assessment/i });
     expect(submitBtn).not.toBeDisabled();
     fireEvent.click(submitBtn);

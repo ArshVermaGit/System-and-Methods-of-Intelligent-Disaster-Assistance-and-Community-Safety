@@ -57,8 +57,10 @@ def client(system_db_session: Session) -> Generator[TestClient, None, None]:
         finally:
             pass
 
+    from backend.app.core.config import get_settings
+
     app.dependency_overrides[get_db] = override_get_db
-    test_client = TestClient(app)
+    test_client = TestClient(app, headers={"X-Team-Key": get_settings().TEAM_API_KEY})
     try:
         yield test_client
     finally:
@@ -86,7 +88,10 @@ def test_oversize_upload_to_predict_rejected(client: TestClient, monkeypatch):
         resp = client.post(
             "/api/flood/predict",
             files={"file": ("large_scene.tif", file_obj, "image/tiff")},
-            data={"source_name": "large_scene.tif"},
+            data={
+                "source_name": "large_scene.tif",
+                "acquisition_time": "2026-05-15T10:30:00Z",
+            },
         )
         assert resp.status_code == 413
         err = resp.json().get("error", {})
