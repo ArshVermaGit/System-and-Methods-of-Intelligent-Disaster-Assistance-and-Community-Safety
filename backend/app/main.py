@@ -6,7 +6,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.core.config import get_settings
 from backend.app.core.errors import register_error_handlers
 from backend.app.core.logging import setup_logging
-from backend.app.routes import assessments, health, layers, official, predict, satellite, system
+from backend.app.core.rate_limit import RateLimitMiddleware
+from backend.app.routes import (
+    admin,
+    assessments,
+    health,
+    layers,
+    official,
+    predict,
+    satellite,
+    system,
+)
 
 
 def create_app() -> FastAPI:
@@ -33,10 +43,12 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(RateLimitMiddleware)
 
     # Mount API routers
     app.include_router(health.router)
     app.include_router(system.router)
+    app.include_router(admin.router)
     app.include_router(assessments.router)
     app.include_router(predict.router)
     app.include_router(layers.router)

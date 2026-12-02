@@ -401,7 +401,7 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
           <h4 style={{ fontSize: '0.95rem', marginBottom: '0.6rem', color: 'var(--text-secondary)' }}>
             Downloads
           </h4>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
             <a
               href={getOverlayImageUrl(assessment.assessment_id)}
               download={`${assessment.hazard_type}_${assessment.assessment_id}_overlay.png`}
@@ -422,21 +422,28 @@ export const AssessmentResultView: React.FC<AssessmentResultViewProps> = ({
                 Mask GeoJSON
               </a>
             )}
-            <a
-              href={getFileDownloadUrl(assessment.assessment_id, 'mask')}
-              download={`${assessment.hazard_type}_${assessment.assessment_id}_mask.tif`}
-              className="btn btn-secondary btn-sm"
-            >
-              Mask GeoTIFF
-            </a>
-            <a
-              href={getFileDownloadUrl(assessment.assessment_id, 'probability')}
-              download={`${assessment.hazard_type}_${assessment.assessment_id}_probability.tif`}
-              className="btn btn-secondary btn-sm"
-            >
-              Probability GeoTIFF
-            </a>
           </div>
+          <details style={{ fontSize: '0.86rem' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Advanced downloads (GeoTIFF rasters)
+            </summary>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+              <a
+                href={getFileDownloadUrl(assessment.assessment_id, 'mask')}
+                download={`${assessment.hazard_type}_${assessment.assessment_id}_mask.tif`}
+                className="btn btn-secondary btn-sm"
+              >
+                Mask GeoTIFF
+              </a>
+              <a
+                href={getFileDownloadUrl(assessment.assessment_id, 'probability')}
+                download={`${assessment.hazard_type}_${assessment.assessment_id}_probability.tif`}
+                className="btn btn-secondary btn-sm"
+              >
+                Probability GeoTIFF
+              </a>
+            </div>
+          </details>
         </div>
       )}
     </div>

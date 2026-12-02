@@ -354,3 +354,64 @@ export interface OfficialInfoResponse {
   safety_sections: SafetySection[];
   flood_evaluation?: Record<string, unknown> | null;
 }
+
+// --- Public Config & Team Admin Types (Phase 7) ---
+
+export interface PublicConfigResponse {
+  application: string;
+  version: string;
+  observation_staleness_days: number;
+  flood_model_version: string;
+  disclaimer: string;
+  hindi_published: boolean;
+  hindi_review_status: string;
+}
+
+export interface AdminAuthVerifyResponse {
+  authenticated: boolean;
+  role: string;
+}
+
+export interface AssessmentCountsSummary {
+  total: number;
+  published: number;
+  pending_review: number;
+  withdrawn: number;
+  completed: number;
+  failed: number;
+}
+
+export interface SourceHealthSummary {
+  sachet_status: string;
+  sachet_last_checked: string | null;
+  sachet_etag: string | null;
+  copernicus_configured: boolean;
+  copernicus_backscatter_verified: boolean;
+  satellite_automation_enabled: boolean;
+  jrc_permanent_water_tiles: number;
+}
+
+export interface AdminEventLogItem {
+  id: number;
+  assessment_id: string;
+  status: string;
+  message: string | null;
+  created_at: string;
+}
+
+export interface HindiTranslationReviewInfo {
+  review_status: string;
+  published: boolean;
+  note: string;
+  approved_by: string | null;
+  approved_at: string | null;
+  strings: Record<string, string>;
+}
+
+export interface AdminOverviewResponse {
+  system_info: SystemInfoResponse;
+  assessment_counts: AssessmentCountsSummary;
+  source_health: SourceHealthSummary;
+  recent_logs: AdminEventLogItem[];
+  hindi_translation: HindiTranslationReviewInfo;
+}

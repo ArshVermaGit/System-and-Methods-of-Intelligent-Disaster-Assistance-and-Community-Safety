@@ -1,5 +1,6 @@
 """Prediction route handlers for flood and landslide hazard pipelines."""
 
+import logging
 import time
 import uuid
 from datetime import datetime
@@ -39,6 +40,7 @@ from backend.app.services.landslide_service import (
 )
 from backend.app.services.storage import save_uploaded_file_sync
 
+logger = logging.getLogger("nirvyx.predict")
 router = APIRouter(prefix="/api", tags=["Prediction"])
 
 
@@ -78,6 +80,7 @@ def predict_flood(
         raise
 
     if acquisition_time is None:
+        saved_path.unlink(missing_ok=True)
         raise InvalidInputError(
             message="acquisition_time is required for manual flood assessments.",
             details={"required_format": "ISO 8601 (e.g. 2026-05-15T10:30:00Z)"},
@@ -161,6 +164,7 @@ def predict_flood(
         db.commit()
 
     except Exception as exc:
+        logger.exception("Flood assessment %s failed: %s", assessment_id, exc)
         duration_ms = int((time.perf_counter() - start_time) * 1000)
         assessment.status = "failed"
         assessment.processing_duration_ms = duration_ms
@@ -176,7 +180,7 @@ def predict_flood(
         db.commit()
         if isinstance(exc, InferenceFailedError):
             raise
-        raise InferenceFailedError(f"Hazard assessment failed: {exc}") from exc
+        raise InferenceFailedError("Hazard assessment failed during model execution.") from exc
 
     return get_assessment(db, assessment_id)
 
@@ -191,6 +195,7 @@ def predict_landslide(
     file: UploadFile = File(..., description="14-band GeoTIFF or HDF5 patch"),
     source_name: str = Form(..., description="Identifying name of the source raster"),
     acquisition_time: Optional[datetime] = Form(None, description="Raster acquisition timestamp"),
+    team_member: str = Depends(verify_team_member),
     db: Session = Depends(get_db),
 ):
     """Execute landslide segmentation following CONTRACTS.md request order:
@@ -279,6 +284,7 @@ def predict_landslide(
         db.commit()
 
     except Exception as exc:
+        logger.exception("Landslide assessment %s failed: %s", assessment_id, exc)
         duration_ms = int((time.perf_counter() - start_time) * 1000)
         assessment.status = "failed"
         assessment.processing_duration_ms = duration_ms
@@ -294,6 +300,6 @@ def predict_landslide(
         db.commit()
         if isinstance(exc, InferenceFailedError):
             raise
-        raise InferenceFailedError(f"Hazard assessment failed: {exc}") from exc
+        raise InferenceFailedError("Hazard assessment failed during model execution.") from exc
 
     return get_assessment(db, assessment_id)

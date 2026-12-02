@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { App } from '../App';
@@ -31,23 +31,25 @@ describe('NIRVYX Frontend Navigation & Pages', () => {
     expect(within(nav).getByRole('link', { name: 'Map' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Exposure' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'History' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'System' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Team' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId('connection-status')).toHaveTextContent(/connected/i);
     });
   });
 
-  it('renders flood assessment page with input specs and form', () => {
+  it('renders public flood observations page without upload form', () => {
     render(
       <MemoryRouter initialEntries={['/flood']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: /flood assessment/i })).toBeInTheDocument();
-    expect(screen.getByText(/input requirements/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/source name/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: /published flood observations/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Map legend:/i)).toBeInTheDocument();
+    expect(document.getElementById('flood-file-input')).toBeNull();
   });
 
   it('renders interactive map page on /map', async () => {
@@ -86,28 +88,21 @@ describe('Dashboard Live Backend Status', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows connected state when backend /api/health responds', async () => {
+  it('shows connected state when backend /api/health responds and omits counts from public dashboard', async () => {
     vi.spyOn(apiModule, 'fetchApiHealth').mockResolvedValue({
       status: 'running',
       application: 'NIRVYX',
       version: '1.0.0',
       environment: 'development',
     });
-    vi.spyOn(apiModule, 'fetchSystemInfo').mockResolvedValue({
+    vi.spyOn(apiModule, 'fetchPublicConfig').mockResolvedValue({
       application: 'NIRVYX',
       version: '1.0.0',
-      environment: 'development',
-      database: { status: 'ready', message: 'PostGIS active' },
-      models: {
-        flood: { status: 'mock', reason: 'Mock model active' },
-        landslide: { status: 'mock', reason: 'Mock model active' },
-      },
-      input_specs: {
-        flood: { format: 'GeoTIFF', channels: 2, description: 'Sentinel-1 SAR' },
-        landslide: { format: 'HDF5', channels: 14, description: 'Landslide4Sense' },
-      },
-      limits: { max_upload_mb: 200, max_pixels: 25000000 },
+      observation_staleness_days: 14,
+      flood_model_version: 'v2',
       disclaimer: 'Geographical overlap indicates potential exposure.',
+      hindi_published: false,
+      hindi_review_status: 'needs_human_review',
     });
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
       items: [],
@@ -127,14 +122,18 @@ describe('Dashboard Live Backend Status', () => {
       expect(badge).toHaveTextContent(/connected/i);
     });
 
-    expect(screen.getByText(/Total assessments/i)).toBeInTheDocument();
-    expect(screen.getByText(/Flood assessments/i)).toBeInTheDocument();
-    expect(screen.getByText(/Landslide assessments/i)).toBeInTheDocument();
-    expect(screen.getByText(/System status/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Total assessments/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/System status/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Official alerts/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Latest published satellite observation/i })
+    ).toBeInTheDocument();
   });
 
-  it('shows unreachable state with retry button when backend fails', async () => {
-    const healthSpy = vi.spyOn(apiModule, 'fetchApiHealth').mockRejectedValue(
+  it('shows offline state cleanly when backend fails', async () => {
+    vi.spyOn(apiModule, 'fetchApiHealth').mockRejectedValue(
       new Error('Network connection refused')
     );
 
@@ -146,15 +145,7 @@ describe('Dashboard Live Backend Status', () => {
 
     await waitFor(() => {
       const badge = screen.getByTestId('connection-status');
-      expect(badge).toHaveTextContent(/unreachable/i);
+      expect(badge).toHaveTextContent(/unreachable|offline/i);
     });
-
-    const retryBtn = screen.getByRole('button', { name: /retry/i });
-    expect(retryBtn).toBeInTheDocument();
-
-    await act(async () => {
-      fireEvent.click(retryBtn);
-    });
-    expect(healthSpy).toHaveBeenCalledTimes(2);
   });
 });

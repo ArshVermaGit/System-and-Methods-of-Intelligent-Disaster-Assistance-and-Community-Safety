@@ -72,14 +72,59 @@
         }
       }
     },
+    "/api/public/config": {
+      "get": {
+        "tags": [
+          "System Info"
+        ],
+        "summary": "Public Safe Configuration",
+        "description": "Return non-sensitive public metadata without DB, counts, device, or file paths.",
+        "operationId": "get_public_config_api_public_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/info": {
       "get": {
         "tags": [
           "System Info"
         ],
-        "summary": "System and Component Info",
-        "description": "Return diagnostic system info, model availability, database status, and limits.",
+        "summary": "System and Component Info (Team only)",
+        "description": "Return diagnostic system info, model availability, and database status to team users.",
         "operationId": "get_system_info_api_system_info_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -87,6 +132,246 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemInfoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/verify": {
+      "post": {
+        "tags": [
+          "Team Admin"
+        ],
+        "summary": "Verify Team Credentials",
+        "description": "Validate X-Team-Key / Bearer credentials on the server.",
+        "operationId": "verify_admin_credentials_api_admin_auth_verify_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthVerifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/overview": {
+      "get": {
+        "tags": [
+          "Team Admin"
+        ],
+        "summary": "Team Admin Dashboard Overview",
+        "description": "Return full internal status, counts, source health, logs, and translation state.",
+        "operationId": "get_admin_overview_api_admin_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/translations/hi": {
+      "get": {
+        "tags": [
+          "Team Admin"
+        ],
+        "summary": "Inspect Machine-Drafted Hindi Translations",
+        "description": "Retrieve machine-drafted Hindi translations with human-review status.",
+        "operationId": "get_admin_hindi_translations_api_admin_translations_hi_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HindiTranslationReviewInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/translations/hi/approve": {
+      "post": {
+        "tags": [
+          "Team Admin"
+        ],
+        "summary": "Approve or Unpublish Hindi Translation Pack",
+        "description": "Explicitly mark Hindi translation as human-reviewed and published, or revert.",
+        "operationId": "approve_hindi_translations_api_admin_translations_hi_approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HindiApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HindiTranslationReviewInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -979,15 +1264,38 @@
         "summary": "Predict Landslide Hazard",
         "description": "Execute landslide segmentation following CONTRACTS.md request order:\n\nvalidate input -> check model -> check database -> create processing row ->\nrun inference -> mark completed or failed.",
         "operationId": "predict_landslide_api_landslide_predict_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_predict_landslide_api_landslide_predict_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1439,6 +1747,96 @@
   },
   "components": {
     "schemas": {
+      "AdminAuthVerifyResponse": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated",
+            "default": true
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "default": "team_member"
+          }
+        },
+        "type": "object",
+        "title": "AdminAuthVerifyResponse",
+        "description": "Team authentication check response."
+      },
+      "AdminEventLogItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "assessment_id": {
+            "type": "string",
+            "title": "Assessment Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "assessment_id",
+          "status",
+          "created_at"
+        ],
+        "title": "AdminEventLogItem",
+        "description": "Sanitized server assessment event log entry."
+      },
+      "AdminOverviewResponse": {
+        "properties": {
+          "system_info": {
+            "$ref": "#/components/schemas/SystemInfoResponse"
+          },
+          "assessment_counts": {
+            "$ref": "#/components/schemas/AssessmentCountsSummary"
+          },
+          "source_health": {
+            "$ref": "#/components/schemas/SourceHealthSummary"
+          },
+          "recent_logs": {
+            "items": {
+              "$ref": "#/components/schemas/AdminEventLogItem"
+            },
+            "type": "array",
+            "title": "Recent Logs"
+          },
+          "hindi_translation": {
+            "$ref": "#/components/schemas/HindiTranslationReviewInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_info",
+          "assessment_counts",
+          "source_health",
+          "hindi_translation"
+        ],
+        "title": "AdminOverviewResponse",
+        "description": "Combined team-only diagnostics, counts, source health, logs, and translation status."
+      },
       "ApiHealthResponse": {
         "properties": {
           "status": {
@@ -1469,6 +1867,43 @@
         "type": "object",
         "title": "ApiHealthResponse",
         "description": "Response model for CONTRACTS.md Section 3 /api/health endpoint."
+      },
+      "AssessmentCountsSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "published": {
+            "type": "integer",
+            "title": "Published",
+            "default": 0
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review",
+            "default": 0
+          },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "default": 0
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "AssessmentCountsSummary",
+        "description": "Assessment workflow counts exposed strictly to authenticated team members."
       },
       "AssessmentErrorInfo": {
         "properties": {
@@ -2569,6 +3004,86 @@
         "title": "HelplineEntry",
         "description": "Verified emergency helpline number entry."
       },
+      "HindiApprovalRequest": {
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "title": "Approved"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approved"
+        ],
+        "title": "HindiApprovalRequest",
+        "description": "Team action to approve/publish or revert machine-drafted Hindi translation."
+      },
+      "HindiTranslationReviewInfo": {
+        "properties": {
+          "review_status": {
+            "type": "string",
+            "title": "Review Status",
+            "default": "needs_human_review"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "strings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Strings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "HindiTranslationReviewInfo",
+        "description": "Hindi translation publication and human-review status."
+      },
       "InputSpec": {
         "properties": {
           "format": {
@@ -3411,6 +3926,50 @@
         "title": "OsmSyncResponse",
         "description": "Summary of real OpenStreetMap extract synchronization for a monitoring area."
       },
+      "PublicConfigResponse": {
+        "properties": {
+          "application": {
+            "type": "string",
+            "title": "Application",
+            "default": "NIRVYX"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0.0"
+          },
+          "observation_staleness_days": {
+            "type": "integer",
+            "title": "Observation Staleness Days"
+          },
+          "flood_model_version": {
+            "type": "string",
+            "title": "Flood Model Version"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          },
+          "hindi_published": {
+            "type": "boolean",
+            "title": "Hindi Published",
+            "default": false
+          },
+          "hindi_review_status": {
+            "type": "string",
+            "title": "Hindi Review Status",
+            "default": "needs_human_review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observation_staleness_days",
+          "flood_model_version",
+          "disclaimer"
+        ],
+        "title": "PublicConfigResponse",
+        "description": "Non-sensitive public configuration without internal DB, paths, device, or counts."
+      },
       "ReviewActionRequest": {
         "properties": {
           "reviewer": {
@@ -3630,6 +4189,63 @@
           "errors"
         ],
         "title": "SatelliteFetchResponse"
+      },
+      "SourceHealthSummary": {
+        "properties": {
+          "sachet_status": {
+            "type": "string",
+            "title": "Sachet Status"
+          },
+          "sachet_last_checked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sachet Last Checked"
+          },
+          "sachet_etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sachet Etag"
+          },
+          "copernicus_configured": {
+            "type": "boolean",
+            "title": "Copernicus Configured"
+          },
+          "copernicus_backscatter_verified": {
+            "type": "boolean",
+            "title": "Copernicus Backscatter Verified"
+          },
+          "satellite_automation_enabled": {
+            "type": "boolean",
+            "title": "Satellite Automation Enabled"
+          },
+          "jrc_permanent_water_tiles": {
+            "type": "integer",
+            "title": "Jrc Permanent Water Tiles",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "sachet_status",
+          "copernicus_configured",
+          "copernicus_backscatter_verified",
+          "satellite_automation_enabled"
+        ],
+        "title": "SourceHealthSummary",
+        "description": "External data source readiness and cache diagnostics for team operators."
       },
       "SystemInfoResponse": {
         "properties": {

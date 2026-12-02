@@ -596,6 +596,39 @@ export const MapPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Text summary beside map */}
+          <div className="card" style={{ padding: '1rem', margin: 0 }} aria-label="Map text summary">
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.45rem' }}>
+              Map text summary
+            </h3>
+            {selectedAssessment ? (
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                Showing published {selectedAssessment.hazard_type} observation{' '}
+                <strong>{selectedAssessment.source_name}</strong> (captured{' '}
+                {selectedAssessment.acquisition_time
+                  ? new Date(selectedAssessment.acquisition_time).toLocaleString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true,
+                    }) + ' IST'
+                  : 'time unrecorded'}
+                ). Usable radar data:{' '}
+                {selectedAssessment.summary?.usable_data_percent != null
+                  ? `${selectedAssessment.summary.usable_data_percent.toFixed(1)}%`
+                  : 'N/A'}
+                . Water outside usual water bodies indicates potential surface water only, not confirmed damage or closed roads.
+              </p>
+            ) : (
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                No published hazard overlay is currently selected. Base map shows OpenStreetMap contributors data (may be incomplete).
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Leaflet Map Container */}

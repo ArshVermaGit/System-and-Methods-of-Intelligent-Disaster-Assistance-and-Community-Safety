@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from backend.app.core.config import get_settings
 from backend.app.main import app, create_app
 
 client = TestClient(app)
@@ -52,8 +53,19 @@ def test_api_health_endpoint():
 
 
 def test_system_info_endpoint():
-    """Verify GET /api/system/info diagnostic payload."""
-    response = client.get("/api/system/info")
+    """Verify GET /api/system/info requires team auth and GET /api/public/config stays clean."""
+    unauth_resp = client.get("/api/system/info")
+    assert unauth_resp.status_code == 401
+
+    pub_resp = client.get("/api/public/config")
+    assert pub_resp.status_code == 200
+    pub_data = pub_resp.json()
+    assert pub_data["application"] == "NIRVYX"
+    assert "database" not in pub_data
+    assert "models" not in pub_data
+
+    team_key = get_settings().TEAM_API_KEY
+    response = client.get("/api/system/info", headers={"X-Team-Key": team_key})
     assert response.status_code == 200
     data = response.json()
 
@@ -64,7 +76,7 @@ def test_system_info_endpoint():
     assert data["database"]["status"] in ("ready", "not_configured", "unavailable")
     assert "message" in data["database"]
 
-    # Models must report valid CONTRACTS.md status with explicit reasons
+    # Models must report valid CONTRACTS.md status with explicit reasons (no local paths)
     assert data["models"]["flood"]["status"] in ("unavailable", "mock", "ready")
     assert "reason" in data["models"]["flood"]
     assert data["models"]["landslide"]["status"] in ("unavailable", "mock", "ready")

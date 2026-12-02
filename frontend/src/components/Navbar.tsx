@@ -1,9 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router';
 import { useSystemStatus } from '../lib/SystemStatusContext';
+import { useLanguage } from '../lib/i18n';
 
 export const Navbar: React.FC = () => {
   const { connectionState } = useSystemStatus();
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <nav className="navbar" role="navigation" aria-label="Main Navigation">
@@ -18,7 +20,7 @@ export const Navbar: React.FC = () => {
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             end
           >
-            Dashboard
+            {t('nav_dashboard', 'Dashboard')}
           </NavLink>
         </li>
         <li>
@@ -26,7 +28,7 @@ export const Navbar: React.FC = () => {
             to="/alerts"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Alerts
+            {t('nav_alerts', 'Alerts')}
           </NavLink>
         </li>
         <li>
@@ -34,7 +36,7 @@ export const Navbar: React.FC = () => {
             to="/flood"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Flood
+            {t('nav_flood', 'Flood')}
           </NavLink>
         </li>
         <li>
@@ -42,7 +44,7 @@ export const Navbar: React.FC = () => {
             to="/landslide"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Landslide
+            {t('nav_landslide', 'Landslide')}
           </NavLink>
         </li>
         <li>
@@ -50,7 +52,7 @@ export const Navbar: React.FC = () => {
             to="/map"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Map
+            {t('nav_map', 'Map')}
           </NavLink>
         </li>
         <li>
@@ -58,7 +60,7 @@ export const Navbar: React.FC = () => {
             to="/exposure"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Exposure
+            {t('nav_exposure', 'Exposure')}
           </NavLink>
         </li>
         <li>
@@ -66,7 +68,7 @@ export const Navbar: React.FC = () => {
             to="/history"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            History
+            {t('nav_history', 'History')}
           </NavLink>
         </li>
         <li>
@@ -74,7 +76,7 @@ export const Navbar: React.FC = () => {
             to="/safety"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Safety
+            {t('nav_safety', 'Safety')}
           </NavLink>
         </li>
         <li>
@@ -82,7 +84,7 @@ export const Navbar: React.FC = () => {
             to="/helplines"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            Helplines
+            {t('nav_helplines', 'Helplines')}
           </NavLink>
         </li>
         <li>
@@ -90,29 +92,48 @@ export const Navbar: React.FC = () => {
             to="/about"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            About
+            {t('nav_about', 'About')}
           </NavLink>
         </li>
         <li>
           <NavLink
-            to="/system"
+            to="/admin"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            System
+            Team
           </NavLink>
         </li>
       </ul>
 
-      <div className="nav-status">
+      <div className="nav-status" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div className="lang-toggle" role="group" aria-label="Language selection">
+          <button
+            type="button"
+            className="lang-btn"
+            aria-pressed={language === 'en'}
+            onClick={() => setLanguage('en')}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className="lang-btn"
+            aria-pressed={language === 'hi'}
+            onClick={() => setLanguage('hi')}
+          >
+            हिन्दी
+          </button>
+        </div>
+
         <span
           className={`status-badge ${connectionState}`}
           role="status"
           aria-live="polite"
           data-testid="connection-status"
         >
-          {connectionState === 'checking' && 'Checking backend'}
+          {connectionState === 'checking' && 'Checking service'}
           {connectionState === 'connected' && 'Connected'}
-          {connectionState === 'unreachable' && 'Backend unreachable'}
+          {connectionState === 'unreachable' && 'Offline / unreachable'}
         </span>
       </div>
     </nav>
