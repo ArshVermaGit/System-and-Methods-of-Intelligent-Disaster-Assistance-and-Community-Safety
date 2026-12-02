@@ -237,7 +237,9 @@ describe('Step 12 UI Cleanup Requirements', () => {
     );
 
     await waitFor(() => {
-      const downloadLink = screen.getByRole('link', { name: /download exposed geojson/i });
+      const downloadLink = screen.getByRole('link', {
+        name: /download potential exposure geojson/i,
+      });
       expect(downloadLink).toBeInTheDocument();
       expect(downloadLink).toHaveAttribute(
         'href',

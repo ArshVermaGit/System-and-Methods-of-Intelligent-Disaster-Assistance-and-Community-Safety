@@ -7,7 +7,10 @@ import {
   fetchAssessmentExposure,
   fetchAssessments,
   fetchLayers,
+  fetchMonitoredAreas,
+  getTeamKey,
   parseApiError,
+  syncOsmLayers,
   uploadLayer,
 } from '../lib/api';
 import type {
@@ -16,6 +19,7 @@ import type {
   ExposureReport,
   LayerSummary,
   LayerType,
+  MonitoredArea,
 } from '../types/api';
 
 const ALL_LAYERS: LayerType[] = [
@@ -39,27 +43,36 @@ export const ExposurePage: React.FC = () => {
   const [isComputing, setIsComputing] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
-  // Layer upload state
+  // Layer upload & OSM sync state
+  const [areas, setAreas] = useState<MonitoredArea[]>([]);
+  const [syncAreaId, setSyncAreaId] = useState('bhopal');
+  const [isSyncingOsm, setIsSyncingOsm] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadLayerType, setUploadLayerType] = useState<LayerType>('buildings');
   const [uploadSource, setUploadSource] = useState('');
   const [isUploadingLayer, setIsUploadingLayer] = useState(false);
   const [uploadSuccessMessage, setUploadSuccessMessage] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<ApiError | null>(null);
+  const hasTeamAccess = Boolean(getTeamKey());
 
-  // Load completed georeferenced assessments and layer summaries on mount
+  // Load completed georeferenced assessments, areas, and layer summaries on mount
   useEffect(() => {
     let ignore = false;
     async function loadInitialData() {
       try {
-        const [assessData, summaries] = await Promise.all([
+        const [assessData, summaries, areaList] = await Promise.all([
           fetchAssessments({ status: 'completed', limit: 100 }),
           fetchLayers().catch(() => []),
+          fetchMonitoredAreas().catch(() => []),
         ]);
         if (!ignore) {
           const georefOnes = assessData.items.filter((item) => item.is_georeferenced);
           setAssessments(georefOnes);
           setLayersSummary(summaries);
+          setAreas(areaList);
+          if (areaList.length > 0) {
+            setSyncAreaId(areaList[0].area_id);
+          }
           if (initialAssessmentId && georefOnes.some((a) => a.assessment_id === initialAssessmentId)) {
             setSelectedAssessmentId(initialAssessmentId);
           } else if (georefOnes.length > 0) {
@@ -184,12 +197,36 @@ export const ExposurePage: React.FC = () => {
     }
   };
 
+  const handleSyncOsm = async () => {
+    setUploadError(null);
+    setUploadSuccessMessage(null);
+    setIsSyncingOsm(true);
+    try {
+      const res = await syncOsmLayers(syncAreaId);
+      const total = Object.values(res.imported_counts).reduce((a, b) => a + b, 0);
+      setUploadSuccessMessage(
+        `Synced ${total.toLocaleString()} OpenStreetMap features for ${res.area_name}` +
+          (res.extract_date ? ` (Extract: ${new Date(res.extract_date).toLocaleString()})` : '') +
+          (res.errors.length > 0 ? `. Warnings: ${res.errors.join('; ')}` : '.')
+      );
+      const summaries = await fetchLayers().catch(() => []);
+      setLayersSummary(summaries);
+    } catch (err: unknown) {
+      setUploadError(parseApiError(err));
+    } finally {
+      setIsSyncingOsm(false);
+    }
+  };
+
+  const formatExtractDate = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+
   return (
     <div>
       <div style={{ marginBottom: '1.25rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Exposure assessment</h1>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Potential exposure assessment</h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem', fontSize: '0.9rem' }}>
-          Evaluate spatial overlap between hazard footprints and reference infrastructure.
+          Evaluate spatial overlap between detected water outside usual water bodies and OpenStreetMap features (buildings, roads, settlements, hospitals, schools, and emergency facilities).
         </p>
       </div>
 
@@ -271,7 +308,7 @@ export const ExposurePage: React.FC = () => {
                 onClick={handleRunExposure}
                 disabled={isComputing || !selectedAssessmentId || selectedLayers.length === 0}
               >
-                {isComputing ? 'Calculating...' : 'Calculate exposure'}
+                {isComputing ? 'Calculating...' : 'Calculate potential exposure'}
               </button>
               <button
                 type="button"
@@ -290,26 +327,59 @@ export const ExposurePage: React.FC = () => {
       {exposureReport && (
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-            <h2 className="card-title" style={{ margin: 0 }}>
-              Exposure report
-            </h2>
+            <div>
+              <h2 className="card-title" style={{ margin: 0 }}>
+                Potential exposure report
+              </h2>
+              {exposureReport.hazard_scope && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                  Scope: {exposureReport.hazard_scope}
+                </p>
+              )}
+            </div>
             <a
               href={`${API_BASE_URL}/api/assessments/${selectedAssessmentId}/exposure.geojson`}
-              download={`exposure_${selectedAssessmentId}.geojson`}
+              download={`potential_exposure_${selectedAssessmentId}.geojson`}
               className="btn btn-secondary btn-sm"
               target="_blank"
               rel="noreferrer"
             >
-              Download exposed GeoJSON
+              Download potential exposure GeoJSON
             </a>
           </div>
 
-          {/* Server disclaimer next to exposure results */}
-          <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
+          {/* Server disclaimer & OSM completeness / ODbL notice */}
+          <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
             <div>
-              <strong>Note:</strong> {exposureReport.disclaimer}
+              <strong>Potential exposure disclaimer:</strong> {exposureReport.disclaimer}
+              <div style={{ marginTop: '0.35rem', color: 'var(--text-secondary)' }}>
+                {exposureReport.completeness_note ||
+                  'OpenStreetMap is crowd-sourced and may be incomplete, particularly for rural buildings, unmapped roads, and smaller facilities.'}
+              </div>
+              <div style={{ marginTop: '0.25rem', fontSize: '0.8rem' }}>
+                Attribution:{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                  © OpenStreetMap contributors
+                </a>{' '}
+                (
+                <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noreferrer">
+                  ODbL 1.0
+                </a>
+                )
+              </div>
             </div>
           </div>
+
+          {/* Facility breakdown badges if present */}
+          {exposureReport.facility_counts && Object.keys(exposureReport.facility_counts).length > 0 && (
+            <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {Object.entries(exposureReport.facility_counts).map(([cat, cnt]) => (
+                <span key={cat} className="badge-nodata" style={{ textTransform: 'capitalize' }}>
+                  {cat}: {cnt} potentially exposed
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Layer Summary Cards */}
           <h3 style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
@@ -326,7 +396,7 @@ export const ExposurePage: React.FC = () => {
                     {layer.layer_type.replace('_', ' ')}
                   </span>
                   {layer.data_status === 'no_data' ? (
-                    <span className="badge-nodata" title="No features loaded inside footprint">
+                    <span className="badge-nodata" title="No reference data loaded inside footprint">
                       NO DATA
                     </span>
                   ) : (
@@ -336,21 +406,26 @@ export const ExposurePage: React.FC = () => {
 
                 {layer.data_status === 'no_data' ? (
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-                    No reference features loaded inside footprint.
+                    No data — no reference features loaded inside footprint.
                   </p>
                 ) : (
                   <div style={{ marginTop: '0.35rem', fontSize: '0.85rem' }}>
                     <div>
-                      <strong>{layer.features_exposed}</strong> of {layer.features_tested} features exposed
+                      <strong>{layer.features_exposed}</strong> of {layer.features_tested} potentially exposed
                     </div>
                     {layer.exposed_area_m2 > 0 && (
                       <div style={{ marginTop: '0.15rem', color: 'var(--text-secondary)' }}>
-                        Area: {Math.round(layer.exposed_area_m2).toLocaleString()} m²
+                        Potentially exposed area: {Math.round(layer.exposed_area_m2).toLocaleString()} m²
                       </div>
                     )}
                     {layer.exposed_length_m > 0 && (
                       <div style={{ marginTop: '0.15rem', color: 'var(--text-secondary)' }}>
-                        Length: {Math.round(layer.exposed_length_m).toLocaleString()} m
+                        Potentially exposed length: {Math.round(layer.exposed_length_m).toLocaleString()} m
+                      </div>
+                    )}
+                    {layer.extract_date && (
+                      <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        Extract date: {formatExtractDate(layer.extract_date)}
                       </div>
                     )}
                   </div>
@@ -359,13 +434,13 @@ export const ExposurePage: React.FC = () => {
             ))}
           </div>
 
-          {/* Exposed Features Table */}
+          {/* Potentially Exposed Features Table */}
           <h3 style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
-            Exposed features ({exposureReport.features.length})
+            Potentially exposed features ({exposureReport.features.length})
           </h3>
           {exposureReport.features.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', padding: '0.75rem 0' }}>
-              No reference features in analysed layers overlap with the hazard mask.
+              No reference features in analysed layers overlap with detected water outside usual water bodies.
             </p>
           ) : (
             <div className="table-container">
@@ -374,9 +449,10 @@ export const ExposurePage: React.FC = () => {
                   <tr>
                     <th>Layer</th>
                     <th>Feature name</th>
+                    <th>Category</th>
                     <th>Geometry</th>
-                    <th>Overlap value</th>
-                    <th>Exposure %</th>
+                    <th>Potential overlap</th>
+                    <th>Potential exposure %</th>
                     <th>Footprint coverage %</th>
                   </tr>
                 </thead>
@@ -387,6 +463,9 @@ export const ExposurePage: React.FC = () => {
                         {feat.layer_type.replace('_', ' ')}
                       </td>
                       <td>{feat.name || 'Unnamed feature'}</td>
+                      <td style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>
+                        {feat.facility_category || '—'}
+                      </td>
                       <td><code>{feat.geometry_type}</code></td>
                       <td>
                         {feat.measure === 'area_m2' && `${Math.round(feat.exposed_value).toLocaleString()} / ${Math.round(feat.total_value).toLocaleString()} m²`}
@@ -410,32 +489,36 @@ export const ExposurePage: React.FC = () => {
         </div>
       )}
 
-      {/* Reference Layer Upload Section */}
+      {/* Reference Layer Provenance & Team Sync/Upload Section */}
       <div className="card">
         <h2 className="card-title">
-          Manage reference layers
+          Reference map data (OpenStreetMap)
         </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-          Upload GeoJSON FeatureCollections in EPSG:4326 to populate or update reference layers
-          (roads, buildings, settlements, admin boundaries, or infrastructure).
+          Data © OpenStreetMap contributors (ODbL 1.0). OpenStreetMap may be incomplete.
         </p>
 
         {/* Existing Loaded Layers Table */}
         {layersSummary.length > 0 && (
           <div style={{ marginBottom: '1.25rem' }}>
             <h3 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-              Database layer counts
+              Database layer counts & extract dates
             </h3>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {layersSummary.map((l) => (
-                <div key={l.layer_type} className="stat-box" style={{ flex: '1 1 160px', padding: '0.65rem' }}>
+                <div key={l.layer_type} className="stat-box" style={{ flex: '1 1 170px', padding: '0.65rem' }}>
                   <div className="stat-label">{l.layer_type.replace('_', ' ')}</div>
                   <div className="stat-value" style={{ fontSize: '1.1rem' }}>
-                    {l.feature_count.toLocaleString()}
+                    {l.feature_count > 0 ? l.feature_count.toLocaleString() : 'No data'}
                   </div>
                   <div className="stat-sub">
                     {l.sources.length > 0 ? l.sources.join(', ') : 'No data'}
                   </div>
+                  {l.extract_date && (
+                    <div className="stat-sub" style={{ fontSize: '0.72rem' }}>
+                      Extract: {formatExtractDate(l.extract_date)}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -447,6 +530,57 @@ export const ExposurePage: React.FC = () => {
         {uploadSuccessMessage && (
           <div className="alert alert-success">
             {uploadSuccessMessage}
+          </div>
+        )}
+
+        {hasTeamAccess && (
+          <div
+            style={{
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--radius)',
+              padding: '0.85rem',
+              marginBottom: '1.25rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+            }}
+          >
+            <div>
+              <strong>Sync real OpenStreetMap extract (Team-only)</strong>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Fetch buildings, roads, settlements, hospitals, schools, and emergency facilities from Overpass API.
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <select
+                className="form-select"
+                value={syncAreaId}
+                onChange={(e) => setSyncAreaId(e.target.value)}
+                disabled={isSyncingOsm}
+                aria-label="OSM sync monitoring area"
+              >
+                {areas.length === 0 ? (
+                  <option value="bhopal">Bhopal, Madhya Pradesh</option>
+                ) : (
+                  areas.map((a) => (
+                    <option key={a.area_id} value={a.area_id}>
+                      {a.name}, {a.state}
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleSyncOsm}
+                disabled={isSyncingOsm}
+              >
+                {isSyncingOsm ? 'Syncing OSM...' : 'Sync OSM Extract'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -479,7 +613,7 @@ export const ExposurePage: React.FC = () => {
                 id="upload-source"
                 className="form-input"
                 type="text"
-                placeholder="e.g. OpenStreetMap contributors"
+                placeholder="e.g. © OpenStreetMap contributors (ODbL 1.0)"
                 value={uploadSource}
                 onChange={(e) => setUploadSource(e.target.value)}
                 disabled={isUploadingLayer}

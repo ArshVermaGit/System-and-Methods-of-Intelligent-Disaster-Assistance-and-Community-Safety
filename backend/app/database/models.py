@@ -210,6 +210,8 @@ class GeoFeatureModel(Base):
     name = Column(String(255), nullable=True)
     source = Column(String(255), nullable=False)
     source_feature_id = Column(String(255), nullable=False)
+    extract_date = Column(DateTime(timezone=True), nullable=True)
+    extract_provider = Column(String(255), nullable=True)
     properties = Column(JSONB, nullable=True)
     geom = Column(
         Geometry(geometry_type="GEOMETRY", srid=4326, spatial_index=True),
@@ -284,6 +286,8 @@ class ExposureLayerSummaryModel(Base):
     features_exposed = Column(Integer, nullable=False, default=0)
     exposed_area_m2 = Column(Float, nullable=False, default=0.0)
     exposed_length_m = Column(Float, nullable=False, default=0.0)
+    extract_date = Column(DateTime(timezone=True), nullable=True)
+    extract_provider = Column(String(255), nullable=True)
     computed_at = Column(
         DateTime(timezone=True),
         nullable=False,

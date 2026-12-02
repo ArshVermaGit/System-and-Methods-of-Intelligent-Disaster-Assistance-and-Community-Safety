@@ -11,6 +11,7 @@ import type {
   LayerSummary,
   LayerType,
   MonitoredArea,
+  OsmSyncResponse,
   ReviewActionRequest,
   SatelliteFetchRequest,
   SatelliteFetchResponse,
@@ -235,6 +236,18 @@ export async function uploadLayer(formData: FormData): Promise<LayerImportRespon
       'Content-Type': undefined,
     },
   });
+  return response.data;
+}
+
+export async function syncOsmLayers(
+  areaId: string,
+  layers?: LayerType[]
+): Promise<OsmSyncResponse> {
+  const response = await apiClient.post<OsmSyncResponse>(
+    '/api/layers/sync-osm',
+    { area_id: areaId, layers },
+    { timeout: 180000 }
+  );
   return response.data;
 }
 

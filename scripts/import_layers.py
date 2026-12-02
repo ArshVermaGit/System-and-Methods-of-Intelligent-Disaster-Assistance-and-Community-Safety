@@ -57,7 +57,7 @@ def import_file(
         count = import_geojson_layer(
             db=db,
             layer_type=layer_type,
-            source=source,
+            source=data.get("attribution") or source,
             geojson_data=data,
         )
 

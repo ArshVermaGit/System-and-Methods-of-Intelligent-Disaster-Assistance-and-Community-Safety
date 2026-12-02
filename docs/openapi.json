@@ -1027,10 +1027,10 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/LayerSummaryResponse"
                   },
-                  "type": "array",
                   "title": "Response Get Layers Api Layers Get"
                 }
               }
@@ -1043,17 +1043,40 @@
           "Layers"
         ],
         "summary": "Import GeoJSON Layer",
-        "description": "Upload a GeoJSON FeatureCollection in EPSG:4326 to populate a layer.",
+        "description": "Upload a GeoJSON FeatureCollection in EPSG:4326 to populate a layer (Team only).",
         "operationId": "import_layer_api_layers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_import_layer_api_layers_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1137,6 +1160,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LayerFeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/layers/sync-osm": {
+      "post": {
+        "tags": [
+          "Layers"
+        ],
+        "summary": "Sync Real OpenStreetMap Layers",
+        "description": "Fetch real buildings, roads, settlements, hospitals/schools/emergency facilities, and boundaries from Overpass API for a configured monitoring area (Team only).",
+        "operationId": "sync_osm_for_area_api_layers_sync_osm_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Team-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Team-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OsmSyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OsmSyncResponse"
                 }
               }
             }
@@ -1862,6 +1950,31 @@
             "type": "string",
             "title": "Source",
             "description": "Data provenance attribution (e.g. \u00a9 OpenStreetMap contributors)"
+          },
+          "extract_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Date",
+            "description": "Optional ISO-8601 timestamp of the map extract"
+          },
+          "extract_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Provider",
+            "description": "Optional extract provider name (e.g. OpenStreetMap Overpass API)"
           }
         },
         "type": "object",
@@ -2048,6 +2161,17 @@
             ],
             "title": "Name"
           },
+          "facility_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Category"
+          },
           "geometry_type": {
             "type": "string",
             "title": "Geometry Type"
@@ -2100,7 +2224,7 @@
           "exposure_percent"
         ],
         "title": "ExposureFeatureResult",
-        "description": "Per-feature exposure result indicating degree of hazard overlap."
+        "description": "Per-feature potential exposure result indicating degree of hazard overlap."
       },
       "ExposureLayerSummary": {
         "properties": {
@@ -2138,6 +2262,29 @@
             "title": "Exposed Length M",
             "default": 0.0
           },
+          "extract_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Date"
+          },
+          "extract_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Provider"
+          },
           "computed_at": {
             "type": "string",
             "format": "date-time",
@@ -2153,7 +2300,7 @@
           "computed_at"
         ],
         "title": "ExposureLayerSummary",
-        "description": "Aggregate exposure status for a single geographical layer."
+        "description": "Aggregate potential exposure status for a single geographical layer."
       },
       "ExposureReport": {
         "properties": {
@@ -2165,7 +2312,29 @@
           "disclaimer": {
             "type": "string",
             "title": "Disclaimer",
-            "default": "Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility."
+            "default": "Geographical overlap indicates potential exposure. It does not prove damage or inaccessibility. Overlap does not indicate structural damage, road closure, or a safe route; OpenStreetMap data may be incomplete."
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "\u00a9 OpenStreetMap contributors, licensed under the Open Data Commons Open Database License (ODbL 1.0)"
+          },
+          "completeness_note": {
+            "type": "string",
+            "title": "Completeness Note",
+            "default": "OpenStreetMap is crowd-sourced and may be incomplete, particularly for rural buildings, unmapped roads, and smaller local facilities."
+          },
+          "hazard_scope": {
+            "type": "string",
+            "title": "Hazard Scope",
+            "default": "Water outside usual water bodies (potential inundation)"
+          },
+          "facility_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Facility Counts"
           },
           "layers": {
             "items": {
@@ -2187,7 +2356,7 @@
           "assessment_id"
         ],
         "title": "ExposureReport",
-        "description": "Full exposure report for an assessment."
+        "description": "Full potential exposure report for an assessment."
       },
       "GeoJSONFeature": {
         "properties": {
@@ -2304,6 +2473,34 @@
             "type": "string",
             "title": "Source"
           },
+          "extract_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Date"
+          },
+          "extract_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Provider"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "\u00a9 OpenStreetMap contributors, licensed under the Open Data Commons Open Database License (ODbL 1.0)"
+          },
           "message": {
             "type": "string",
             "title": "Message"
@@ -2336,6 +2533,34 @@
             },
             "type": "array",
             "title": "Sources"
+          },
+          "extract_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Date"
+          },
+          "extract_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Provider"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "\u00a9 OpenStreetMap contributors, licensed under the Open Data Commons Open Database License (ODbL 1.0)"
           }
         },
         "type": "object",
@@ -2344,7 +2569,7 @@
           "feature_count"
         ],
         "title": "LayerSummaryResponse",
-        "description": "Summary of features and sources for a single layer type."
+        "description": "Summary of features, sources, and extract provenance for a single layer type."
       },
       "LegacyHealthResponse": {
         "properties": {
@@ -2501,6 +2726,104 @@
           "enabled"
         ],
         "title": "MonitoredAreaResponse"
+      },
+      "OsmSyncRequest": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id",
+            "description": "Configured monitoring area ID (e.g. 'bhopal')"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "roads",
+                    "buildings",
+                    "settlements",
+                    "admin_boundaries",
+                    "infrastructure"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers",
+            "description": "Subset of layers to fetch. Defaults to all 5 layers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_id"
+        ],
+        "title": "OsmSyncRequest",
+        "description": "Request payload for syncing real OpenStreetMap layers for a configured area."
+      },
+      "OsmSyncResponse": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name"
+          },
+          "extract_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Date"
+          },
+          "extract_provider": {
+            "type": "string",
+            "title": "Extract Provider"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "\u00a9 OpenStreetMap contributors, licensed under the Open Data Commons Open Database License (ODbL 1.0)"
+          },
+          "completeness_note": {
+            "type": "string",
+            "title": "Completeness Note",
+            "default": "OpenStreetMap is crowd-sourced and may be incomplete, particularly for rural buildings, unmapped roads, and smaller local facilities."
+          },
+          "imported_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Imported Counts"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_id",
+          "area_name",
+          "extract_provider",
+          "imported_counts"
+        ],
+        "title": "OsmSyncResponse",
+        "description": "Summary of real OpenStreetMap extract synchronization for a monitoring area."
       },
       "ReviewActionRequest": {
         "properties": {

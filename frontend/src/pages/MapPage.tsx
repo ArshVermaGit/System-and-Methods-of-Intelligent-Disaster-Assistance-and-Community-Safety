@@ -43,10 +43,10 @@ const MIN_ZOOM_FOR_LAYERS = 13;
 
 const BASE_TILE_URL =
   import.meta.env.VITE_MAP_TILE_URL ||
-  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noreferrer">ODbL 1.0</a>)';
 
 const LAYER_COLORS: Record<LayerType, string> = {
   roads: '#94a3b8',
@@ -511,6 +511,9 @@ export const MapPage: React.FC = () => {
                 </label>
               ))}
             </div>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.6rem', lineHeight: 1.4 }}>
+              Data © OpenStreetMap contributors (ODbL 1.0). Map data may be incomplete.
+            </p>
           </div>
 
           {/* Coordinate Inspector Card */}

@@ -346,18 +346,20 @@ describe('Exposure Page', () => {
       expect(screen.getAllByText('NO DATA').length).toBeGreaterThan(0);
     });
 
-    // Click Calculate Exposure
-    const computeBtn = screen.getByRole('button', { name: /calculate exposure/i });
+    // Click Calculate Potential Exposure
+    const computeBtn = screen.getByRole('button', { name: /calculate potential exposure/i });
     fireEvent.click(computeBtn);
 
     await waitFor(() => {
       expect(computeSpy).toHaveBeenCalledTimes(1);
     });
 
-    // Check mandatory disclaimer banner is present
+    // Check mandatory disclaimer, ODbL attribution, and OSM completeness notice
     expect(
       screen.getByText(/geographical overlap indicates potential exposure/i)
     ).toBeInTheDocument();
+    expect(screen.getAllByText(/ODbL 1\.0/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/may be incomplete/i).length).toBeGreaterThan(0);
   });
 });
 

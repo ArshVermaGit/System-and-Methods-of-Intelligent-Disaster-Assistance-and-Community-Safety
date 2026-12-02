@@ -34,7 +34,12 @@ from backend.app.schemas.exposure import (
     ExposureLayerSummary,
     ExposureReport,
 )
-from backend.app.schemas.layer import ALLOWED_LAYER_TYPES
+from backend.app.schemas.layer import (
+    ALLOWED_LAYER_TYPES,
+    OSM_COMPLETENESS_NOTE,
+    OSM_ODBL_ATTRIBUTION,
+)
+from backend.app.services.geospatial.osm_extract import classify_facility_category
 
 logger = logging.getLogger("nirvyx.services.exposure")
 
@@ -52,21 +57,76 @@ def _create_projector(source_crs: str, target_crs: Any) -> Any:
     return _transform_geom
 
 
+def _resolve_hazard_scope(hazard_type: str) -> str:
+    if hazard_type == "flood":
+        return "Detected water outside usual water bodies (excluding JRC permanent water)"
+    return "Detected landslide hazard mask"
+
+
+def _load_hazard_utm(assessment: AssessmentModel, to_utm: Any) -> Any:
+    """Load mask.geojson and project target hazard polygons to UTM.
+
+    For flood assessments containing JRC-separated water classes, strictly filters
+    to `water_class == "inundated_water"` so permanent water bodies are never
+    counted as flood exposure.
+    """
+    settings = get_settings()
+    candidate_paths = []
+    if assessment.result_path:
+        p_res = Path(assessment.result_path)
+        candidate_paths.append(p_res / "mask.geojson")
+        if not p_res.is_absolute():
+            candidate_paths.append(REPO_ROOT / p_res / "mask.geojson")
+            candidate_paths.append(settings.storage_path.parent / p_res / "mask.geojson")
+    candidate_paths.append(
+        settings.storage_path
+        / assessment.hazard_type
+        / str(assessment.assessment_id)
+        / "mask.geojson"
+    )
+
+    mask_geojson_path = next((p for p in candidate_paths if p.exists()), None)
+    if not mask_geojson_path:
+        return None
+
+    try:
+        with open(mask_geojson_path, "r", encoding="utf-8") as f:
+            mask_data = json.load(f)
+        features = mask_data.get("features", [])
+        if assessment.hazard_type == "flood":
+            has_water_class = any(
+                "water_class" in (feat.get("properties") or {}) for feat in features
+            )
+            if has_water_class:
+                features = [
+                    feat
+                    for feat in features
+                    if (feat.get("properties") or {}).get("water_class") == "inundated_water"
+                ]
+
+        hazard_shapes = [shape(feat["geometry"]) for feat in features if feat.get("geometry")]
+        if not hazard_shapes:
+            return None
+
+        hazard_geom = unary_union(hazard_shapes)
+        if hazard_geom.is_empty:
+            return None
+        return to_utm(hazard_geom)
+    except Exception as exc:
+        logger.warning(
+            "Could not load mask.geojson for assessment '%s': %s",
+            assessment.assessment_id,
+            exc,
+        )
+        return None
+
+
 def run_exposure_analysis(
     db: Session,
     assessment_id: uuid.UUID,
     layers: Optional[List[str]] = None,
 ) -> ExposureReport:
-    """Execute exposure analysis for an assessment across specified or all layers.
-
-    1. Validates assessment status is 'completed' and is georeferenced.
-    2. Loads footprint and dissolved hazard mask geometry.
-    3. Projects to local UTM CRS for metric calculations.
-    4. Selects candidate intersecting features with PostGIS ST_Intersects.
-    5. Calculates overlap values, coverage %, and exposure %.
-    6. Persists exposure results and layer summaries in one transaction.
-    """
-    # 1. Fetch assessment
+    """Execute potential exposure analysis over non-permanent hazard polygons and OSM layers."""
     stmt = select(
         AssessmentModel,
         func.ST_AsGeoJSON(AssessmentModel.location).label("footprint_geojson"),
@@ -89,72 +149,35 @@ def run_exposure_analysis(
             "Exposure analysis requires a spatial reference and footprint."
         )
 
-    # Determine layers to analyse
     target_layers = layers if layers is not None else ALLOWED_LAYER_TYPES
     target_layers = [lyr for lyr in target_layers if lyr in ALLOWED_LAYER_TYPES]
 
-    # 2. Parse footprint geometry (EPSG:4326)
     footprint_dict = json.loads(footprint_geojson)
     footprint_geom = shape(footprint_dict)
 
-    # Estimate accurate UTM CRS for metric measurements
     gdf_footprint = gpd.GeoDataFrame(geometry=[footprint_geom], crs="EPSG:4326")
     utm_crs = gdf_footprint.estimate_utm_crs()
 
     to_utm = _create_projector("EPSG:4326", utm_crs)
     footprint_utm = to_utm(footprint_geom)
-
-    # 3. Load hazard mask geometry (EPSG:4326) from disk or summary
-    hazard_utm = None
-    settings = get_settings()
-    mask_geojson_path = None
-    candidate_paths = []
-    if assessment.result_path:
-        p_res = Path(assessment.result_path)
-        candidate_paths.append(p_res / "mask.geojson")
-        if not p_res.is_absolute():
-            candidate_paths.append(REPO_ROOT / p_res / "mask.geojson")
-            candidate_paths.append(settings.storage_path.parent / p_res / "mask.geojson")
-    candidate_paths.append(
-        settings.storage_path
-        / assessment.hazard_type
-        / str(assessment.assessment_id)
-        / "mask.geojson"
-    )
-
-    for p in candidate_paths:
-        if p.exists():
-            mask_geojson_path = p
-            break
-
-    if mask_geojson_path and mask_geojson_path.exists():
-        try:
-            with open(mask_geojson_path, "r", encoding="utf-8") as f:
-                mask_data = json.load(f)
-            features = mask_data.get("features", [])
-            hazard_shapes = [shape(feat["geometry"]) for feat in features if feat.get("geometry")]
-            if hazard_shapes:
-                hazard_geom = unary_union(hazard_shapes)
-                if not hazard_geom.is_empty:
-                    hazard_utm = to_utm(hazard_geom)
-        except Exception as exc:
-            logger.warning(f"Could not load mask.geojson for assessment '{assessment_id}': {exc}")
-            hazard_utm = None
+    hazard_utm = _load_hazard_utm(assessment, to_utm)
 
     now = datetime.now(timezone.utc)
     all_summary_models: List[ExposureLayerSummaryModel] = []
     all_result_models: List[ExposureResultModel] = []
     report_features: List[ExposureFeatureResult] = []
     report_summaries: List[ExposureLayerSummary] = []
+    facility_counts: Dict[str, int] = {}
     footprint_wkt = footprint_geom.wkt
 
-    # 4. Iterate over target layers
     for lyr in target_layers:
-        # Spatial candidate selection using indexed ST_Intersects
         candidate_stmt = select(
             GeoFeatureModel.id,
             GeoFeatureModel.name,
             GeoFeatureModel.layer_type,
+            GeoFeatureModel.properties,
+            GeoFeatureModel.extract_date,
+            GeoFeatureModel.extract_provider,
             func.ST_GeometryType(GeoFeatureModel.geom).label("geom_type"),
             func.ST_AsGeoJSON(GeoFeatureModel.geom).label("geojson"),
         ).where(
@@ -167,7 +190,6 @@ def run_exposure_analysis(
         candidate_rows = db.execute(candidate_stmt).all()
 
         if not candidate_rows:
-            # no_data status per CONTRACTS.md Section 3
             summary_model = ExposureLayerSummaryModel(
                 assessment_id=assessment_id,
                 layer_type=lyr,
@@ -176,6 +198,8 @@ def run_exposure_analysis(
                 features_exposed=0,
                 exposed_area_m2=0.0,
                 exposed_length_m=0.0,
+                extract_date=None,
+                extract_provider=None,
                 computed_at=now,
             )
             all_summary_models.append(summary_model)
@@ -187,12 +211,18 @@ def run_exposure_analysis(
                     features_exposed=0,
                     exposed_area_m2=0.0,
                     exposed_length_m=0.0,
+                    extract_date=None,
+                    extract_provider=None,
                     computed_at=now,
                 )
             )
             continue
 
-        # Layer has features inside the footprint -> data_status = analysed
+        extract_dates = [r.extract_date for r in candidate_rows if r.extract_date is not None]
+        layer_extract_date = max(extract_dates) if extract_dates else None
+        extract_providers = [r.extract_provider for r in candidate_rows if r.extract_provider]
+        layer_extract_provider = extract_providers[0] if extract_providers else None
+
         features_tested = len(candidate_rows)
         features_exposed = 0
         layer_exposed_area = 0.0
@@ -201,6 +231,9 @@ def run_exposure_analysis(
         for r in candidate_rows:
             fid = r.id
             fname = r.name
+            props = r.properties or {}
+            facility_cat = props.get("facility_category") or classify_facility_category(props)
+
             feat_geom_4326 = shape(json.loads(r.geojson))
             feat_geom_utm = to_utm(feat_geom_4326)
 
@@ -214,17 +247,14 @@ def run_exposure_analysis(
                 measure = "area_m2"
                 total_val = float(feat_geom_utm.area)
                 if total_val > 0.0:
-                    # Coverage %: share of feature inside the analysed raster footprint
                     inter_footprint = feat_geom_utm.intersection(footprint_utm)
                     cov_area = float(inter_footprint.area) if not inter_footprint.is_empty else 0.0
                     coverage_pct = min(100.0, max(0.0, (cov_area / total_val) * 100.0))
 
                     if hazard_utm is not None and not hazard_utm.is_empty:
                         inter_hazard = feat_geom_utm.intersection(hazard_utm)
-                        # Touching-only contact produces 0 area overlap -> not exposed
                         exposed_val = float(inter_hazard.area) if not inter_hazard.is_empty else 0.0
 
-                    # Exposure threshold: > 1e-4 m2
                     if exposed_val > 1e-4:
                         is_exposed = True
                         exposure_pct = min(100.0, max(0.0, (exposed_val / total_val) * 100.0))
@@ -241,7 +271,6 @@ def run_exposure_analysis(
 
                     if hazard_utm is not None and not hazard_utm.is_empty:
                         inter_hazard = feat_geom_utm.intersection(hazard_utm)
-                        # Touching-only contact produces 0 length overlap -> not exposed
                         exposed_val = (
                             float(inter_hazard.length) if not inter_hazard.is_empty else 0.0
                         )
@@ -270,7 +299,6 @@ def run_exposure_analysis(
                     exposure_pct = 0.0
                     is_exposed = False
             else:
-                # Fallback for unexpected types
                 measure = "point"
                 total_val = 1.0
                 exposed_val = 0.0
@@ -278,7 +306,6 @@ def run_exposure_analysis(
                 coverage_pct = 100.0
                 is_exposed = False
 
-            # Create exposure result model
             result_model = ExposureResultModel(
                 assessment_id=assessment_id,
                 layer_type=lyr,
@@ -295,13 +322,15 @@ def run_exposure_analysis(
             )
             all_result_models.append(result_model)
 
-            # Contract: report features lists exposed features only
             if is_exposed:
+                if facility_cat:
+                    facility_counts[facility_cat] = facility_counts.get(facility_cat, 0) + 1
                 report_features.append(
                     ExposureFeatureResult(
                         feature_id=fid,
                         layer_type=lyr,
                         name=fname,
+                        facility_category=facility_cat,
                         geometry_type=gtype,
                         measure=measure,  # type: ignore[arg-type]
                         total_value=round(total_val, 2),
@@ -320,6 +349,8 @@ def run_exposure_analysis(
             features_exposed=features_exposed,
             exposed_area_m2=round(layer_exposed_area, 2),
             exposed_length_m=round(layer_exposed_length, 2),
+            extract_date=layer_extract_date,
+            extract_provider=layer_extract_provider,
             computed_at=now,
         )
         all_summary_models.append(summary_model)
@@ -331,11 +362,12 @@ def run_exposure_analysis(
                 features_exposed=features_exposed,
                 exposed_area_m2=round(layer_exposed_area, 2),
                 exposed_length_m=round(layer_exposed_length, 2),
+                extract_date=layer_extract_date,
+                extract_provider=layer_extract_provider,
                 computed_at=now,
             )
         )
 
-    # 5. Persist in one single transaction (recompute replaces old rows for target_layers)
     db.execute(
         delete(ExposureResultModel).where(
             ExposureResultModel.assessment_id == assessment_id,
@@ -356,6 +388,10 @@ def run_exposure_analysis(
     return ExposureReport(
         assessment_id=assessment_id,
         disclaimer=DEFAULT_EXPOSURE_DISCLAIMER,
+        attribution=OSM_ODBL_ATTRIBUTION,
+        completeness_note=OSM_COMPLETENESS_NOTE,
+        hazard_scope=_resolve_hazard_scope(assessment.hazard_type),
+        facility_counts=facility_counts,
         layers=report_summaries,
         features=report_features,
     )
@@ -365,8 +401,7 @@ def get_exposure_report(
     db: Session,
     assessment_id: uuid.UUID,
 ) -> ExposureReport:
-    """Retrieve existing exposure report from database or raise errors if missing/incomplete."""
-    # Check assessment existence and status
+    """Retrieve existing potential exposure report from database."""
     assessment = db.get(AssessmentModel, assessment_id)
     if not assessment:
         raise NotFoundError(f"Assessment '{assessment_id}' not found.")
@@ -379,7 +414,6 @@ def get_exposure_report(
     if not assessment.is_georeferenced:
         raise NotGeoreferencedError(f"Assessment '{assessment_id}' is not georeferenced.")
 
-    # Fetch summaries
     summary_stmt = (
         select(ExposureLayerSummaryModel)
         .where(ExposureLayerSummaryModel.assessment_id == assessment_id)
@@ -387,16 +421,16 @@ def get_exposure_report(
     )
     summary_rows = db.execute(summary_stmt).scalars().all()
 
-    # Fetch exposed features only per contract
     features_stmt = (
-        select(ExposureResultModel)
+        select(ExposureResultModel, GeoFeatureModel.properties)
+        .outerjoin(GeoFeatureModel, ExposureResultModel.feature_id == GeoFeatureModel.id)
         .where(
             ExposureResultModel.assessment_id == assessment_id,
             ExposureResultModel.is_exposed.is_(True),
         )
         .order_by(ExposureResultModel.layer_type.asc(), ExposureResultModel.id.asc())
     )
-    feature_rows = db.execute(features_stmt).scalars().all()
+    feature_rows = db.execute(features_stmt).all()
 
     summaries = [
         ExposureLayerSummary(
@@ -406,30 +440,43 @@ def get_exposure_report(
             features_exposed=s.features_exposed,
             exposed_area_m2=s.exposed_area_m2,
             exposed_length_m=s.exposed_length_m,
+            extract_date=s.extract_date,
+            extract_provider=s.extract_provider,
             computed_at=s.computed_at,
         )
         for s in summary_rows
     ]
 
-    features = [
-        ExposureFeatureResult(
-            feature_id=f.feature_id,
-            layer_type=f.layer_type,
-            name=f.feature_name,
-            geometry_type=f.geometry_type,
-            measure=f.measure,  # type: ignore[arg-type]
-            total_value=f.total_value,
-            exposed_value=f.exposed_value,
-            exposure_percent=f.exposure_percent,
-            coverage_percent=f.coverage_percent,
-            is_exposed=f.is_exposed,
+    facility_counts: Dict[str, int] = {}
+    features: List[ExposureFeatureResult] = []
+    for f, props in feature_rows:
+        props_dict = props or {}
+        facility_cat = props_dict.get("facility_category") or classify_facility_category(props_dict)
+        if facility_cat:
+            facility_counts[facility_cat] = facility_counts.get(facility_cat, 0) + 1
+        features.append(
+            ExposureFeatureResult(
+                feature_id=f.feature_id,
+                layer_type=f.layer_type,
+                name=f.feature_name,
+                facility_category=facility_cat,
+                geometry_type=f.geometry_type,
+                measure=f.measure,  # type: ignore[arg-type]
+                total_value=f.total_value,
+                exposed_value=f.exposed_value,
+                exposure_percent=f.exposure_percent,
+                coverage_percent=f.coverage_percent,
+                is_exposed=f.is_exposed,
+            )
         )
-        for f in feature_rows
-    ]
 
     return ExposureReport(
         assessment_id=assessment_id,
         disclaimer=DEFAULT_EXPOSURE_DISCLAIMER,
+        attribution=OSM_ODBL_ATTRIBUTION,
+        completeness_note=OSM_COMPLETENESS_NOTE,
+        hazard_scope=_resolve_hazard_scope(assessment.hazard_type),
+        facility_counts=facility_counts,
         layers=summaries,
         features=features,
     )
@@ -439,7 +486,7 @@ def get_exposure_geojson(
     db: Session,
     assessment_id: uuid.UUID,
 ) -> Dict[str, Any]:
-    """Retrieve exposed features as a GeoJSON FeatureCollection."""
+    """Retrieve potentially exposed features as a GeoJSON FeatureCollection."""
     assessment = db.get(AssessmentModel, assessment_id)
     if not assessment:
         raise NotFoundError(f"Assessment '{assessment_id}' not found.")
@@ -484,11 +531,13 @@ def get_exposure_geojson(
                     "exposure_percent": exp.exposure_percent,
                     "coverage_percent": exp.coverage_percent,
                     "is_exposed": exp.is_exposed,
+                    "exposure_label": "potential_exposure",
                 },
             }
         )
 
     return {
         "type": "FeatureCollection",
+        "attribution": OSM_ODBL_ATTRIBUTION,
         "features": features_json,
     }

@@ -81,7 +81,7 @@ def exposure_client(exposure_db_session: Session) -> Generator[TestClient, None,
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Team-Key": get_settings().TEAM_API_KEY})
     try:
         yield client
     finally:
