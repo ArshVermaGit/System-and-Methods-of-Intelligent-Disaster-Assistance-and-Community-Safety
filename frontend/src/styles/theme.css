@@ -82,6 +82,39 @@ body {
   width: 100%;
 }
 
+/* Persistent Emergency Bar */
+.emergency-bar {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.emergency-bar-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #b91c1c;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.emergency-bar-call:hover {
+  background: #991b1b;
+}
+
 /* ==========================================================================
    Navigation Bar
    ========================================================================== */

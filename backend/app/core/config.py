@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     COPERNICUS_BACKSCATTER_VERIFIED: bool = False
     SATELLITE_AUTOMATION_ENABLED: bool = False
 
+    # Official Information & Alerts (NDMA SACHET, staleness config)
+    SACHET_RSS_URL: str = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
+    SACHET_CACHE_TTL_SECONDS: int = 300
+    SACHET_MAX_ITEMS: int = 40
+    OBSERVATION_STALENESS_DAYS: int = 14
+
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def parse_allowed_origins(cls, value: Union[str, List[str]]) -> List[str]:

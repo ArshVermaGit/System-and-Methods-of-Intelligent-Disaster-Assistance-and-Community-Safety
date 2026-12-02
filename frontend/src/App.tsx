@@ -10,6 +10,10 @@ import { AssessmentDetailPage } from './pages/AssessmentDetailPage';
 import { ExposurePage } from './pages/ExposurePage';
 import { MapPage } from './pages/MapPage';
 import { SystemInfoPage } from './pages/SystemInfoPage';
+import { AlertsPage } from './pages/AlertsPage';
+import { SafetyPage } from './pages/SafetyPage';
+import { HelplinesPage } from './pages/HelplinesPage';
+import { AboutPage } from './pages/AboutPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export const App: React.FC = () => {
@@ -18,6 +22,10 @@ export const App: React.FC = () => {
       <Layout>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/safety" element={<SafetyPage />} />
+          <Route path="/helplines" element={<HelplinesPage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="/flood" element={<FloodPage />} />
           <Route path="/landslide" element={<LandslidePage />} />
           <Route path="/history" element={<HistoryPage />} />

@@ -23,6 +23,14 @@ export const Navbar: React.FC = () => {
         </li>
         <li>
           <NavLink
+            to="/alerts"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            Alerts
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
             to="/flood"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
@@ -59,6 +67,30 @@ export const Navbar: React.FC = () => {
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             History
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/safety"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            Safety
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/helplines"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            Helplines
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/about"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            About
           </NavLink>
         </li>
         <li>

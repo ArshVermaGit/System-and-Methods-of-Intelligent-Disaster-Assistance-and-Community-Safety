@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.core.config import get_settings
 from backend.app.core.errors import register_error_handlers
 from backend.app.core.logging import setup_logging
-from backend.app.routes import assessments, health, layers, predict, satellite, system
+from backend.app.routes import assessments, health, layers, official, predict, satellite, system
 
 
 def create_app() -> FastAPI:
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(predict.router)
     app.include_router(layers.router)
     app.include_router(satellite.router)
+    app.include_router(official.router)
 
     return app
 

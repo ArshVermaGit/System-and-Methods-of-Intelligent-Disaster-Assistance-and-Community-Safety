@@ -1332,6 +1332,109 @@
           }
         }
       }
+    },
+    "/api/official/alerts": {
+      "get": {
+        "tags": [
+          "Official Information"
+        ],
+        "summary": "Get Official NDMA SACHET Alerts",
+        "description": "Fetch active CAP 1.2 alerts from NDMA SACHET with ETag (If-None-Match) caching, expiry filtering, Update/Cancel resolution, and explicit failure reporting.",
+        "operationId": "get_official_alerts_api_official_alerts_get",
+        "parameters": [
+          {
+            "name": "area_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monitored area ID to filter alerts by (ignored if scope='all')",
+              "default": "bhopal",
+              "title": "Area Id"
+            },
+            "description": "Monitored area ID to filter alerts by (ignored if scope='all')"
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "area",
+                "all"
+              ],
+              "type": "string",
+              "description": "Return alerts matching the selected monitoring area or all India active CAP alerts",
+              "default": "area",
+              "title": "Scope"
+            },
+            "description": "Return alerts matching the selected monitoring area or all India active CAP alerts"
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Bypass local TTL cache and revalidate against SACHET with If-None-Match",
+              "default": false,
+              "title": "Refresh"
+            },
+            "description": "Bypass local TTL cache and revalidate against SACHET with If-None-Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialAlertsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/official/info": {
+      "get": {
+        "tags": [
+          "Official Information"
+        ],
+        "summary": "Get Official Helplines, Portals & Safety Guidance",
+        "description": "Returns verified helplines, official agency links (NDMA SACHET, IMD, CWC, GSI), summarised safety guidance with last-checked dates, and flood evaluation status.",
+        "operationId": "get_official_info_api_official_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2406,6 +2509,66 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HelplineEntry": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "tel_href": {
+            "type": "string",
+            "title": "Tel Href"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "secondary_source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Source Url"
+          },
+          "last_checked": {
+            "type": "string",
+            "title": "Last Checked"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "tel_href",
+          "service",
+          "region",
+          "source_name",
+          "source_url",
+          "last_checked"
+        ],
+        "title": "HelplineEntry",
+        "description": "Verified emergency helpline number entry."
+      },
       "InputSpec": {
         "properties": {
           "format": {
@@ -2727,6 +2890,429 @@
         ],
         "title": "MonitoredAreaResponse"
       },
+      "OfficialAlertItem": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "msg_type": {
+            "type": "string",
+            "title": "Msg Type"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "certainty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certainty"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective"
+          },
+          "onset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "instruction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instruction"
+          },
+          "area_desc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Area Desc"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identifier",
+          "sender",
+          "status",
+          "msg_type",
+          "headline",
+          "source_url"
+        ],
+        "title": "OfficialAlertItem",
+        "description": "Individual official CAP 1.2 alert from NDMA SACHET."
+      },
+      "OfficialAlertsResponse": {
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "title": "Source Name",
+            "default": "NDMA SACHET CAP Feed"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
+          },
+          "portal_url": {
+            "type": "string",
+            "title": "Portal Url",
+            "default": "https://sachet.ndma.gov.in/About"
+          },
+          "feed_status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Feed Status"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "area_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Name"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "area",
+              "all"
+            ],
+            "title": "Scope",
+            "default": "area"
+          },
+          "last_checked": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Checked"
+          },
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "active_count": {
+            "type": "integer",
+            "title": "Active Count",
+            "default": 0
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialAlertItem"
+            },
+            "type": "array",
+            "title": "Alerts"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "official_portals": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialPortalLink"
+            },
+            "type": "array",
+            "title": "Official Portals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed_status",
+          "last_checked"
+        ],
+        "title": "OfficialAlertsResponse",
+        "description": "Response envelope for NDMA SACHET official alerts endpoint."
+      },
+      "OfficialInfoResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "last_checked": {
+            "type": "string",
+            "title": "Last Checked"
+          },
+          "helplines": {
+            "items": {
+              "$ref": "#/components/schemas/HelplineEntry"
+            },
+            "type": "array",
+            "title": "Helplines"
+          },
+          "official_portals": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialPortalLink"
+            },
+            "type": "array",
+            "title": "Official Portals"
+          },
+          "safety_sections": {
+            "items": {
+              "$ref": "#/components/schemas/SafetySection"
+            },
+            "type": "array",
+            "title": "Safety Sections"
+          },
+          "flood_evaluation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flood Evaluation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "last_checked",
+          "helplines",
+          "official_portals",
+          "safety_sections"
+        ],
+        "title": "OfficialInfoResponse",
+        "description": "Combined versioned official helplines, safety guidance, portals, and model evaluation."
+      },
+      "OfficialPortalLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "secondary_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Url"
+          },
+          "feed_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed Url"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "live_feed",
+              "link_only"
+            ],
+            "title": "Access Mode"
+          },
+          "coverage_note": {
+            "type": "string",
+            "title": "Coverage Note"
+          },
+          "last_checked": {
+            "type": "string",
+            "title": "Last Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "url",
+          "access_mode",
+          "coverage_note",
+          "last_checked"
+        ],
+        "title": "OfficialPortalLink",
+        "description": "Verified external official disaster agency portal link."
+      },
       "OsmSyncRequest": {
         "properties": {
           "area_id": {
@@ -2868,6 +3454,95 @@
         "type": "object",
         "title": "ReviewActionRequest",
         "description": "Payload for publishing or withdrawing an assessment."
+      },
+      "SafetyGroup": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "items"
+        ],
+        "title": "SafetyGroup"
+      },
+      "SafetySection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary_label": {
+            "type": "string",
+            "title": "Summary Label"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SafetySourceLink"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "last_checked": {
+            "type": "string",
+            "title": "Last Checked"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary_label",
+          "sources",
+          "last_checked",
+          "review_status",
+          "groups"
+        ],
+        "title": "SafetySection",
+        "description": "Summarised safety guidance backed by official source URL and review date."
+      },
+      "SafetySourceLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "SafetySourceLink"
       },
       "SatelliteFetchRequest": {
         "properties": {

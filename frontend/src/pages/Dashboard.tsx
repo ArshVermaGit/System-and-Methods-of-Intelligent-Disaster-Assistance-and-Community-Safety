@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useSystemStatus } from '../lib/SystemStatusContext';
-import { fetchAssessments, fetchMonitoredAreas } from '../lib/api';
-import type { Assessment, MonitoredArea } from '../types/api';
+import { fetchAssessments, fetchMonitoredAreas, fetchOfficialAlerts } from '../lib/api';
+import { formatIST, formatAge } from '../lib/formatDate';
+import type { Assessment, MonitoredArea, OfficialAlertsResponse } from '../types/api';
 
 type CountState = number | 'Unavailable' | 'Checking';
 
@@ -17,11 +18,37 @@ export const Dashboard: React.FC = () => {
   const [landslideCount, setLandslideCount] = useState<CountState>('Checking');
   const [recentError, setRecentError] = useState(false);
 
+  const [alertsResp, setAlertsResp] = useState<OfficialAlertsResponse | null>(null);
+  const [alertsLoading, setAlertsLoading] = useState(true);
+  const [alertsError, setAlertsError] = useState(false);
+
   useEffect(() => {
     fetchMonitoredAreas()
       .then((data) => setAreas(data))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadAlerts() {
+      try {
+        const res = await fetchOfficialAlerts(selectedAreaId || 'bhopal', 'area');
+        if (ignore) return;
+        setAlertsResp(res);
+        setAlertsError(false);
+        setAlertsLoading(false);
+      } catch {
+        if (ignore) return;
+        setAlertsResp(null);
+        setAlertsError(true);
+        setAlertsLoading(false);
+      }
+    }
+    loadAlerts();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedAreaId]);
 
   useEffect(() => {
     let ignore = false;
@@ -104,6 +131,70 @@ export const Dashboard: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* Official alerts first — Section 9 ordering */}
+      <section className="card" aria-label="Official alerts">
+        <div className="card-title">
+          <h2>Official alerts (NDMA SACHET)</h2>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link to="/alerts" className="btn btn-secondary btn-sm">
+              All official alerts
+            </Link>
+            <Link to="/safety" className="btn btn-secondary btn-sm">
+              Safety guides
+            </Link>
+            <Link to="/helplines" className="btn btn-secondary btn-sm">
+              Helplines
+            </Link>
+          </div>
+        </div>
+        {alertsLoading ? (
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            Checking NDMA SACHET official alert feed...
+          </div>
+        ) : alertsError || !alertsResp || alertsResp.feed_status === 'unavailable' ? (
+          <div className="alert alert-warning" style={{ marginBottom: 0 }}>
+            <strong>Information unavailable, check the official source.</strong>{' '}
+            {alertsResp?.error_message ? `${alertsResp.error_message} ` : ''}
+            <a
+              href={alertsResp?.portal_url || 'https://sachet.ndma.gov.in/About'}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'inherit', fontWeight: 700, textDecoration: 'underline' }}
+            >
+              NDMA SACHET Official Website ↗
+            </a>
+          </div>
+        ) : alertsResp.alerts.length === 0 ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            No active NDMA SACHET CAP alerts matching this monitored area.{' '}
+            <Link to="/alerts" style={{ fontWeight: 600 }}>
+              View nationwide alerts or official IMD/CWC/GSI portals →
+            </Link>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            {alertsResp.alerts.slice(0, 3).map((alert) => (
+              <div
+                key={alert.identifier}
+                style={{
+                  padding: '0.65rem 0.85rem',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: '#fafbfc',
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{alert.headline}</div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                  <strong>Area:</strong> {alert.area_desc} · <strong>Issued:</strong>{' '}
+                  {formatIST(alert.effective || alert.sent)} · <strong>Expires:</strong>{' '}
+                  {formatIST(alert.expires)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Warning banner when no recent published observation exists */}
       {connectionState === 'connected' &&
@@ -253,7 +344,12 @@ export const Dashboard: React.FC = () => {
                         {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                       </span>
                     </td>
-                    <td>{new Date(item.created_at).toLocaleString()}</td>
+                    <td>
+                      <div>{formatIST(item.created_at)}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        {formatAge(item.created_at)}
+                      </div>
+                    </td>
                     <td>
                       <Link
                         to={`/history/${item.assessment_id}`}
