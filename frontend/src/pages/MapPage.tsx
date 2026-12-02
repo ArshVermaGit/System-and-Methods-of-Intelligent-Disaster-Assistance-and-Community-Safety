@@ -325,6 +325,12 @@ export const MapPage: React.FC = () => {
         <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Map</h1>
       </div>
 
+      {assessments.length === 0 && !error && (
+        <div className="alert alert-warning" style={{ marginBottom: '0.25rem' }}>
+          <strong>No recent observation for this area. This does not mean the area is safe.</strong>
+        </div>
+      )}
+
       <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
       {/* Main Layout: Sidebar Stacks Above Map on Narrow Screens */}

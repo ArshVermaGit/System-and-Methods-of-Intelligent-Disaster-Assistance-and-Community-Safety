@@ -80,6 +80,21 @@ class UnsupportedFormatError(AppError):
         )
 
 
+# 401 Error
+class UnauthorizedError(AppError):
+    def __init__(
+        self,
+        message: str = "Unauthorized: valid team credentials required.",
+        details: Optional[Dict[str, Any]] = None,
+    ):
+        super().__init__(
+            code="UNAUTHORIZED",
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
+        )
+
+
 # 413 Error
 class FileTooLargeError(AppError):
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):

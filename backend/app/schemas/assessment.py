@@ -50,6 +50,16 @@ class AssessmentErrorInfo(BaseModel):
     message: str
 
 
+class ReviewActionRequest(BaseModel):
+    """Payload for publishing or withdrawing an assessment."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    reviewer: Optional[str] = Field(None, max_length=128)
+    reviewer_name: Optional[str] = Field("NIRVYX Team Member", max_length=128)
+    reason: Optional[str] = Field(None, max_length=512)
+
+
 class AssessmentResponse(BaseModel):
     """Full assessment record representation matching CONTRACTS.md Section 3."""
 
@@ -58,6 +68,17 @@ class AssessmentResponse(BaseModel):
     assessment_id: uuid.UUID
     hazard_type: Literal["flood", "landslide"]
     status: Literal["processing", "completed", "failed"]
+    publication_status: Literal["pending_review", "published", "withdrawn"] = "pending_review"
+    product_id: Optional[str] = None
+    orbit_direction: Optional[str] = None
+    processing_settings: Optional[Dict[str, Any]] = None
+    area_id: Optional[str] = None
+    published_at: Optional[datetime] = None
+    published_by: Optional[str] = None
+    withdrawn_at: Optional[datetime] = None
+    withdrawn_by: Optional[str] = None
+    withdrawal_reason: Optional[str] = None
+    copernicus_credit: Optional[str] = None
     source_name: str
     acquisition_time: Optional[datetime] = None
     processing_time: datetime

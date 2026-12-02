@@ -90,6 +90,17 @@ def model_to_response(
         assessment_id=model.assessment_id,
         hazard_type=model.hazard_type,  # type: ignore[arg-type]
         status=model.status,  # type: ignore[arg-type]
+        publication_status=getattr(model, "publication_status", "pending_review"),  # type: ignore[arg-type]
+        product_id=getattr(model, "product_id", None),
+        orbit_direction=getattr(model, "orbit_direction", None),
+        processing_settings=getattr(model, "processing_settings", None),
+        area_id=getattr(model, "area_id", None),
+        published_at=getattr(model, "published_at", None),
+        published_by=getattr(model, "published_by", None),
+        withdrawn_at=getattr(model, "withdrawn_at", None),
+        withdrawn_by=getattr(model, "withdrawn_by", None),
+        withdrawal_reason=getattr(model, "withdrawal_reason", None),
+        copernicus_credit=getattr(model, "copernicus_credit", None),
         source_name=model.source_name,
         acquisition_time=model.acquisition_time,
         processing_time=model.processing_time,
@@ -133,6 +144,8 @@ def list_assessments(
     db: Session,
     hazard_type: Optional[str] = None,
     status: Optional[str] = None,
+    publication_status: Optional[str] = None,
+    area_id: Optional[str] = None,
     limit: int = 20,
     offset: int = 0,
 ) -> Tuple[List[AssessmentResponse], int]:
@@ -146,6 +159,10 @@ def list_assessments(
         base_filter.append(AssessmentModel.hazard_type == hazard_type)
     if status:
         base_filter.append(AssessmentModel.status == status)
+    if publication_status:
+        base_filter.append(AssessmentModel.publication_status == publication_status)
+    if area_id:
+        base_filter.append(AssessmentModel.area_id == area_id)
 
     count_stmt = select(func.count(AssessmentModel.assessment_id))
     if base_filter:

@@ -59,6 +59,25 @@ class Settings(BaseSettings):
     PERMANENT_WATER_OCCURRENCE_THRESHOLD: int = 80
     PERMANENT_WATER_DATA_DIR: str = "data/permanent_water"
 
+    # Team Authentication & Authorization
+    TEAM_API_KEY: str = "nirvyx-team-dev-secret-key-2026"
+
+    # Copernicus Data Space Ecosystem (Sentinel Hub API)
+    COPERNICUS_CLIENT_ID: Optional[str] = None
+    COPERNICUS_CLIENT_SECRET: Optional[str] = None
+    COPERNICUS_TOKEN_URL: str = (
+        "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+    )
+    COPERNICUS_SH_PROCESS_URL: str = "https://sh.dataspace.copernicus.eu/api/v1/process"
+    COPERNICUS_SH_CATALOG_URL: str = (
+        "https://sh.dataspace.copernicus.eu/api/v1/catalog/1.0.0/search"
+    )
+    COPERNICUS_DATA_CREDIT: str = (
+        "Contains modified Copernicus Sentinel data [2026] processed by NIRVYX"
+    )
+    COPERNICUS_BACKSCATTER_VERIFIED: bool = False
+    SATELLITE_AUTOMATION_ENABLED: bool = False
+
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def parse_allowed_origins(cls, value: Union[str, List[str]]) -> List[str]:

@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useSystemStatus } from '../lib/SystemStatusContext';
-import { fetchAssessments } from '../lib/api';
-import type { Assessment } from '../types/api';
+import { fetchAssessments, fetchMonitoredAreas } from '../lib/api';
+import type { Assessment, MonitoredArea } from '../types/api';
 
 type CountState = number | 'Unavailable' | 'Checking';
 
 export const Dashboard: React.FC = () => {
   const { connectionState, systemInfo, refresh } = useSystemStatus();
 
+  const [areas, setAreas] = useState<MonitoredArea[]>([]);
+  const [selectedAreaId, setSelectedAreaId] = useState<string>('');
   const [recentAssessments, setRecentAssessments] = useState<Assessment[] | null>(null);
   const [totalCount, setTotalCount] = useState<CountState>('Checking');
   const [floodCount, setFloodCount] = useState<CountState>('Checking');
@@ -16,14 +18,21 @@ export const Dashboard: React.FC = () => {
   const [recentError, setRecentError] = useState(false);
 
   useEffect(() => {
+    fetchMonitoredAreas()
+      .then((data) => setAreas(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     let ignore = false;
     if (connectionState === 'connected') {
       async function fetchDashboardData() {
         try {
+          const areaFilter = selectedAreaId ? { area_id: selectedAreaId } : {};
           const [recentRes, floodRes, landslideRes] = await Promise.all([
-            fetchAssessments({ limit: 5 }),
-            fetchAssessments({ hazard_type: 'flood', limit: 1 }),
-            fetchAssessments({ hazard_type: 'landslide', limit: 1 }),
+            fetchAssessments({ ...areaFilter, limit: 5 }),
+            fetchAssessments({ ...areaFilter, hazard_type: 'flood', limit: 1 }),
+            fetchAssessments({ ...areaFilter, hazard_type: 'landslide', limit: 1 }),
           ]);
           if (ignore) return;
           setRecentAssessments(recentRes.items);
@@ -45,7 +54,7 @@ export const Dashboard: React.FC = () => {
     return () => {
       ignore = true;
     };
-  }, [connectionState]);
+  }, [connectionState, selectedAreaId]);
 
   const displayTotal = connectionState === 'unreachable' ? 'Unavailable' : totalCount;
   const displayFlood = connectionState === 'unreachable' ? 'Unavailable' : floodCount;
@@ -73,7 +82,38 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '1.25rem' }}>Dashboard</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Dashboard</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <label htmlFor="dashboard-area-filter" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            Monitoring Area:
+          </label>
+          <select
+            id="dashboard-area-filter"
+            className="form-select"
+            value={selectedAreaId}
+            onChange={(e) => setSelectedAreaId(e.target.value)}
+            style={{ minWidth: '180px' }}
+          >
+            <option value="">All Monitored Areas</option>
+            {areas.map((area) => (
+              <option key={area.area_id} value={area.area_id}>
+                {area.name}, {area.state}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Warning banner when no recent published observation exists */}
+      {connectionState === 'connected' &&
+        recentAssessments !== null &&
+        recentAssessments.filter((a) => a.publication_status === 'published').length === 0 && (
+          <div className="alert alert-warning" style={{ marginBottom: '1.25rem' }}>
+            <strong>No recent observation for this area. This does not mean the area is safe.</strong>{' '}
+            Public view only shows assessments reviewed and published by the monitoring team.
+          </div>
+        )}
 
       {/* Block 1: Assessment counts */}
       <section className="card" aria-label="Assessment counts">

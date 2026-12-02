@@ -51,6 +51,21 @@ class AssessmentModel(Base):
     model_version = Column(String(64), nullable=True)
     result_path = Column(String(512), nullable=True)
     status = Column(String(32), nullable=False, default="processing")
+    publication_status = Column(
+        String(32),
+        nullable=False,
+        server_default="pending_review",
+    )
+    product_id = Column(String(128), nullable=True, index=True)
+    orbit_direction = Column(String(32), nullable=True)
+    processing_settings = Column(JSONB, nullable=True)
+    area_id = Column(String(64), nullable=True, index=True)
+    published_at = Column(DateTime(timezone=True), nullable=True)
+    published_by = Column(String(128), nullable=True)
+    withdrawn_at = Column(DateTime(timezone=True), nullable=True)
+    withdrawn_by = Column(String(128), nullable=True)
+    withdrawal_reason = Column(Text, nullable=True)
+    copernicus_credit = Column(String(256), nullable=True)
     is_georeferenced = Column(Boolean, nullable=False, default=True)
     summary = Column(JSONB, nullable=True)
     error_code = Column(String(64), nullable=True)
@@ -80,8 +95,13 @@ class AssessmentModel(Base):
             "status IN ('processing', 'completed', 'failed')",
             name="ck_assessments_status",
         ),
+        CheckConstraint(
+            "publication_status IN ('pending_review', 'published', 'withdrawn')",
+            name="ck_assessments_publication_status",
+        ),
         Index("ix_assessments_hazard_type", "hazard_type"),
         Index("ix_assessments_status", "status"),
+        Index("ix_assessments_publication_status", "publication_status"),
         Index("ix_assessments_created_at_desc", created_at.desc()),
     )
 
