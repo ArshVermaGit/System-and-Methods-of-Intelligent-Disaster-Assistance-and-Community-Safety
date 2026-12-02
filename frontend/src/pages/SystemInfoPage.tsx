@@ -147,7 +147,17 @@ export const SystemInfoPage: React.FC = () => {
           <li>Sentinel-2: Multispectral optical imagery (European Space Agency)</li>
           <li>ALOS PALSAR: Digital elevation model and slope data (Japan Aerospace Exploration Agency)</li>
           <li>JRC Global Surface Water: 30 m permanent water occurrence (1984–2021), Pekel et al. 2016 (Source: EC JRC/Google)</li>
-          <li>OpenStreetMap: Reference layers under Open Database License (OpenStreetMap contributors)</li>
+          <li>
+            OpenStreetMap: Buildings, roads, settlements, hospitals, schools, and emergency facilities under{' '}
+            <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noreferrer">
+              ODbL 1.0
+            </a>{' '}
+            (© OpenStreetMap contributors,{' '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+              copyright
+            </a>
+            ). OpenStreetMap data is crowd-sourced and may be incomplete.
+          </li>
         </ul>
       </div>
 

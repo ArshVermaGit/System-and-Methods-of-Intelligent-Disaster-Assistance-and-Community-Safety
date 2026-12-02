@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from geoalchemy2.elements import WKTElement
@@ -15,6 +16,7 @@ from backend.app.core.errors import InvalidGeometryError, InvalidInputError
 from backend.app.database.models import GeoFeatureModel
 from backend.app.schemas.layer import (
     ALLOWED_LAYER_TYPES,
+    OSM_ODBL_ATTRIBUTION,
     GeoJSONFeature,
     LayerFeatureCollection,
     LayerSummaryResponse,
@@ -151,13 +153,26 @@ def validate_geojson_data(
     return validated_records
 
 
+def _parse_optional_datetime(val: Any) -> Optional[datetime]:
+    if not val:
+        return None
+    if isinstance(val, datetime):
+        return val
+    try:
+        return datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def import_geojson_layer(
     db: Session,
     layer_type: str,
     source: str,
     geojson_data: Dict[str, Any],
+    extract_date: Optional[datetime] = None,
+    extract_provider: Optional[str] = None,
 ) -> int:
-    """Import or update GeoJSON layer features in a single transaction.
+    """Import or update GeoJSON layer features in batched upserts within one transaction.
 
     Returns:
         Number of features imported/updated.
@@ -166,31 +181,45 @@ def import_geojson_layer(
     if not records:
         return 0
 
+    resolved_extract_date = (
+        extract_date
+        or _parse_optional_datetime(geojson_data.get("extract_date"))
+        or _parse_optional_datetime((geojson_data.get("osm3s") or {}).get("timestamp_osm_base"))
+    )
+    resolved_provider = extract_provider or geojson_data.get("extract_provider")
+
     insert_rows = [
         {
             "layer_type": layer_type,
             "name": r["name"],
             "source": source,
             "source_feature_id": r["source_feature_id"],
+            "extract_date": resolved_extract_date,
+            "extract_provider": resolved_provider,
             "properties": r["properties"],
             "geom": WKTElement(r["geom_wkt"], srid=4326),
         }
         for r in records
     ]
 
-    # Batch upsert: on conflict (layer_type, source, source_feature_id), update
-    stmt = pg_insert(GeoFeatureModel).values(insert_rows)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=["layer_type", "source", "source_feature_id"],
-        set_={
-            "name": stmt.excluded.name,
-            "properties": stmt.excluded.properties,
-            "geom": stmt.excluded.geom,
-            "imported_at": func.now(),
-        },
-    )
+    # Batch upserts to stay well below PostgreSQL bind-parameter limits on large OSM extracts
+    batch_size = 1000
+    for start in range(0, len(insert_rows), batch_size):
+        batch = insert_rows[start : start + batch_size]
+        stmt = pg_insert(GeoFeatureModel).values(batch)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["layer_type", "source", "source_feature_id"],
+            set_={
+                "name": stmt.excluded.name,
+                "extract_date": stmt.excluded.extract_date,
+                "extract_provider": stmt.excluded.extract_provider,
+                "properties": stmt.excluded.properties,
+                "geom": stmt.excluded.geom,
+                "imported_at": func.now(),
+            },
+        )
+        db.execute(stmt)
 
-    db.execute(stmt)
     db.commit()
     logger.info(
         f"Imported/updated {len(insert_rows)} features for layer '{layer_type}' from '{source}'."
@@ -199,28 +228,40 @@ def import_geojson_layer(
 
 
 def list_layers_summary(db: Session) -> List[LayerSummaryResponse]:
-    """Retrieve summary of all layer types, their feature counts, and sources."""
+    """Retrieve summary of all layer types, their feature counts, sources, and extract info."""
     results: List[LayerSummaryResponse] = []
 
-    # Query distinct sources and counts grouped by layer_type
     stmt = select(
         GeoFeatureModel.layer_type,
         func.count(GeoFeatureModel.id).label("count"),
         func.array_agg(distinct(GeoFeatureModel.source)).label("sources"),
+        func.max(GeoFeatureModel.extract_date).label("extract_date"),
+        func.array_agg(distinct(GeoFeatureModel.extract_provider)).label("providers"),
     ).group_by(GeoFeatureModel.layer_type)
 
     rows = db.execute(stmt).all()
-    data_by_type = {row.layer_type: (row.count, [s for s in row.sources if s]) for row in rows}
+    data_by_type = {}
+    for row in rows:
+        providers = [p for p in (row.providers or []) if p]
+        data_by_type[row.layer_type] = (
+            row.count,
+            [s for s in (row.sources or []) if s],
+            row.extract_date,
+            providers[0] if providers else None,
+        )
 
     # Ensure all 5 standard layers are returned even if count is 0
     for layer in ALLOWED_LAYER_TYPES:
         if layer in data_by_type:
-            count, sources = data_by_type[layer]
+            count, sources, ext_date, ext_prov = data_by_type[layer]
             results.append(
                 LayerSummaryResponse(
                     layer_type=layer,
                     feature_count=count,
                     sources=sources,
+                    extract_date=ext_date,
+                    extract_provider=ext_prov,
+                    attribution=OSM_ODBL_ATTRIBUTION,
                 )
             )
         else:
@@ -229,6 +270,9 @@ def list_layers_summary(db: Session) -> List[LayerSummaryResponse]:
                     layer_type=layer,
                     feature_count=0,
                     sources=[],
+                    extract_date=None,
+                    extract_provider=None,
+                    attribution=OSM_ODBL_ATTRIBUTION,
                 )
             )
 

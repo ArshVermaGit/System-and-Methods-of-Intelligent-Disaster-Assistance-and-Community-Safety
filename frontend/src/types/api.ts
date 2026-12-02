@@ -143,6 +143,8 @@ export interface ExposureLayerSummary {
   features_exposed: number;
   exposed_area_m2: number;
   exposed_length_m: number;
+  extract_date?: string | null;
+  extract_provider?: string | null;
   computed_at: string;
 }
 
@@ -150,6 +152,7 @@ export interface ExposureFeature {
   feature_id: number | null;
   layer_type: LayerType;
   name: string | null;
+  facility_category?: string | null;
   geometry_type: string;
   measure: 'area_m2' | 'length_m' | 'point';
   total_value: number;
@@ -164,6 +167,10 @@ export type ExposureFeatureResult = ExposureFeature;
 export interface ExposureReport {
   assessment_id: string;
   disclaimer: string;
+  attribution?: string;
+  completeness_note?: string;
+  hazard_scope?: string;
+  facility_counts?: Record<string, number>;
   layers: ExposureLayerSummary[];
   features: ExposureFeature[];
 }
@@ -178,6 +185,9 @@ export interface LayerSummary {
   layer_type: LayerType;
   feature_count: number;
   sources: string[];
+  extract_date?: string | null;
+  extract_provider?: string | null;
+  attribution?: string;
 }
 
 export type LayerSummaryResponse = LayerSummary;
@@ -186,7 +196,21 @@ export interface LayerImportResponse {
   layer_type: string;
   feature_count: number;
   source: string;
+  extract_date?: string | null;
+  extract_provider?: string | null;
+  attribution?: string;
   message: string;
+}
+
+export interface OsmSyncResponse {
+  area_id: string;
+  area_name: string;
+  extract_date: string | null;
+  extract_provider: string;
+  attribution: string;
+  completeness_note: string;
+  imported_counts: Record<string, number>;
+  errors: string[];
 }
 
 export interface LayerFeatureCollection {

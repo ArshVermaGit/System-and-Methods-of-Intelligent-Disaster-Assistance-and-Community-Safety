@@ -2,13 +2,17 @@
 
 import uuid
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.schemas.layer import OSM_COMPLETENESS_NOTE, OSM_ODBL_ATTRIBUTION
+
 DEFAULT_EXPOSURE_DISCLAIMER = (
     "Geographical overlap indicates potential exposure. "
-    "It does not prove damage or inaccessibility."
+    "It does not prove damage or inaccessibility. "
+    "Overlap does not indicate structural damage, road closure, or a safe route; "
+    "OpenStreetMap data may be incomplete."
 )
 
 
@@ -24,7 +28,7 @@ class ExposureComputeRequest(BaseModel):
 
 
 class ExposureLayerSummary(BaseModel):
-    """Aggregate exposure status for a single geographical layer."""
+    """Aggregate potential exposure status for a single geographical layer."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -34,17 +38,20 @@ class ExposureLayerSummary(BaseModel):
     features_exposed: int = Field(..., ge=0)
     exposed_area_m2: float = Field(0.0, ge=0.0)
     exposed_length_m: float = Field(0.0, ge=0.0)
+    extract_date: Optional[datetime] = None
+    extract_provider: Optional[str] = None
     computed_at: datetime
 
 
 class ExposureFeatureResult(BaseModel):
-    """Per-feature exposure result indicating degree of hazard overlap."""
+    """Per-feature potential exposure result indicating degree of hazard overlap."""
 
     model_config = ConfigDict(extra="ignore")
 
     feature_id: Optional[int] = None
     layer_type: str
     name: Optional[str] = None
+    facility_category: Optional[str] = None
     geometry_type: str
     measure: Literal["area_m2", "length_m", "point"]
     total_value: float = Field(..., ge=0.0)
@@ -55,11 +62,15 @@ class ExposureFeatureResult(BaseModel):
 
 
 class ExposureReport(BaseModel):
-    """Full exposure report for an assessment."""
+    """Full potential exposure report for an assessment."""
 
     model_config = ConfigDict(extra="ignore")
 
     assessment_id: uuid.UUID
     disclaimer: str = Field(DEFAULT_EXPOSURE_DISCLAIMER)
+    attribution: str = Field(OSM_ODBL_ATTRIBUTION)
+    completeness_note: str = Field(OSM_COMPLETENESS_NOTE)
+    hazard_scope: str = Field("Water outside usual water bodies (potential inundation)")
+    facility_counts: Dict[str, int] = Field(default_factory=dict)
     layers: List[ExposureLayerSummary] = Field(default_factory=list)
     features: List[ExposureFeatureResult] = Field(default_factory=list)

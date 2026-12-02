@@ -20,6 +20,35 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P2 | `feat/phase-2-remove-mocks` | `done` | 2026-12-01 | Phase 2: Complete mock elimination, DB purge, schema migration, landslide unavailable status |
 | P3 | `feat/phase-3-flood-model` | `done` | 2026-12-01 | Phase 3: Flood model correctness, input validation, JRC permanent water baseline, per-scene UTM area |
 | P4 | `feat/phase-4-real-satellite-data` | `partial` | 2026-12-02 | Phase 4: Real Copernicus Sentinel-1 pipeline, team auth, publication review workflow (live CDSE parity verification pending credentials) |
+| P5 | `feat/phase-5-real-osm-exposure` | `done` | 2026-12-02 | Phase 5: Real OSM extracts (Bhopal & Narmadapuram), inundation-only exposure overlap, ODbL & tile policy compliance |
+
+---
+
+## Phase 5 Details (Exposure from Real Map Data)
+
+- **Date:** 2026-12-02
+- **Status:** `done`
+- **What changed:**
+  - **Database Schema & Migration:**
+    - Added `extract_date` and `extract_provider` columns to `GeoFeatureModel` and `ExposureLayerSummaryModel` (`backend/app/database/models.py`).
+    - Created and applied Alembic migration `7384f0f9b0bf_add_osm_extract_metadata.py` to both `disaster_db` and `disaster_test_db`, and regenerated `database/schema/schema.sql`.
+  - **Real OpenStreetMap Extraction & Production DB Import (`backend/app/services/geospatial/osm_extract.py`, `layers.py`, `routes/layers.py`, `scripts/fetch_osm.py`):**
+    - Implemented Overpass API extractor with identifying `User-Agent`, mirror fallback (`overpass-api.de`, `overpass.kumi.systems`, `maps.mail.ru`), `osm3s.timestamp_osm_base` parsing into `extract_date`, `shapely.ops.linemerge`+`polygonize` assembly for administrative relations, and facility tagging (`hospital`, `school`, `emergency`, `bridge`, `power`).
+    - Batched PostGIS upserts (`batch_size=1000`) to handle large real OSM extracts cleanly.
+    - Protected `POST /api/layers` and added `POST /api/layers/sync-osm` behind `verify_team_member` (`X-Team-Key`).
+    - Purged the `11` legacy synthetic/smoke rows from `disaster_db.geo_features` and deleted the 5 synthetic GeoJSON files from `data/raw/osm/`.
+    - Downloaded and imported real OpenStreetMap extracts via Overpass API for both **Bhopal** (`data/raw/osm/bhopal/`: `224,257` features) and **Narmadapuram** (`data/raw/osm/narmadapuram/`: `5,086` features), resulting in **229,342** deduplicated real OSM features in `disaster_db` (`buildings`: 178,471; `roads`: 49,263; `infrastructure`: 1,389; `settlements`: 206; `admin_boundaries`: 13).
+  - **Non-Permanent Water Potential Exposure (`backend/app/services/geospatial/exposure.py`, `schemas/exposure.py`, `schemas/layer.py`):**
+    - Updated `exposure.py` to filter flood `mask.geojson` strictly to `water_class == "inundated_water"` (water outside usual water bodies), excluding `water_class == "permanent_water"` features.
+    - Added `OSM_ODBL_ATTRIBUTION`, `OSM_COMPLETENESS_NOTE`, `hazard_scope`, per-layer `extract_date` / `extract_provider`, and `facility_counts` to `ExposureReport` and `ExposureLayerSummary`.
+  - **Frontend & Tile Policy Compliance (`frontend/index.html`, `MapPage.tsx`, `ExposurePage.tsx`, `SystemInfoPage.tsx`, `lib/api.ts`, `types/api.ts`):**
+    - Added `<meta name="referrer" content="strict-origin-when-cross-origin" />` to satisfy OSM tile server `Referer` policy and updated `BASE_TILE_URL` to `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with explicit ODbL 1.0 attribution links.
+    - Updated `ExposurePage.tsx` to label all metrics **"Potential exposure"**, display **"No data"** (never `0`) on empty/missing layers, show extract dates, ODbL 1.0 attribution, `"OpenStreetMap may be incomplete"`, facility breakdown badges, and a team-only OSM extract sync trigger.
+- **Checks run:**
+  - `REQUIRE_DB=1 venv/bin/pytest`: Passed (`103` of `103` tests green, including 3 new Phase 5 tests in `tests/backend/test_phase5_osm_exposure.py`).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`24` of `24` Vitest tests green, clean Vite build).
+  - `venv/bin/ruff check .` & `venv/bin/ruff format --check .`: Passed (`0` errors across 86 files).
+  - Real Overpass download & import (`Bhopal` + `Narmadapuram`): Verified `229,342` live features in `disaster_db.geo_features` with extract timestamps `2026-12-02T04:24:18Z`–`06:32:50Z`.
 
 ---
 

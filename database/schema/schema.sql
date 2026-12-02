@@ -180,6 +180,8 @@ CREATE TABLE public.exposure_layer_summaries (
     exposed_area_m2 double precision NOT NULL,
     exposed_length_m double precision NOT NULL,
     computed_at timestamp with time zone DEFAULT now() NOT NULL,
+    extract_date timestamp with time zone,
+    extract_provider character varying(255),
     CONSTRAINT ck_layer_summaries_data_status CHECK (((data_status)::text = ANY ((ARRAY['analysed'::character varying, 'no_data'::character varying])::text[])))
 );
 
@@ -243,7 +245,9 @@ CREATE TABLE public.geo_features (
     source_feature_id character varying(255) NOT NULL,
     properties jsonb,
     geom public.geometry(Geometry,4326) NOT NULL,
-    imported_at timestamp with time zone DEFAULT now() NOT NULL
+    imported_at timestamp with time zone DEFAULT now() NOT NULL,
+    extract_date timestamp with time zone,
+    extract_provider character varying(255)
 );
 
 
