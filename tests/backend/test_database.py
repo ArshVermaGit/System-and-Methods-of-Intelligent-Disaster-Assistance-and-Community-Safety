@@ -12,10 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
-from backend.app.database.models import (
-    AssessmentModel,
-    ExposureLayerSummaryModel,
-)
+from backend.app.database.models import AssessmentModel
 from backend.app.database.repository import (
     create_assessment,
     get_assessment,
@@ -37,7 +34,6 @@ def get_verified_test_db_url() -> str:
     db_url = settings.DATABASE_URL or os.environ.get("DATABASE_URL")
     test_db_url = settings.TEST_DATABASE_URL or os.environ.get("TEST_DATABASE_URL")
 
-    # Safety rule: Refuse to run against the primary/production database
     if test_db_url and db_url and test_db_url == db_url:
         pytest.fail(
             "TEST_DATABASE_URL must be distinct from DATABASE_URL "
@@ -61,9 +57,8 @@ def db_session() -> Generator[Session, None, None]:
     session_factory = get_db_sessionmaker(test_url)
     session: Session = session_factory()
 
-    # Clean existing data from tables before running test
     try:
-        session.execute(text("TRUNCATE TABLE assessments, geo_features, models, datasets CASCADE"))
+        session.execute(text("TRUNCATE TABLE assessments, models, datasets CASCADE"))
         session.commit()
     except Exception:
         session.rollback()
@@ -72,11 +67,8 @@ def db_session() -> Generator[Session, None, None]:
         yield session
     finally:
         session.rollback()
-        # Clean up after test
         try:
-            session.execute(
-                text("TRUNCATE TABLE assessments, geo_features, models, datasets CASCADE")
-            )
+            session.execute(text("TRUNCATE TABLE assessments, models, datasets CASCADE"))
             session.commit()
         except Exception:
             session.rollback()
@@ -114,8 +106,6 @@ def test_refusal_when_test_url_equals_main_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", same_url)
     monkeypatch.setenv("TEST_DATABASE_URL", same_url)
 
-    from backend.app.core.config import get_settings
-
     get_settings.cache_clear()
     with pytest.raises(pytest.fail.Exception, match="TEST_DATABASE_URL must be distinct"):
         get_verified_test_db_url()
@@ -130,6 +120,7 @@ def test_save_and_retrieve_assessment(db_session: Session):
         hazard_type="flood",
         source_name="s1_test_scene.tif",
         status="completed",
+        publication_status="published",
         is_georeferenced=True,
         model_version="unet_v1",
         summary={
@@ -158,7 +149,6 @@ def test_save_and_retrieve_assessment(db_session: Session):
 def test_geometry_round_trip_srid_4326(db_session: Session):
     """Verify spatial geometry persistence, SRID 4326 preservation, and bounds calculation."""
     assessment_id = uuid.uuid4()
-    # Rectangle from lon 10 to 30, lat 20 to 40
     wkt_poly = "POLYGON((10 20, 10 40, 30 40, 30 20, 10 20))"
     assessment = AssessmentModel(
         assessment_id=assessment_id,
@@ -171,23 +161,18 @@ def test_geometry_round_trip_srid_4326(db_session: Session):
     db_session.add(assessment)
     db_session.commit()
 
-    # Verify SRID is preserved in database
     srid_val = db_session.execute(
         text("SELECT ST_SRID(location) FROM assessments WHERE assessment_id = :aid"),
         {"aid": assessment_id},
     ).scalar()
     assert srid_val == 4326
 
-    # Verify repository converts geometry to GeoJSON and calculates bounds
     response = get_assessment(db_session, assessment_id)
     assert response is not None
     assert response.location is not None
     assert response.location["type"] == "Polygon"
     assert len(response.location["coordinates"][0]) == 5
-
-    # Bounds: [west, south, east, north]
     assert response.bounds == [10.0, 20.0, 30.0, 40.0]
-    # Overlay bounds: [[south, west], [north, east]]
     assert response.overlay_bounds == [[20.0, 10.0], [40.0, 30.0]]
 
 
@@ -219,19 +204,16 @@ def test_filters_and_pagination(db_session: Session):
         db_session.add(a)
     db_session.commit()
 
-    # Filter hazard_type=flood
     items, total = list_assessments(db_session, hazard_type="flood")
     assert total == 2
     assert len(items) == 2
     assert all(item.hazard_type == "flood" for item in items)
 
-    # Filter status=failed
     items, total = list_assessments(db_session, status="failed")
     assert total == 1
     assert items[0].error is not None
     assert items[0].error.code == "INVALID_INPUT"
 
-    # Pagination: limit=1, offset=1
     all_items, grand_total = list_assessments(db_session)
     assert grand_total == 3
     paged_items, total = list_assessments(db_session, limit=1, offset=1)
@@ -251,11 +233,10 @@ def test_unknown_assessment_404(db_client: TestClient):
 
 
 def test_constraints_reject_bad_values(db_session: Session):
-    """Verify check constraints reject invalid hazard_type and status values."""
-    # Bad hazard type
+    """Verify check constraints reject invalid hazard_type, status, and publication_status."""
     bad_hazard = AssessmentModel(
         assessment_id=uuid.uuid4(),
-        hazard_type="earthquake",  # Not allowed
+        hazard_type="earthquake",
         source_name="scene.tif",
         status="completed",
     )
@@ -264,32 +245,32 @@ def test_constraints_reject_bad_values(db_session: Session):
         db_session.commit()
     db_session.rollback()
 
-    # Bad status
     bad_status = AssessmentModel(
         assessment_id=uuid.uuid4(),
         hazard_type="flood",
         source_name="scene.tif",
-        status="in_progress",  # Not allowed (must be processing, completed, failed)
+        status="in_progress",
     )
     db_session.add(bad_status)
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
-    # Bad layer summary data_status
-    bad_summary = ExposureLayerSummaryModel(
+    bad_pub = AssessmentModel(
         assessment_id=uuid.uuid4(),
-        layer_type="roads",
-        data_status="unknown_status",  # Must be 'analysed' or 'no_data'
+        hazard_type="flood",
+        source_name="scene.tif",
+        status="completed",
+        publication_status="draft",
     )
-    db_session.add(bad_summary)
+    db_session.add(bad_pub)
     with pytest.raises(IntegrityError):
         db_session.commit()
     db_session.rollback()
 
 
 def test_api_assessments_endpoints_with_db(db_client: TestClient, db_session: Session):
-    """Verify GET /api/assessments and GET /api/assessments/{id} through FastAPI TestClient."""
+    """Verify GET /api/assessments and GET /api/assessments/{id} return only published records."""
     aid = uuid.uuid4()
     assessment = AssessmentModel(
         assessment_id=aid,
@@ -308,7 +289,6 @@ def test_api_assessments_endpoints_with_db(db_client: TestClient, db_session: Se
     db_session.add(assessment)
     db_session.commit()
 
-    # Test list endpoint
     list_res = db_client.get("/api/assessments")
     assert list_res.status_code == 200
     list_data = list_res.json()
@@ -316,7 +296,6 @@ def test_api_assessments_endpoints_with_db(db_client: TestClient, db_session: Se
     assert len(list_data["items"]) == 1
     assert list_data["items"][0]["assessment_id"] == str(aid)
 
-    # Test detail endpoint
     detail_res = db_client.get(f"/api/assessments/{aid}")
     assert detail_res.status_code == 200
     detail_data = detail_res.json()

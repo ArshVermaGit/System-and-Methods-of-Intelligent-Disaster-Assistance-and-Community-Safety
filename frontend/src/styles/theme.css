@@ -82,39 +82,6 @@ body {
   width: 100%;
 }
 
-/* Persistent Emergency Bar */
-.emergency-bar {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
-  border-radius: var(--radius);
-  padding: 0.5rem 1rem;
-  margin-bottom: 0.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-}
-
-.emergency-bar-call {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: #b91c1c;
-  color: #ffffff;
-  font-weight: 700;
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius);
-  text-decoration: none;
-  font-size: 0.92rem;
-}
-
-.emergency-bar-call:hover {
-  background: #991b1b;
-}
-
 /* ==========================================================================
    Navigation Bar
    ========================================================================== */
@@ -592,36 +559,7 @@ body {
 }
 
 /* ==========================================================================
-   Interactive Map Page Layout (Sidebar stacks above map on narrow screens)
-   ========================================================================== */
-
-.map-page-layout {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.map-sidebar {
-  width: 320px;
-  flex-shrink: 0;
-}
-
-.map-container-wrap {
-  flex: 1;
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .map-page-layout {
-    flex-direction: column;
-  }
-  .map-sidebar {
-    width: 100%;
-  }
-}
-
-/* ==========================================================================
-   Accessibility, Keyboard Focus, Language Toggle & Mobile-First Refinements
+   Accessibility, Keyboard Focus & Mobile-First Refinements
    ========================================================================== */
 
 .skip-link {
@@ -648,29 +586,6 @@ input:focus-visible,
 summary:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
-}
-
-.lang-toggle {
-  display: inline-flex;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--bg-surface);
-}
-
-.lang-btn {
-  border: none;
-  background: transparent;
-  padding: 0.25rem 0.55rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--text-secondary);
-}
-
-.lang-btn[aria-pressed='true'] {
-  background: var(--accent-primary);
-  color: #ffffff;
 }
 
 .legend-item {

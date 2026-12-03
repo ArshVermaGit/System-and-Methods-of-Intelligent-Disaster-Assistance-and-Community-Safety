@@ -70,9 +70,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         forwarded_for = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
         client_ip = forwarded_for or (request.client.host if request.client else "unknown")
 
-        is_mutation = request.method.upper() in {"POST", "PUT", "PATCH", "DELETE"}
-        bucket = "mutation" if is_mutation else "public"
-        limit = settings.RATE_LIMIT_MUTATION_RPM if is_mutation else settings.RATE_LIMIT_PUBLIC_RPM
+        bucket = "public"
+        limit = settings.RATE_LIMIT_PUBLIC_RPM
 
         allowed, retry_after = _rate_limiter.allow(
             client_key=client_ip,

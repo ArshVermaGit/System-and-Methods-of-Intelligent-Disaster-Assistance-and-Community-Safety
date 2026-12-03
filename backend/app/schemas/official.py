@@ -1,7 +1,7 @@
-"""Pydantic schemas for Official Alerts (NDMA SACHET CAP), Helplines, Safety, and Portals."""
+"""Pydantic schemas for Official Alerts (NDMA SACHET CAP)."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Literal, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -32,22 +32,6 @@ class OfficialAlertItem(BaseModel):
     source_url: str
 
 
-class OfficialPortalLink(BaseModel):
-    """Verified external official disaster agency portal link."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    id: str
-    name: str
-    description: str
-    url: str
-    secondary_url: Optional[str] = None
-    feed_url: Optional[str] = None
-    access_mode: Literal["live_feed", "link_only"]
-    coverage_note: str
-    last_checked: str
-
-
 class OfficialAlertsResponse(BaseModel):
     """Response envelope for NDMA SACHET official alerts endpoint."""
 
@@ -66,57 +50,3 @@ class OfficialAlertsResponse(BaseModel):
     active_count: int = 0
     alerts: List[OfficialAlertItem] = Field(default_factory=list)
     error_message: Optional[str] = None
-    official_portals: List[OfficialPortalLink] = Field(default_factory=list)
-
-
-class HelplineEntry(BaseModel):
-    """Verified emergency helpline number entry."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    number: str
-    tel_href: str
-    service: str
-    region: str
-    source_name: str
-    source_url: str
-    secondary_source_url: Optional[str] = None
-    last_checked: str
-    is_primary: bool = False
-
-
-class SafetySourceLink(BaseModel):
-    name: str
-    url: str
-
-
-class SafetyGroup(BaseModel):
-    heading: str
-    items: List[str]
-
-
-class SafetySection(BaseModel):
-    """Summarised safety guidance backed by official source URL and review date."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    id: str
-    title: str
-    summary_label: str
-    sources: List[SafetySourceLink]
-    last_checked: str
-    review_status: str
-    groups: List[SafetyGroup]
-
-
-class OfficialInfoResponse(BaseModel):
-    """Combined versioned official helplines, safety guidance, portals, and model evaluation."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    version: str
-    last_checked: str
-    helplines: List[HelplineEntry]
-    official_portals: List[OfficialPortalLink]
-    safety_sections: List[SafetySection]
-    flood_evaluation: Optional[Dict[str, Any]] = None

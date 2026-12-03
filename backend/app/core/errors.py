@@ -59,16 +59,6 @@ class InvalidChannelCountError(AppError):
         )
 
 
-class InvalidGeometryError(AppError):
-    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
-        super().__init__(
-            code="INVALID_GEOMETRY",
-            message=message,
-            status_code=422,
-            details=details,
-        )
-
-
 # 415 Error
 class UnsupportedFormatError(AppError):
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
@@ -76,21 +66,6 @@ class UnsupportedFormatError(AppError):
             code="UNSUPPORTED_FORMAT",
             message=message,
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            details=details,
-        )
-
-
-# 401 Error
-class UnauthorizedError(AppError):
-    def __init__(
-        self,
-        message: str = "Unauthorized: valid team credentials required.",
-        details: Optional[Dict[str, Any]] = None,
-    ):
-        super().__init__(
-            code="UNAUTHORIZED",
-            message=message,
-            status_code=status.HTTP_401_UNAUTHORIZED,
             details=details,
         )
 

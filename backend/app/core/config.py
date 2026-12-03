@@ -59,9 +59,6 @@ class Settings(BaseSettings):
     PERMANENT_WATER_OCCURRENCE_THRESHOLD: int = 80
     PERMANENT_WATER_DATA_DIR: str = "data/permanent_water"
 
-    # Team Authentication & Authorization
-    TEAM_API_KEY: str = "nirvyx-team-dev-secret-key-2026"
-
     # Copernicus Data Space Ecosystem (Sentinel Hub API)
     COPERNICUS_CLIENT_ID: Optional[str] = None
     COPERNICUS_CLIENT_SECRET: Optional[str] = None
@@ -78,17 +75,14 @@ class Settings(BaseSettings):
     COPERNICUS_BACKSCATTER_VERIFIED: bool = False
     SATELLITE_AUTOMATION_ENABLED: bool = False
 
-    # Official Information & Alerts (NDMA SACHET, staleness config)
+    # Official Information & Alerts (NDMA SACHET)
     SACHET_RSS_URL: str = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
     SACHET_CACHE_TTL_SECONDS: int = 300
     SACHET_MAX_ITEMS: int = 40
-    OBSERVATION_STALENESS_DAYS: int = 14
-    HINDI_TRANSLATION_APPROVED: bool = False
 
     # Security & Rate Limiting
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_PUBLIC_RPM: int = 120
-    RATE_LIMIT_MUTATION_RPM: int = 20
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
