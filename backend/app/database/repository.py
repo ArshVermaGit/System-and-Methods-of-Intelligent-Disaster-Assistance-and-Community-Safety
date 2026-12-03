@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, overload
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -96,10 +96,6 @@ def model_to_response(
         processing_settings=getattr(model, "processing_settings", None),
         area_id=getattr(model, "area_id", None),
         published_at=getattr(model, "published_at", None),
-        published_by=getattr(model, "published_by", None),
-        withdrawn_at=getattr(model, "withdrawn_at", None),
-        withdrawn_by=getattr(model, "withdrawn_by", None),
-        withdrawal_reason=getattr(model, "withdrawal_reason", None),
         copernicus_credit=getattr(model, "copernicus_credit", None),
         source_name=model.source_name,
         acquisition_time=model.acquisition_time,
@@ -110,7 +106,6 @@ def model_to_response(
         location=location_dict,
         bounds=bounds,
         overlay_bounds=overlay_bounds,
-        result_path=model.result_path,
         summary=summary_obj,
         links=links,
         error=error_obj,
@@ -118,10 +113,19 @@ def model_to_response(
     )
 
 
+@overload
 def get_assessment(
     db: Session,
     assessment_id: uuid.UUID,
-) -> Optional[AssessmentResponse]:
+    include_result_path: bool = False,
+) -> Optional[AssessmentResponse]: ...
+
+
+def get_assessment(
+    db: Session,
+    assessment_id: uuid.UUID,
+    include_result_path: bool = False,
+) -> Any:
     """Retrieve an assessment by its unique assessment_id."""
     stmt = select(
         AssessmentModel,
@@ -137,7 +141,10 @@ def get_assessment(
         return None
 
     model, geojson_str, xmin, ymin, xmax, ymax = row
-    return model_to_response(model, geojson_str, (xmin, ymin, xmax, ymax))
+    resp = model_to_response(model, geojson_str, (xmin, ymin, xmax, ymax))
+    if include_result_path:
+        return resp, model.result_path
+    return resp
 
 
 def list_assessments(
@@ -149,11 +156,7 @@ def list_assessments(
     limit: int = 20,
     offset: int = 0,
 ) -> Tuple[List[AssessmentResponse], int]:
-    """Query assessments with optional filtering, newest first.
-
-    Returns:
-        (items, total_count)
-    """
+    """Query assessments with optional filtering, newest first."""
     base_filter = []
     if hazard_type:
         base_filter.append(AssessmentModel.hazard_type == hazard_type)

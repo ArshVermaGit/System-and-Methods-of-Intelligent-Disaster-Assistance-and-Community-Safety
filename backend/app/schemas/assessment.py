@@ -50,16 +50,6 @@ class AssessmentErrorInfo(BaseModel):
     message: str
 
 
-class ReviewActionRequest(BaseModel):
-    """Payload for publishing or withdrawing an assessment."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    reviewer: Optional[str] = Field(None, max_length=128)
-    reviewer_name: Optional[str] = Field("NIRVYX Team Member", max_length=128)
-    reason: Optional[str] = Field(None, max_length=512)
-
-
 class AssessmentResponse(BaseModel):
     """Full assessment record representation matching CONTRACTS.md Section 3."""
 
@@ -74,10 +64,6 @@ class AssessmentResponse(BaseModel):
     processing_settings: Optional[Dict[str, Any]] = None
     area_id: Optional[str] = None
     published_at: Optional[datetime] = None
-    published_by: Optional[str] = None
-    withdrawn_at: Optional[datetime] = None
-    withdrawn_by: Optional[str] = None
-    withdrawal_reason: Optional[str] = None
     copernicus_credit: Optional[str] = None
     source_name: str
     acquisition_time: Optional[datetime] = None
@@ -88,7 +74,6 @@ class AssessmentResponse(BaseModel):
     location: Optional[Dict[str, Any]] = None
     bounds: Optional[List[float]] = None  # [west, south, east, north]
     overlay_bounds: Optional[List[List[float]]] = None  # [[south, west], [north, east]]
-    result_path: Optional[str] = None
     summary: Optional[AssessmentSummary] = None
     links: AssessmentLinks = Field(default_factory=AssessmentLinks)
     error: Optional[AssessmentErrorInfo] = None

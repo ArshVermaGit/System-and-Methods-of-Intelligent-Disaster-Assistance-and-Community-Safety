@@ -1,13 +1,9 @@
 """Database models, engine, and session management."""
 
 from backend.app.database.models import (
-    AssessmentEventModel,
     AssessmentModel,
     Base,
     DatasetModel,
-    ExposureLayerSummaryModel,
-    ExposureResultModel,
-    GeoFeatureModel,
     MLModel,
 )
 from backend.app.database.session import (
@@ -23,10 +19,6 @@ __all__ = [
     "AssessmentModel",
     "DatasetModel",
     "MLModel",
-    "AssessmentEventModel",
-    "GeoFeatureModel",
-    "ExposureResultModel",
-    "ExposureLayerSummaryModel",
     "get_engine",
     "get_db",
     "check_db_connectivity",

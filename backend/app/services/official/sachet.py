@@ -6,7 +6,6 @@ documents, handles Update/Cancel supersession and expiry, filters by monitored
 area, and explicitly surfaces feed failure (never masking failure as 'No alerts').
 """
 
-import json
 import logging
 import math
 import re
@@ -22,17 +21,15 @@ import requests
 from defusedxml import ElementTree as SafeET
 
 from backend.app.core.areas import MonitoredArea, get_monitored_area
-from backend.app.core.config import REPO_ROOT, get_settings
+from backend.app.core.config import get_settings
 from backend.app.schemas.official import (
     OfficialAlertItem,
     OfficialAlertsResponse,
-    OfficialPortalLink,
 )
 
 logger = logging.getLogger("nirvyx.official.sachet")
 
 CAP_NS = "urn:oasis:names:tc:emergency:cap:1.2"
-CONTENT_PATH = REPO_ROOT / "backend" / "app" / "content" / "safety_helplines.json"
 USER_AGENT = "NIRVYX-Disaster-Assessment/1.0 (Student Project VIT Bhopal)"
 
 
@@ -342,15 +339,6 @@ def alert_matches_area(alert: ParsedCapAlert, area: MonitoredArea) -> bool:
     return False
 
 
-def load_official_portals() -> List[OfficialPortalLink]:
-    """Load verified official portal links from versioned content JSON."""
-    if not CONTENT_PATH.exists():
-        return []
-    with open(CONTENT_PATH, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    return [OfficialPortalLink(**p) for p in data.get("official_portals", [])]
-
-
 class SachetFeedCache:
     """Thread-safe ETag-enabled cache for NDMA SACHET RSS + CAP XML alerts."""
 
@@ -474,7 +462,6 @@ class SachetFeedCache:
     ) -> OfficialAlertsResponse:
         settings = get_settings()
         area = get_monitored_area(area_id) if area_id else None
-        portals = load_official_portals()
 
         with self._lock:
             now_utc = datetime.now(timezone.utc)
@@ -520,7 +507,6 @@ class SachetFeedCache:
                     alerts=[],
                     error_message=self._error_message
                     or "Information unavailable, check the official source.",
-                    official_portals=portals,
                 )
 
             active_all = resolve_active_alerts(self._raw_alerts, now=now_utc)
@@ -541,7 +527,6 @@ class SachetFeedCache:
                 active_count=len(selected),
                 alerts=[al.to_schema() for al in selected],
                 error_message=None,
-                official_portals=portals,
             )
 
 

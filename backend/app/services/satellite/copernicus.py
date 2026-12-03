@@ -33,7 +33,6 @@ from backend.app.core.areas import MonitoredArea, get_monitored_areas
 from backend.app.core.config import get_settings
 from backend.app.core.errors import AppError, ModelUnavailableError
 from backend.app.database.models import (
-    AssessmentEventModel,
     AssessmentModel,
     DatasetModel,
 )
@@ -550,12 +549,6 @@ def fetch_and_assess_scene(
         assessment.result_path = artifacts.relative_result_path
         assessment.summary = artifacts.summary
 
-        event = AssessmentEventModel(
-            assessment_id=assessment_id,
-            status="completed",
-            message="Sentinel-1 scene successfully fetched and processed (pending review).",
-        )
-        db.add(event)
         db.commit()
         db.refresh(assessment)
 

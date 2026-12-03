@@ -1,8 +1,8 @@
-"""Phase 6 tests: Official NDMA SACHET CAP/RSS alerts, ETag caching, failure surfacing,
-verified helplines, and versioned safety content.
-"""
+"""Official NDMA SACHET CAP/RSS alerts tests and static frontend helpline/safety verification."""
 
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -195,7 +195,6 @@ def test_sachet_etag_if_none_match_and_304_caching() -> None:
         assert d1["active_count"] == 1
         assert d1["alerts"][0]["headline"] == "Thunderstorm with Lightning in Bhopal"
 
-        # Forced refresh sends If-None-Match and honours 304 Not Modified
         r2 = client.get("/api/official/alerts?area_id=bhopal&scope=area&refresh=true")
         assert r2.status_code == 200
         d2 = r2.json()
@@ -223,8 +222,6 @@ def test_sachet_feed_failure_returns_unavailable_never_no_alerts() -> None:
         assert data["alerts"] == []
         assert data["error_message"]
         assert "https://sachet.ndma.gov.in" in data["portal_url"]
-        portal_ids = {p["id"] for p in data["official_portals"]}
-        assert {"ndma_sachet", "imd", "cwc_floodwatch", "gsi_bhusanket"} <= portal_ids
 
     with patch(
         "backend.app.services.official.sachet.requests.get",
@@ -237,14 +234,12 @@ def test_sachet_feed_failure_returns_unavailable_never_no_alerts() -> None:
     cache.reset()
 
 
-def test_official_info_verified_helplines_and_safety_content() -> None:
-    client = TestClient(app)
-    resp = client.get("/api/official/info")
-    assert resp.status_code == 200
-    body_text = resp.text
-    data = resp.json()
+def test_static_frontend_official_info_verified_helplines_and_safety() -> None:
+    static_path = Path("frontend/src/data/officialInfo.json")
+    assert static_path.exists()
+    body_text = static_path.read_text(encoding="utf-8")
+    data = json.loads(body_text)
 
-    # Pending / unverified numbers must never be published
     for forbidden in ("1070", "1077", "1078"):
         assert forbidden not in body_text
 

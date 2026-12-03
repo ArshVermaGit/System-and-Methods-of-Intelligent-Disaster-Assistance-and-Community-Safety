@@ -23,6 +23,25 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P5 | `feat/phase-5-real-osm-exposure` | `done` | 2026-12-02 | Phase 5: Real OSM extracts (Bhopal & Narmadapuram), inundation-only exposure overlap, ODbL & tile policy compliance |
 | P6 | `feat/phase-6-official-info` | `done` | 2026-12-02 | Phase 6: NDMA SACHET CAP/RSS integration (ETag caching + explicit failure status), official portal links, offline safety & verified helplines, IST formatting & student disclaimer |
 | P7 | `feat/phase-7-public-admin-hardening` | `done` | 2026-12-02 | Phase 7: Public vs team `/admin` separation, auth & rate-limit hardening, internal path scrubbing, accessibility/text summaries & unpublished Hindi draft guard |
+| R2 | `refactor/prompt-02-remove-features` | `partial` | 2026-12-04 | Redesign Prompt 2: Removed 112 banner, Dashboard, Alerts/Map/Exposure/History/Safety/Helplines/About/Admin/System pages, connection status, Hindi/EN toggle, HTTP mutations; added `scripts/publish_observation.py` and Alembic migration `c4e8f2a19b07` (migration awaiting DB startup & approval) |
+
+---
+
+## Redesign Prompt 2 Details (Remove Features)
+
+- **Date:** 2026-12-04
+- **Status:** `partial` (All frontend/backend removals, static safety/helpline preservation, reusable `HazardMap` extraction, `scripts/publish_observation.py`, test updates, and Alembic migration `c4e8f2a19b07` complete; live DB migration not executed yet per Prompt 2 approval rule and because Docker Desktop is stopped)
+- **What changed:**
+  - **Removed Frontend Features & Routes:** Deleted `AdminPage.tsx`, `Dashboard.tsx`, `AlertsPage.tsx`, `MapPage.tsx`, `ExposurePage.tsx`, `HistoryPage.tsx`, `AssessmentDetailPage.tsx`, `SafetyPage.tsx`, `HelplinesPage.tsx`, `AboutPage.tsx`, `SystemInfoPage.tsx`, `NotFoundPage.tsx`, `ErrorAlert.tsx`, `SystemStatusContext.tsx`, and `i18n.tsx`. Removed 112 banner, Dashboard link, connection status badge, and EN/हिन्दी toggle. Kept `/` (`HomePage.tsx`), `/flood` (`FloodPage.tsx` with extracted `HazardMap.tsx`), `/landslide` (`LandslidePage.tsx` reading static `officialInfo.json`), and redirected all other routes to `/`.
+  - **Removed Backend Features & Mutations:** Deleted `admin.py`, `system.py`, `predict.py`, `layers.py` routes; `admin.py`, `system.py`, `exposure.py`, `layer.py` schemas; `auth.py`, `exposure.py`, `layers.py`, `osm_extract.py`, `translations.py`, `storage.py`, `translations.json`, `safety_helplines.json`; and `fetch_osm.py`, `import_layers.py`, `make_sample_osm.py`. Kept read-only endpoints (`/api/health`, `/api/assessments*`, `/api/satellite/areas`, `/api/official/alerts`) and regenerated `docs/openapi.json`.
+  - **Database Migration & Local CLI:** Created `database/migrations/versions/c4e8f2a19b07_remove_exposure_history_and_team_columns.py` dropping `exposure_results`, `exposure_layer_summaries`, `geo_features`, `assessment_events`, and team-reviewer columns on `assessments`. Added local CLI `scripts/publish_observation.py` and documented it in `README.md`.
+- **Checks run:**
+  - `venv/bin/ruff check . && venv/bin/ruff format --check .`: Passed (`0` errors, `78` files formatted).
+  - `venv/bin/pytest`: `69` passed, `16` skipped (`@pytest.mark.db` tests skipped because local PostGIS container is stopped).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `6/6` Vitest tests, Vite build in `125ms`).
+  - `alembic upgrade 7384f0f9b0bf:c4e8f2a19b07 --sql` & `python -m compileall -q .`: Passed.
+- **Open items / Hand-off:**
+  - Review Alembic migration `c4e8f2a19b07` and start Docker Desktop (`docker compose up -d db && alembic upgrade head` on both `disaster_db` and `disaster_test_db`), then run `REQUIRE_DB=1 pytest`.
 
 ---
 
