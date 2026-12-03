@@ -25,6 +25,29 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P7 | `feat/phase-7-public-admin-hardening` | `done` | 2026-12-02 | Phase 7: Public vs team `/admin` separation, auth & rate-limit hardening, internal path scrubbing, accessibility/text summaries & unpublished Hindi draft guard |
 | R2 | `refactor/prompt-02-remove-features` | `partial` | 2026-12-04 | Redesign Prompt 2: Removed 112 banner, Dashboard, Alerts/Map/Exposure/History/Safety/Helplines/About/Admin/System pages, connection status, Hindi/EN toggle, HTTP mutations; added `scripts/publish_observation.py` and Alembic migration `c4e8f2a19b07` (migration awaiting DB startup & approval) |
 | R3 | `fix/prompt-03-backend-reliability` | `partial` | 2026-12-04 | Redesign Prompt 3: Diagnosed SACHET `mismatched tag` root cause & live HTML XSLT feed, added safe HTML/XML parsing & server-side logging without parser leaks, enforced real cache fetch timestamps & expiry dropping, uniform `{available, data, source, updatedAt}` envelope across all public endpoints, graceful DB/SACHET degradation, `README.md` DB docs, and reliability tests (live PostGIS tests skipped because Docker Desktop is stopped) |
+| R4 | `feat/prompt-04-design-system` | `done` | 2026-12-04 | Redesign Prompt 4: Implemented exact `designstyle.md` colour/font/776px/rule tokens, self-hosted Comic Neue (`@fontsource/comic-neue`), 10 reusable components (`Header`, `SingleRule`, `DoubleRule`, `PhotoPair`, `ColourBlocks`, `ImageTextRow`, `CitySearch`, `MapView`, `Placeholder`, `ContactFooter`), `/` + `/flood` + `/landslide` page shells with 10s timeouts, verified 375px/768px/1190px screenshots with backend off |
+
+---
+
+## Redesign Prompt 4 Details (Design System & Page Shell)
+
+- **Date:** 2026-12-04
+- **Status:** `done`
+- **What changed:**
+  - **Tokens, Layout & Self-Hosted Display Font (`frontend/src/styles/theme.css`, `frontend/src/main.tsx`, `frontend/package.json`, `frontend/package-lock.json`):**
+    - Installed `@fontsource/comic-neue` (SIL OFL) so `--font-display` has a self-hosted fallback when Comic Sans MS is unavailable.
+    - Replaced legacy UI tokens/card styles with exact `designstyle.md` tokens (`--page: #FFFFFF`, `--ink: #000000`, `--block-grey: #DCDCDC`, `--block-cream: #FFF8DC`, `--rule-dark: #333333`, `--rule-light: #CCCCCC`, `--link: #0000EE`), `776px` centred paper column, square corners (`border-radius: 0`), native controls (`>= 40px` touch targets), and single-column responsive stacking below `700px`.
+  - **Reusable Components (`frontend/src/components/`):**
+    - Added `SingleRule.tsx`, `DoubleRule.tsx`, `Header.tsx` (`NIRVYX` link to `/` + bold active `Flood | Landslide`), `PhotoPair.tsx`, `ColourBlocks.tsx`, `ImageTextRow.tsx`, `CitySearch.tsx` (keyboard ArrowUp/ArrowDown/Enter/Escape navigation), `MapView.tsx` (`420px`/`320px` square Leaflet map falling back cleanly to `Placeholder`), `Placeholder.tsx` (empty `#DCDCDC` box while loading, automatic `10000ms` timeout resolution, non-blocking unavailable state with official links and safety disclaimer), and `ContactFooter.tsx` (`Contact`, `VIT Bhopal University student project`, GitHub repo link, `112` & non-government notice, real data credits).
+    - Removed superseded `Navbar.tsx`, `Footer.tsx`, and `HazardMap.tsx`, and updated `Layout.tsx` and `AssessmentResultView.tsx`.
+  - **Page Shells & Routing (`frontend/src/App.tsx`, `HomePage.tsx`, `FloodPage.tsx`, `LandslidePage.tsx`):**
+    - Built clean page shells for `/`, `/flood`, and `/landslide` with all section placeholders, offline safety/helpline data intact, and redirect from unknown routes to `/`.
+  - **Tests & Responsive Screenshots (`frontend/src/test/App.test.tsx`, `HazardPages.test.tsx`, `DesignSystem.test.tsx`):**
+    - Updated navigation/page tests and added unit coverage for `SingleRule`, `DoubleRule`, `Placeholder` 10-second timeout, keyboard `CitySearch`, `PhotoPair`, `ColourBlocks`, and `ImageTextRow`.
+    - Verified full-page headless Chrome screenshots (`375px`, `768px`, `1190px`) with backend port `8000` off, confirming zero horizontal overflow (`scrollWidth === clientWidth`).
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `11/11` Vitest tests across `3` files, Vite production build bundling `@fontsource/comic-neue` `.woff2`).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q`: `ruff` passed (`0` errors, `79` files formatted); `pytest` `74` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
 
 ---
 

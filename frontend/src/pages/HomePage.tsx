@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { ColourBlocks } from '../components/ColourBlocks';
+import { DoubleRule } from '../components/DoubleRule';
+import { ImageTextRow } from '../components/ImageTextRow';
+import { PhotoPair } from '../components/PhotoPair';
+import { Placeholder, type PlaceholderStatus } from '../components/Placeholder';
 import officialData from '../data/officialInfo.json';
 import { fetchOfficialAlerts } from '../lib/api';
 import { formatIST } from '../lib/formatDate';
@@ -10,8 +14,7 @@ const safetySections = officialData.safety_sections as SafetySection[];
 
 export const HomePage: React.FC = () => {
   const [alertsResp, setAlertsResp] = useState<OfficialAlertsResponse | null>(null);
-  const [alertsLoading, setAlertsLoading] = useState(true);
-  const [alertsUnavailable, setAlertsUnavailable] = useState(false);
+  const [alertsStatus, setAlertsStatus] = useState<PlaceholderStatus>('loading');
 
   useEffect(() => {
     let ignore = false;
@@ -20,13 +23,11 @@ export const HomePage: React.FC = () => {
         const res = await fetchOfficialAlerts('bhopal', 'area');
         if (ignore) return;
         setAlertsResp(res);
-        setAlertsUnavailable(!res.available);
-        setAlertsLoading(false);
+        setAlertsStatus(res.available ? 'ready' : 'unavailable');
       } catch {
         if (ignore) return;
         setAlertsResp(null);
-        setAlertsUnavailable(true);
-        setAlertsLoading(false);
+        setAlertsStatus('unavailable');
       }
     }
     loadAlerts();
@@ -35,87 +36,134 @@ export const HomePage: React.FC = () => {
     };
   }, []);
 
+  const homeSafety = safetySections[0];
+
   return (
     <div>
-      <section className="card" aria-label="Official alerts">
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-          Official alerts (NDMA SACHET)
-        </h1>
+      <section className="section-block" aria-label="Official alerts">
+        <h1 className="section-heading">Official alerts (NDMA SACHET)</h1>
+        <Placeholder
+          status={alertsStatus}
+          variant="section"
+          unavailableText="Official alerts are not available."
+          safetyNote="This does not mean the area is safe."
+          officialSource={{
+            label: 'NDMA SACHET Official Website',
+            url: 'https://sachet.ndma.gov.in/About',
+          }}
+          timeoutMs={10000}
+        >
+          {alertsResp && alertsResp.data.alerts.length === 0 ? (
+            <div className="prose">
+              <p>
+                No alerts were returned by the feed
+                {alertsResp.updatedAt ? ` at ${formatIST(alertsResp.updatedAt)}` : ''}. This does
+                not mean the area is safe.
+              </p>
+              <p>
+                <a
+                  href={alertsResp.data.portal_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  NDMA SACHET Official Website
+                </a>
+              </p>
+            </div>
+          ) : (
+            <div className="long-list-container">
+              <ul>
+                {(alertsResp?.data.alerts || []).slice(0, 5).map((alert) => (
+                  <li key={alert.identifier}>
+                    <strong>{alert.headline}</strong>
+                    <br />
+                    Area: {alert.area_desc.join(', ') || 'See official alert'} · Issued:{' '}
+                    {formatIST(alert.effective || alert.sent)} · Expires:{' '}
+                    {formatIST(alert.expires)} ·{' '}
+                    <a href={alert.source_url} target="_blank" rel="noopener noreferrer">
+                      Official CAP notice
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Placeholder>
+      </section>
 
-        {alertsLoading ? (
-          <p style={{ color: 'var(--text-secondary)' }}>Loading official alerts...</p>
-        ) : alertsUnavailable || !alertsResp ? (
-          <div className="alert alert-warning" style={{ marginBottom: 0 }}>
-            <p>
-              <strong>Official alerts are not available.</strong> This does not mean the area is safe.
-            </p>
-            <p style={{ marginTop: '0.35rem' }}>
-              <a
-                href="https://sachet.ndma.gov.in/About"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                NDMA SACHET Official Website
-              </a>
-            </p>
-          </div>
-        ) : alertsResp.data.alerts.length === 0 ? (
-          <p style={{ color: 'var(--text-secondary)' }}>
-            No alerts were returned by the feed
-            {alertsResp.updatedAt ? ` at ${formatIST(alertsResp.updatedAt)}` : ''}. This does not mean the area is safe.{' '}
-            <a href={alertsResp.data.portal_url} target="_blank" rel="noopener noreferrer">
-              NDMA SACHET
-            </a>
+      <DoubleRule />
+
+      <section className="section-block" aria-label="Hazards">
+        <h2 className="section-heading">Hazards</h2>
+        <PhotoPair
+          items={[
+            {
+              id: 'flood',
+              to: '/flood',
+              caption: 'Flood',
+              placeholderText: 'Photo is not available.',
+            },
+            {
+              id: 'landslide',
+              to: '/landslide',
+              caption: 'Landslide',
+              placeholderText: 'Photo is not available.',
+            },
+          ]}
+        />
+      </section>
+
+      <DoubleRule />
+
+      <section className="section-block" aria-label="Quick sections">
+        <ColourBlocks
+          blocks={[
+            {
+              id: 'flood-block',
+              caption: 'Flood observations',
+              body: 'Reviewed Sentinel-1 surface water maps and flood safety guidance.',
+              to: '/flood',
+              linkLabel: 'Open Flood',
+            },
+            {
+              id: 'landslide-block',
+              caption: 'Landslide status',
+              body: 'Official GSI Bhusanket links and landslide safety guidance.',
+              to: '/landslide',
+              linkLabel: 'Open Landslide',
+            },
+            {
+              id: 'helplines-block',
+              caption: 'Emergency: 112',
+              body: 'Verified national and state emergency helpline numbers.',
+              href: '#helplines',
+              linkLabel: 'View Helplines',
+            },
+          ]}
+        />
+      </section>
+
+      <DoubleRule />
+
+      <section className="section-block" aria-label="About NIRVYX">
+        <ImageTextRow placeholderText="Photo is not available.">
+          <h2 className="sub-heading">About NIRVYX</h2>
+          <p className="prose">
+            NIRVYX displays reviewed Sentinel-1 satellite observations of surface water alongside
+            official NDMA SACHET alerts and verified emergency helplines. It does not forecast
+            events and does not replace official warning authorities.
           </p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            {alertsResp.data.alerts.slice(0, 5).map((alert) => (
-              <div key={alert.identifier} className="stat-box">
-                <div style={{ fontWeight: 700 }}>{alert.headline}</div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                  Area: {alert.area_desc.join(', ') || 'See official alert'} · Issued:{' '}
-                  {formatIST(alert.effective || alert.sent)} · Expires: {formatIST(alert.expires)}
-                </div>
-                <div style={{ marginTop: '0.25rem', fontSize: '0.85rem' }}>
-                  <a href={alert.source_url} target="_blank" rel="noopener noreferrer">
-                    Official CAP notice
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        </ImageTextRow>
       </section>
 
-      <section className="card" aria-label="Disasters">
-        <h2 className="card-title">Disasters</h2>
-        <div className="grid-cols-2">
-          <div className="stat-box">
-            <h3 style={{ fontSize: '1.05rem', marginBottom: '0.35rem' }}>
-              <Link to="/flood">Flood</Link>
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Reviewed past Sentinel-1 satellite observations of surface water and flood safety guidance.
-            </p>
-          </div>
-          <div className="stat-box">
-            <h3 style={{ fontSize: '1.05rem', marginBottom: '0.35rem' }}>
-              <Link to="/landslide">Landslide</Link>
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Official landslide resources and NDMA safety guidance. Satellite landslide detection is not yet available.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="card" aria-label="Basic safety guidelines">
-        <h2 className="card-title">Safety guidance</h2>
-        {safetySections.slice(0, 1).map((section) => (
-          <div key={section.id}>
-            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-              <strong>{section.summary_label}</strong>{' '}
-              {section.sources.map((src, idx) => (
+      {homeSafety && (
+        <>
+          <DoubleRule />
+          <section className="section-block" aria-label="Safety guidance">
+            <h2 className="section-heading">Safety guidance</h2>
+            <p className="prose">
+              <strong>{homeSafety.summary_label}</strong>{' '}
+              {homeSafety.sources.map((src, idx) => (
                 <React.Fragment key={src.url}>
                   {idx > 0 && ' · '}
                   <a href={src.url} target="_blank" rel="noopener noreferrer">
@@ -123,15 +171,13 @@ export const HomePage: React.FC = () => {
                   </a>
                 </React.Fragment>
               ))}{' '}
-              (last checked {section.last_checked})
+              (last checked {homeSafety.last_checked})
             </p>
-            <div className="grid-cols-3">
-              {section.groups.slice(0, 3).map((grp) => (
-                <div key={grp.heading} className="stat-box">
-                  <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                    {grp.heading}
-                  </h3>
-                  <ul style={{ paddingLeft: '1.15rem', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            <div className="long-list-container">
+              {homeSafety.groups.slice(0, 3).map((grp) => (
+                <div key={grp.heading}>
+                  <h3 className="long-list-subhead">{grp.heading}</h3>
+                  <ul>
                     {grp.items.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
@@ -139,33 +185,29 @@ export const HomePage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        ))}
-      </section>
+          </section>
+        </>
+      )}
 
-      <section className="card" aria-label="Emergency helplines">
-        <h2 className="card-title">Helplines</h2>
-        <div className="grid-cols-2">
-          {helplines.map((item) => (
-            <div key={item.number} className="stat-box">
-              <div>
-                <a href={item.tel_href} style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                  {item.number}
+      <DoubleRule />
+
+      <section id="helplines" className="section-block" aria-label="Helplines">
+        <h2 className="section-heading">Helplines</h2>
+        <div className="long-list-container">
+          <ul>
+            {helplines.map((item) => (
+              <li key={item.number}>
+                <a href={item.tel_href}>
+                  <strong>{item.number}</strong>
                 </a>{' '}
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  ({item.region})
-                </span>
-              </div>
-              <p style={{ fontSize: '0.88rem', marginTop: '0.25rem' }}>{item.service}</p>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                Source:{' '}
+                — {item.service} ({item.region}). Source:{' '}
                 <a href={item.source_url} target="_blank" rel="noopener noreferrer">
                   {item.source_name}
                 </a>{' '}
-                · Last checked: {item.last_checked}
-              </p>
-            </div>
-          ))}
+                · Last checked {item.last_checked}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </div>

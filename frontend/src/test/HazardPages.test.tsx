@@ -6,11 +6,37 @@ import { LandslidePage } from '../pages/LandslidePage';
 import * as apiModule from '../lib/api';
 import type { Assessment } from '../types/api';
 
-vi.mock('../components/HazardMap', () => ({
-  HazardMap: ({ assessment }: { assessment?: Assessment | null }) => (
-    <div data-testid="hazard-map" data-assessment={assessment?.assessment_id || ''} />
-  ),
-}));
+vi.mock('../components/MapView', async () => {
+  const actual = await vi.importActual<typeof import('../components/Placeholder')>(
+    '../components/Placeholder'
+  );
+  return {
+    MapView: ({
+      status = 'ready',
+      unavailableText = 'Map is not available.',
+      safetyNote,
+      officialSource,
+      assessment,
+    }: {
+      status?: 'loading' | 'unavailable' | 'timeout' | 'ready';
+      unavailableText?: string;
+      safetyNote?: string;
+      officialSource?: { label: string; url: string };
+      assessment?: Assessment | null;
+    }) =>
+      status !== 'ready' ? (
+        <actual.Placeholder
+          status={status}
+          variant="map"
+          unavailableText={unavailableText}
+          safetyNote={safetyNote}
+          officialSource={officialSource}
+        />
+      ) : (
+        <div data-testid="hazard-map" data-assessment={assessment?.assessment_id || ''} />
+      ),
+  };
+});
 
 const publishedFlood: Assessment = {
   assessment_id: 'pub-flood-001',
@@ -57,7 +83,7 @@ describe('FloodPage & LandslidePage', () => {
     vi.restoreAllMocks();
   });
 
-  it('FloodPage renders HazardMap, published observation, legend, and offline flood safety', async () => {
+  it('FloodPage renders MapView, published observation, legend, and offline flood safety', async () => {
     vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
       available: true,
       data: [],
@@ -86,34 +112,22 @@ describe('FloodPage & LandslidePage', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByTestId('hazard-map')).toBeInTheDocument();
-    expect(screen.getByText(/Water outside usual water bodies/i)).toBeInTheDocument();
-
     await waitFor(() => {
-      expect(screen.getByText(/1\.50 km²/)).toBeInTheDocument();
+      expect(screen.getByTestId('hazard-map')).toBeInTheDocument();
     });
-    expect(screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })).toBeInTheDocument();
+    expect(screen.getByText(/1\.50 km²/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Water outside usual water bodies/i).length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })
+    ).toBeInTheDocument();
     expect(document.getElementById('flood-file-input')).toBeNull();
   });
 
-  it('FloodPage shows Flood data is not available when backend reports unavailable or fails', async () => {
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
-      available: true,
-      data: [],
-      source: 'NIRVYX Configured Monitoring Areas',
-      updatedAt: null,
-    });
-    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
-      available: false,
-      data: {
-        items: [],
-        total: 0,
-        limit: 20,
-        offset: 0,
-      },
-      source: 'NIRVYX Satellite Observations',
-      updatedAt: null,
-    });
+  it('FloodPage renders Map and Flood placeholders cleanly when backend is switched off', async () => {
+    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockRejectedValue(new Error('offline'));
+    vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('offline'));
 
     render(
       <MemoryRouter>
@@ -122,10 +136,13 @@ describe('FloodPage & LandslidePage', () => {
     );
 
     await waitFor(() => {
+      expect(screen.getByText(/Map is not available\./i)).toBeInTheDocument();
       expect(screen.getByText(/Flood data is not available\./i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/This does not mean the area is safe\./i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/This does not mean the area is safe\./i).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })
+    ).toBeInTheDocument();
   });
 
   it('LandslidePage renders unavailable notice, GSI Bhusanket link, and static NDMA safety guidance', () => {
@@ -135,13 +152,13 @@ describe('FloodPage & LandslidePage', () => {
       </MemoryRouter>
     );
 
+    expect(screen.getByText(/Landslide data is not available\./i)).toBeInTheDocument();
+    expect(screen.getByText(/This does not mean the area is safe\./i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Satellite landslide assessment is not yet available/i)
+      screen.getAllByRole('link', { name: /GSI Bhusanket Portal/i })[0]
+    ).toHaveAttribute('href', 'https://bhusanket.gsi.gov.in/');
+    expect(
+      screen.getByRole('heading', { level: 2, name: /Landslide safety guidance/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /GSI Bhusanket Portal/i })).toHaveAttribute(
-      'href',
-      'https://bhusanket.gsi.gov.in/'
-    );
-    expect(screen.getByRole('heading', { level: 2, name: /Landslide safety guidance/i })).toBeInTheDocument();
   });
 });

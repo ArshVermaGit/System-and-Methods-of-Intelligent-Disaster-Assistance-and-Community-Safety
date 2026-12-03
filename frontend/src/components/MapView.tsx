@@ -11,6 +11,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 import { getOverlayImageUrl } from '../lib/api';
 import type { Assessment } from '../types/api';
+import { Placeholder, type OfficialSourceLink, type PlaceholderStatus } from './Placeholder';
 
 const DEFAULT_CENTER_LAT = Number(import.meta.env.VITE_MAP_DEFAULT_LAT ?? 23.2599);
 const DEFAULT_CENTER_LNG = Number(import.meta.env.VITE_MAP_DEFAULT_LNG ?? 77.4126);
@@ -46,20 +47,26 @@ const FitBoundsHandler: React.FC<FitBoundsHandlerProps> = ({ bounds }) => {
   return null;
 };
 
-export interface HazardMapProps {
+export interface MapViewProps {
+  status?: PlaceholderStatus;
+  unavailableText?: string;
+  safetyNote?: string;
+  officialSource?: OfficialSourceLink;
   assessment?: Assessment | null;
   maskGeoJson?: GeoJSON.FeatureCollection | null;
   center?: [number, number];
   zoom?: number;
-  height?: string;
 }
 
-export const HazardMap: React.FC<HazardMapProps> = ({
+export const MapView: React.FC<MapViewProps> = ({
+  status = 'ready',
+  unavailableText = 'Map is not available.',
+  safetyNote,
+  officialSource,
   assessment = null,
   maskGeoJson = null,
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
-  height = '420px',
 }) => {
   const overlayBounds: LatLngBoundsExpression | null = useMemo(() => {
     if (!assessment?.is_georeferenced || !assessment.overlay_bounds) {
@@ -68,16 +75,20 @@ export const HazardMap: React.FC<HazardMapProps> = ({
     return assessment.overlay_bounds as LatLngBoundsExpression;
   }, [assessment]);
 
+  if (status !== 'ready') {
+    return (
+      <Placeholder
+        status={status}
+        variant="map"
+        unavailableText={unavailableText}
+        safetyNote={safetyNote}
+        officialSource={officialSource}
+      />
+    );
+  }
+
   return (
-    <div
-      style={{
-        width: '100%',
-        height,
-        border: '1px solid #333333',
-        overflow: 'hidden',
-        position: 'relative',
-      }}
-    >
+    <div className="map-frame" data-testid="hazard-map">
       <MapContainer
         center={center}
         zoom={zoom}
@@ -115,9 +126,9 @@ export const HazardMap: React.FC<HazardMapProps> = ({
             key={`mask-${assessment.assessment_id}`}
             data={maskGeoJson}
             style={{
-              color: assessment.hazard_type === 'flood' ? '#2563eb' : '#c2410c',
+              color: '#0000EE',
               weight: 1.5,
-              fillColor: assessment.hazard_type === 'flood' ? '#3b82f6' : '#ea580c',
+              fillColor: '#0000EE',
               fillOpacity: 0.35,
             }}
           />
