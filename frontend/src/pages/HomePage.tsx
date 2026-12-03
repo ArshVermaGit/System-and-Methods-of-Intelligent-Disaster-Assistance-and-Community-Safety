@@ -20,7 +20,7 @@ export const HomePage: React.FC = () => {
         const res = await fetchOfficialAlerts('bhopal', 'area');
         if (ignore) return;
         setAlertsResp(res);
-        setAlertsUnavailable(res.feed_status === 'unavailable');
+        setAlertsUnavailable(!res.available);
         setAlertsLoading(false);
       } catch {
         if (ignore) return;
@@ -59,16 +59,17 @@ export const HomePage: React.FC = () => {
               </a>
             </p>
           </div>
-        ) : alertsResp.alerts.length === 0 ? (
+        ) : alertsResp.data.alerts.length === 0 ? (
           <p style={{ color: 'var(--text-secondary)' }}>
-            No alerts were returned by the feed at {formatIST(alertsResp.last_checked)}. This does not mean the area is safe.{' '}
-            <a href={alertsResp.portal_url} target="_blank" rel="noopener noreferrer">
+            No alerts were returned by the feed
+            {alertsResp.updatedAt ? ` at ${formatIST(alertsResp.updatedAt)}` : ''}. This does not mean the area is safe.{' '}
+            <a href={alertsResp.data.portal_url} target="_blank" rel="noopener noreferrer">
               NDMA SACHET
             </a>
           </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            {alertsResp.alerts.slice(0, 5).map((alert) => (
+            {alertsResp.data.alerts.slice(0, 5).map((alert) => (
               <div key={alert.identifier} className="stat-box">
                 <div style={{ fontWeight: 700 }}>{alert.headline}</div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>

@@ -5,6 +5,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.schemas.public import PublicApiResponse
+
 
 class OfficialAlertItem(BaseModel):
     """Individual official CAP 1.2 alert from NDMA SACHET."""
@@ -32,21 +34,22 @@ class OfficialAlertItem(BaseModel):
     source_url: str
 
 
-class OfficialAlertsResponse(BaseModel):
-    """Response envelope for NDMA SACHET official alerts endpoint."""
+class OfficialAlertsData(BaseModel):
+    """Payload inside the consistent public envelope for NDMA SACHET official alerts."""
 
     model_config = ConfigDict(extra="ignore")
 
     source_name: str = "NDMA SACHET CAP Feed"
     source_url: str = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml"
     portal_url: str = "https://sachet.ndma.gov.in/About"
-    feed_status: Literal["ok", "unavailable"]
     area_id: Optional[str] = None
     area_name: Optional[str] = None
     scope: Literal["area", "all"] = "area"
-    last_checked: datetime
     etag: Optional[str] = None
     cached: bool = False
     active_count: int = 0
     alerts: List[OfficialAlertItem] = Field(default_factory=list)
-    error_message: Optional[str] = None
+    message: Optional[str] = None
+
+
+OfficialAlertsResponse = PublicApiResponse[OfficialAlertsData]

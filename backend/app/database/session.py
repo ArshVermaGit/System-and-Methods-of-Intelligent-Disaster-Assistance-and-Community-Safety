@@ -106,6 +106,27 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def get_optional_db() -> Generator[Optional[Session], None, None]:
+    """FastAPI dependency yielding an active SQLAlchemy session, or None when DB is down."""
+    try:
+        session_factory = get_db_sessionmaker()
+        db: Optional[Session] = session_factory()
+    except Exception as exc:
+        logger.warning("Database unavailable when opening optional session: %s", exc)
+        yield None
+        return
+
+    try:
+        db.execute(text("SELECT 1"))
+        yield db
+    except (OperationalError, SQLAlchemyError) as exc:
+        db.rollback()
+        logger.warning("Database unavailable or connection lost: %s", exc)
+        yield None
+    finally:
+        db.close()
+
+
 def check_db_connectivity(database_url: Optional[str] = None) -> bool:
     """Execute a lightweight health check query with a short timeout.
 

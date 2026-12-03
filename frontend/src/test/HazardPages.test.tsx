@@ -58,12 +58,22 @@ describe('FloodPage & LandslidePage', () => {
   });
 
   it('FloodPage renders HazardMap, published observation, legend, and offline flood safety', async () => {
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue([]);
+    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
+      available: true,
+      data: [],
+      source: 'NIRVYX Configured Monitoring Areas',
+      updatedAt: null,
+    });
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
-      items: [publishedFlood],
-      total: 1,
-      limit: 20,
-      offset: 0,
+      available: true,
+      data: {
+        items: [publishedFlood],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      },
+      source: 'NIRVYX Satellite Observations',
+      updatedAt: '2026-08-14T06:35:00Z',
     });
     vi.spyOn(apiModule, 'fetchAssessmentMaskGeoJson').mockResolvedValue({
       type: 'FeatureCollection',
@@ -86,9 +96,24 @@ describe('FloodPage & LandslidePage', () => {
     expect(document.getElementById('flood-file-input')).toBeNull();
   });
 
-  it('FloodPage shows Flood data is not available when backend fails', async () => {
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockRejectedValue(new Error('offline'));
-    vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('offline'));
+  it('FloodPage shows Flood data is not available when backend reports unavailable or fails', async () => {
+    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
+      available: true,
+      data: [],
+      source: 'NIRVYX Configured Monitoring Areas',
+      updatedAt: null,
+    });
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      available: false,
+      data: {
+        items: [],
+        total: 0,
+        limit: 20,
+        offset: 0,
+      },
+      source: 'NIRVYX Satellite Observations',
+      updatedAt: null,
+    });
 
     render(
       <MemoryRouter>

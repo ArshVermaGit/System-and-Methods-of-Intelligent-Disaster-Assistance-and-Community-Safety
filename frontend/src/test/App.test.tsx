@@ -15,19 +15,22 @@ describe('NIRVYX Navigation, Removed Features & Route Redirects', () => {
 
   it('renders only NIRVYX (Home), Flood, and Landslide without 112 bar, status badge, or Hindi toggle', async () => {
     vi.spyOn(apiModule, 'fetchOfficialAlerts').mockResolvedValue({
-      source_name: 'NDMA SACHET CAP Feed',
-      source_url: 'https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml',
-      portal_url: 'https://sachet.ndma.gov.in/About',
-      feed_status: 'ok',
-      area_id: 'bhopal',
-      area_name: 'Bhopal, Madhya Pradesh',
-      scope: 'area',
-      last_checked: '2026-12-04T00:00:00Z',
-      etag: null,
-      cached: false,
-      active_count: 0,
-      alerts: [],
-      error_message: null,
+      available: true,
+      data: {
+        source_name: 'NDMA SACHET CAP Feed',
+        source_url: 'https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml',
+        portal_url: 'https://sachet.ndma.gov.in/About',
+        area_id: 'bhopal',
+        area_name: 'Bhopal, Madhya Pradesh',
+        scope: 'area',
+        etag: null,
+        cached: false,
+        active_count: 0,
+        alerts: [],
+        message: null,
+      },
+      source: 'NDMA SACHET CAP Feed',
+      updatedAt: '2026-12-04T00:00:00Z',
     });
 
     render(

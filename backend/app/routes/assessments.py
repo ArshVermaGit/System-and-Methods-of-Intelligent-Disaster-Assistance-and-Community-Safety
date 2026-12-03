@@ -1,20 +1,27 @@
 """Read-only public route handlers for querying published hazard observations and GIS assets."""
 
+import logging
 import uuid
+from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import get_settings
-from backend.app.core.errors import NotFoundError, NotGeoreferencedError
+from backend.app.core.errors import DatabaseUnavailableError, NotFoundError, NotGeoreferencedError
 from backend.app.database.repository import get_assessment, list_assessments
-from backend.app.database.session import get_db
+from backend.app.database.session import get_db, get_optional_db
 from backend.app.schemas.assessment import (
     AssessmentListResponse,
     AssessmentResponse,
 )
+from backend.app.schemas.public import PublicApiResponse
+
+logger = logging.getLogger("nirvyx.routes.assessments")
+_ASSESSMENTS_SOURCE = "NIRVYX Satellite Observations"
 
 router = APIRouter(prefix="/api/assessments", tags=["Assessments"])
 
@@ -41,7 +48,7 @@ def _get_published_assessment(
 
 @router.get(
     "",
-    response_model=AssessmentListResponse,
+    response_model=PublicApiResponse[AssessmentListResponse],
     summary="List Published Observations",
 )
 def get_assessments(
@@ -68,38 +75,87 @@ def get_assessments(
         ge=0,
         description="Number of records to skip for pagination",
     ),
-    db: Session = Depends(get_db),
-):
-    """Retrieve paginated published hazard observations, ordered newest first."""
-    items, total = list_assessments(
-        db=db,
-        hazard_type=hazard_type,
-        status=status,
-        publication_status="published",
-        area_id=area_id,
-        limit=limit,
-        offset=offset,
-    )
-    return AssessmentListResponse(
-        items=items,
-        total=total,
-        limit=limit,
-        offset=offset,
+    db: Optional[Session] = Depends(get_optional_db),
+) -> PublicApiResponse[AssessmentListResponse]:
+    """Retrieve paginated published hazard observations, degrading cleanly if DB is down."""
+    empty_payload = AssessmentListResponse(items=[], total=0, limit=limit, offset=offset)
+    if db is None:
+        return PublicApiResponse(
+            available=False,
+            data=empty_payload,
+            source=_ASSESSMENTS_SOURCE,
+            updatedAt=None,
+        )
+
+    try:
+        items, total = list_assessments(
+            db=db,
+            hazard_type=hazard_type,
+            status=status,
+            publication_status="published",
+            area_id=area_id,
+            limit=limit,
+            offset=offset,
+        )
+    except (DatabaseUnavailableError, OperationalError, SQLAlchemyError) as exc:
+        logger.warning("Failed querying assessments from database: %s", exc)
+        return PublicApiResponse(
+            available=False,
+            data=empty_payload,
+            source=_ASSESSMENTS_SOURCE,
+            updatedAt=None,
+        )
+
+    timestamps = [item.published_at or item.created_at for item in items]
+    updated_at = max(timestamps) if timestamps else datetime.now(timezone.utc)
+    return PublicApiResponse(
+        available=True,
+        data=AssessmentListResponse(
+            items=items,
+            total=total,
+            limit=limit,
+            offset=offset,
+        ),
+        source=_ASSESSMENTS_SOURCE,
+        updatedAt=updated_at,
     )
 
 
 @router.get(
     "/{assessment_id}",
-    response_model=AssessmentResponse,
+    response_model=PublicApiResponse[Optional[AssessmentResponse]],
     summary="Get Published Assessment Details",
 )
 def get_assessment_by_id(
     assessment_id: uuid.UUID,
-    db: Session = Depends(get_db),
-):
-    """Retrieve full details, summary metrics, and asset links for a published observation."""
-    assessment, _ = _get_published_assessment(db=db, assessment_id=assessment_id)
-    return assessment
+    db: Optional[Session] = Depends(get_optional_db),
+) -> PublicApiResponse[Optional[AssessmentResponse]]:
+    """Retrieve full details for a published observation, degrading cleanly if DB is down."""
+    if db is None:
+        return PublicApiResponse(
+            available=False,
+            data=None,
+            source=_ASSESSMENTS_SOURCE,
+            updatedAt=None,
+        )
+
+    try:
+        assessment, _ = _get_published_assessment(db=db, assessment_id=assessment_id)
+    except (DatabaseUnavailableError, OperationalError, SQLAlchemyError) as exc:
+        logger.warning("Failed querying assessment %s from database: %s", assessment_id, exc)
+        return PublicApiResponse(
+            available=False,
+            data=None,
+            source=_ASSESSMENTS_SOURCE,
+            updatedAt=None,
+        )
+
+    return PublicApiResponse(
+        available=True,
+        data=assessment,
+        source=_ASSESSMENTS_SOURCE,
+        updatedAt=assessment.published_at or assessment.created_at,
+    )
 
 
 @router.get(

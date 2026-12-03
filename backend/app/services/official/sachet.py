@@ -14,7 +14,9 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlparse
 from xml.etree.ElementTree import Element
 
 import requests
@@ -24,6 +26,7 @@ from backend.app.core.areas import MonitoredArea, get_monitored_area
 from backend.app.core.config import get_settings
 from backend.app.schemas.official import (
     OfficialAlertItem,
+    OfficialAlertsData,
     OfficialAlertsResponse,
 )
 
@@ -31,6 +34,88 @@ logger = logging.getLogger("nirvyx.official.sachet")
 
 CAP_NS = "urn:oasis:names:tc:emergency:cap:1.2"
 USER_AGENT = "NIRVYX-Disaster-Assessment/1.0 (Student Project VIT Bhopal)"
+SOURCE_LABEL = "NDMA SACHET CAP Feed"
+UNAVAILABLE_MESSAGE = "Official alerts are not available."
+_SACHET_CAP_HOST = "sachet.ndma.gov.in"
+_SACHET_CAP_PATH_MARKER = "/cap_public_website/FetchXMLFile"
+
+
+def _response_content_bytes(resp: Any) -> bytes:
+    """Safely extract bytes from requests.Response or mock response objects."""
+    raw = getattr(resp, "content", b"")
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw)
+    text_attr = getattr(resp, "text", "")
+    if isinstance(text_attr, str):
+        return text_attr.encode("utf-8", errors="replace")
+    return b""
+
+
+def _response_snippet(resp: Any, limit: int = 300) -> str:
+    """Return single-line truncated preview of response body for server logs."""
+    raw_bytes = _response_content_bytes(resp)
+    text = raw_bytes.decode("utf-8", errors="replace")
+    return " ".join(text[:limit].split())
+
+
+def _is_html_payload(content_type: str, body: bytes) -> bool:
+    """Detect whether HTTP response looks like HTML rather than XML/RSS."""
+    ct_lower = content_type.lower()
+    if "text/html" in ct_lower or "application/xhtml" in ct_lower:
+        return True
+    head = body[:512].lstrip().lower()
+    return head.startswith((b"<!doctype html", b"<html", b"<head", b"<body"))
+
+
+def _is_official_cap_url(url: str) -> bool:
+    """Restrict parsed links to official NDMA SACHET FetchXMLFile endpoints."""
+    parsed = urlparse(url)
+    return (
+        parsed.scheme in ("https", "http")
+        and parsed.netloc.lower() == _SACHET_CAP_HOST
+        and _SACHET_CAP_PATH_MARKER in parsed.path
+        and "identifier=" in parsed.query
+    )
+
+
+class _SachetHtmlFeedParser(HTMLParser):
+    """Extract official FetchXMLFile links from SACHET's XSLT-rendered HTML feed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.cap_links: List[str] = []
+        self._seen_links: Set[str] = set()
+        self._in_title = False
+        self._title_parts: List[str] = []
+        self.has_logo_marker = False
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        tag_lower = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if tag_lower == "title":
+            self._in_title = True
+        elif tag_lower == "div" and attr_map.get("id") == "logo":
+            self.has_logo_marker = True
+        elif tag_lower == "a":
+            href = attr_map.get("href", "").strip()
+            if _is_official_cap_url(href) and href not in self._seen_links:
+                self._seen_links.add(href)
+                self.cap_links.append(href)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "title":
+            self._in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self._title_parts.append(data)
+
+    @property
+    def is_sachet_html_index(self) -> bool:
+        title = " ".join(self._title_parts).lower()
+        return bool(self.cap_links) or (
+            "cap disaster alert feeds" in title and self.has_logo_marker
+        )
 
 
 @dataclass
@@ -345,6 +430,7 @@ class SachetFeedCache:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._etag: Optional[str] = None
+        self._fetched_at: Optional[datetime] = None
         self._last_checked: Optional[datetime] = None
         self._last_checked_monotonic: float = 0.0
         self._cap_by_link: Dict[str, ParsedCapAlert] = {}
@@ -355,12 +441,86 @@ class SachetFeedCache:
     def reset(self) -> None:
         with self._lock:
             self._etag = None
+            self._fetched_at = None
             self._last_checked = None
             self._last_checked_monotonic = 0.0
             self._cap_by_link.clear()
             self._raw_alerts = []
             self._feed_status = "unavailable"
             self._error_message = None
+
+    def _fetch_cap_document(self, link: str) -> Optional[ParsedCapAlert]:
+        """Fetch and safely parse one linked CAP 1.2 XML document."""
+        if link in self._cap_by_link:
+            return self._cap_by_link[link]
+
+        cap_resp = requests.get(
+            link,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/xml, text/xml",
+            },
+            timeout=10,
+        )
+        cap_ct = cap_resp.headers.get("Content-Type", "")
+        cap_body = _response_content_bytes(cap_resp)
+        if cap_resp.status_code != 200 or _is_html_payload(cap_ct, cap_body):
+            logger.warning(
+                "NDMA SACHET CAP fetch unusable (%s): status=%s content_type=%r preview=%r",
+                link,
+                cap_resp.status_code,
+                cap_ct,
+                _response_snippet(cap_resp),
+            )
+            return None
+
+        parsed = parse_cap_xml(cap_body, source_url=link)
+        if parsed is None:
+            logger.warning(
+                "NDMA SACHET CAP parse failed (%s): status=%s content_type=%r preview=%r",
+                link,
+                cap_resp.status_code,
+                cap_ct,
+                _response_snippet(cap_resp),
+            )
+            return None
+
+        self._cap_by_link[link] = parsed
+        return parsed
+
+    def _parse_html_feed_index(
+        self,
+        html_body: bytes,
+        max_items: int,
+    ) -> Optional[List[ParsedCapAlert]]:
+        """Safely inspect an HTML payload; parse only SACHET's official CAP index."""
+        parser = _SachetHtmlFeedParser()
+        try:
+            parser.feed(html_body.decode("utf-8", errors="replace"))
+            parser.close()
+        except Exception as exc:
+            logger.warning("HTML inspection failed for NDMA SACHET response: %s", exc)
+            return None
+
+        if not parser.is_sachet_html_index:
+            return None
+
+        links = parser.cap_links[:max_items]
+        if not links:
+            return []
+
+        fetched: List[ParsedCapAlert] = []
+        for link in links:
+            try:
+                parsed = self._fetch_cap_document(link)
+                if parsed is not None:
+                    fetched.append(parsed)
+            except Exception as exc:
+                logger.warning("Failed fetching CAP XML %s: %s", link, exc)
+
+        if not fetched:
+            return None
+        return fetched
 
     def _fetch_rss_and_caps(self, settings: Any) -> Tuple[str, Optional[str], bool]:
         headers = {
@@ -371,21 +531,68 @@ class SachetFeedCache:
             headers["If-None-Match"] = self._etag
 
         resp = requests.get(settings.SACHET_RSS_URL, headers=headers, timeout=15)
+        content_type = resp.headers.get("Content-Type", "")
+        body = _response_content_bytes(resp)
+        preview = _response_snippet(resp)
+        logger.info(
+            "NDMA SACHET feed response: url=%s status=%s content_type=%r preview=%r",
+            settings.SACHET_RSS_URL,
+            resp.status_code,
+            content_type,
+            preview,
+        )
+
         if resp.status_code == 304:
             return ("ok", None, True)
 
         if resp.status_code != 200:
-            return (
-                "unavailable",
-                f"NDMA SACHET feed returned HTTP {resp.status_code}.",
-                False,
+            logger.warning(
+                "NDMA SACHET feed non-200 HTTP status: status=%s content_type=%r preview=%r",
+                resp.status_code,
+                content_type,
+                preview,
             )
+            return ("unavailable", UNAVAILABLE_MESSAGE, False)
 
         new_etag = resp.headers.get("ETag")
-        rss_root = SafeET.fromstring(resp.content)
+
+        if _is_html_payload(content_type, body):
+            html_alerts = self._parse_html_feed_index(body, settings.SACHET_MAX_ITEMS)
+            if html_alerts is None:
+                logger.warning(
+                    "NDMA SACHET non-CAP HTML payload: status=%s content_type=%r preview=%r",
+                    resp.status_code,
+                    content_type,
+                    preview,
+                )
+                return ("unavailable", UNAVAILABLE_MESSAGE, False)
+
+            if new_etag:
+                self._etag = new_etag
+            self._raw_alerts = html_alerts
+            return ("ok", None, False)
+
+        try:
+            rss_root = SafeET.fromstring(body)
+        except Exception as exc:
+            logger.warning(
+                "NDMA SACHET RSS XML parse error (%s): status=%s content_type=%r preview=%r",
+                exc,
+                resp.status_code,
+                content_type,
+                preview,
+            )
+            return ("unavailable", UNAVAILABLE_MESSAGE, False)
+
         channel = rss_root.find("channel")
         if channel is None:
-            return ("unavailable", "NDMA SACHET RSS payload missing <channel>.", False)
+            logger.warning(
+                "NDMA SACHET RSS payload missing <channel>: status=%s content_type=%r preview=%r",
+                resp.status_code,
+                content_type,
+                preview,
+            )
+            return ("unavailable", UNAVAILABLE_MESSAGE, False)
 
         items = channel.findall("item")[: settings.SACHET_MAX_ITEMS]
         fetched_alerts: List[ParsedCapAlert] = []
@@ -396,18 +603,11 @@ class SachetFeedCache:
             if not link:
                 continue
 
-            if link in self._cap_by_link:
-                fetched_alerts.append(self._cap_by_link[link])
-                continue
-
             try:
-                cap_resp = requests.get(link, headers={"User-Agent": USER_AGENT}, timeout=10)
-                if cap_resp.status_code == 200:
-                    parsed = parse_cap_xml(cap_resp.content, source_url=link)
-                    if parsed:
-                        self._cap_by_link[link] = parsed
-                        fetched_alerts.append(parsed)
-                        continue
+                parsed = self._fetch_cap_document(link)
+                if parsed is not None:
+                    fetched_alerts.append(parsed)
+                    continue
             except Exception as exc:
                 logger.warning("Failed fetching CAP XML %s: %s", link, exc)
 
@@ -462,13 +662,14 @@ class SachetFeedCache:
     ) -> OfficialAlertsResponse:
         settings = get_settings()
         area = get_monitored_area(area_id) if area_id else None
+        normalized_scope = "all" if scope == "all" else "area"
 
         with self._lock:
             now_utc = datetime.now(timezone.utc)
             now_mono = time.monotonic()
             cache_fresh = (
                 not force_refresh
-                and self._last_checked is not None
+                and self._fetched_at is not None
                 and self._feed_status == "ok"
                 and (now_mono - self._last_checked_monotonic) < settings.SACHET_CACHE_TTL_SECONDS
             )
@@ -481,52 +682,65 @@ class SachetFeedCache:
                     self._error_message = err_msg
                     self._last_checked = now_utc
                     self._last_checked_monotonic = now_mono
-                    was_cached = not_modified
+                    if status_str == "ok":
+                        if not_modified and self._fetched_at is not None:
+                            was_cached = True
+                        else:
+                            self._fetched_at = now_utc
+                            was_cached = False
+                    else:
+                        self._raw_alerts = []
+                        self._fetched_at = None
+                        was_cached = False
                 except Exception as exc:
                     logger.warning("Failed to fetch NDMA SACHET RSS feed: %s", exc)
                     self._feed_status = "unavailable"
-                    self._error_message = (
-                        f"Information unavailable from NDMA SACHET feed ({exc}). "
-                        "Check the official SACHET portal directly."
-                    )
+                    self._error_message = UNAVAILABLE_MESSAGE
+                    self._raw_alerts = []
+                    self._fetched_at = None
                     self._last_checked = now_utc
                     self._last_checked_monotonic = now_mono
                     was_cached = False
 
-            if self._feed_status != "ok":
+            if self._feed_status != "ok" or self._fetched_at is None:
                 return OfficialAlertsResponse(
-                    source_url=settings.SACHET_RSS_URL,
-                    feed_status="unavailable",
-                    area_id=area.area_id if area else area_id,
-                    area_name=f"{area.name}, {area.state}" if area else None,
-                    scope="all" if scope == "all" else "area",
-                    last_checked=self._last_checked or now_utc,
-                    etag=self._etag,
-                    cached=False,
-                    active_count=0,
-                    alerts=[],
-                    error_message=self._error_message
-                    or "Information unavailable, check the official source.",
+                    available=False,
+                    data=OfficialAlertsData(
+                        source_url=settings.SACHET_RSS_URL,
+                        area_id=area.area_id if area else area_id,
+                        area_name=f"{area.name}, {area.state}" if area else None,
+                        scope=normalized_scope,
+                        etag=self._etag,
+                        cached=False,
+                        active_count=0,
+                        alerts=[],
+                        message=self._error_message or UNAVAILABLE_MESSAGE,
+                    ),
+                    source=SOURCE_LABEL,
+                    updatedAt=None,
                 )
 
             active_all = resolve_active_alerts(self._raw_alerts, now=now_utc)
-            if scope == "all" or area is None:
+            if normalized_scope == "all" or area is None:
                 selected = active_all
             else:
                 selected = [al for al in active_all if alert_matches_area(al, area)]
 
             return OfficialAlertsResponse(
-                source_url=settings.SACHET_RSS_URL,
-                feed_status="ok",
-                area_id=area.area_id if area else area_id,
-                area_name=f"{area.name}, {area.state}" if area else None,
-                scope="all" if scope == "all" else "area",
-                last_checked=self._last_checked or now_utc,
-                etag=self._etag,
-                cached=was_cached,
-                active_count=len(selected),
-                alerts=[al.to_schema() for al in selected],
-                error_message=None,
+                available=True,
+                data=OfficialAlertsData(
+                    source_url=settings.SACHET_RSS_URL,
+                    area_id=area.area_id if area else area_id,
+                    area_name=f"{area.name}, {area.state}" if area else None,
+                    scope=normalized_scope,
+                    etag=self._etag,
+                    cached=was_cached,
+                    active_count=len(selected),
+                    alerts=[al.to_schema() for al in selected],
+                    message=None,
+                ),
+                source=SOURCE_LABEL,
+                updatedAt=self._fetched_at,
             )
 
 

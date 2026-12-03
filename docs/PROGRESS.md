@@ -24,6 +24,34 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | P6 | `feat/phase-6-official-info` | `done` | 2026-12-02 | Phase 6: NDMA SACHET CAP/RSS integration (ETag caching + explicit failure status), official portal links, offline safety & verified helplines, IST formatting & student disclaimer |
 | P7 | `feat/phase-7-public-admin-hardening` | `done` | 2026-12-02 | Phase 7: Public vs team `/admin` separation, auth & rate-limit hardening, internal path scrubbing, accessibility/text summaries & unpublished Hindi draft guard |
 | R2 | `refactor/prompt-02-remove-features` | `partial` | 2026-12-04 | Redesign Prompt 2: Removed 112 banner, Dashboard, Alerts/Map/Exposure/History/Safety/Helplines/About/Admin/System pages, connection status, Hindi/EN toggle, HTTP mutations; added `scripts/publish_observation.py` and Alembic migration `c4e8f2a19b07` (migration awaiting DB startup & approval) |
+| R3 | `fix/prompt-03-backend-reliability` | `partial` | 2026-12-04 | Redesign Prompt 3: Diagnosed SACHET `mismatched tag` root cause & live HTML XSLT feed, added safe HTML/XML parsing & server-side logging without parser leaks, enforced real cache fetch timestamps & expiry dropping, uniform `{available, data, source, updatedAt}` envelope across all public endpoints, graceful DB/SACHET degradation, `README.md` DB docs, and reliability tests (live PostGIS tests skipped because Docker Desktop is stopped) |
+
+---
+
+## Redesign Prompt 3 Details (Backend Reliability & Consistent Public Envelope)
+
+- **Date:** 2026-12-04
+- **Status:** `partial` (All code, schema, frontend, documentation, OpenAPI, and non-DB test changes complete and passing; `@pytest.mark.db` tests remain skipped until Docker Desktop is started and `alembic upgrade head` is executed)
+- **What changed:**
+  - **Consistent Public Response Envelope (`backend/app/schemas/public.py`, `official.py`, `routes/health.py`, `routes/satellite.py`, `routes/assessments.py`, `routes/official.py`, `docs/openapi.json`):**
+    - All public JSON endpoints (`/`, `/health`, `/api/health`, `/api/satellite/areas`, `/api/official/alerts`, `/api/assessments`, `/api/assessments/{assessment_id}`) now return `{ available, data, source, updatedAt }`, cleanly distinguishing empty results (`available=true`) from upstream or database failures (`available=false`, `updatedAt=null`).
+  - **NDMA SACHET Reliability (`backend/app/services/official/sachet.py`):**
+    - Confirmed official URL `https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml` against SACHET's `/CapFeed` bundle and diagnosed `mismatched tag: line 10, column 2`: live `rss_india.xml` returns HTTP 200 with `Content-Type: text/html;charset=UTF-8` (XSLT-rendered HTML with unclosed `<META>`).
+    - Added server-side logging of HTTP `status`, `Content-Type`, and truncated response preview on feed fetches; stopped HTML from entering `defusedxml`; safely extracted official `FetchXMLFile?identifier=` CAP links via `html.parser` when SACHET's XSLT HTML index is served, while returning `available=false` and generic `"Official alerts are not available."` on arbitrary HTML, timeouts, HTTP errors, or malformed XML (never exposing parser errors or stack traces).
+    - Tracked real upstream fetch time separately (`_fetched_at`) so TTL cache hits and HTTP `304` responses preserve the true fetch timestamp in `updatedAt`, while `resolve_active_alerts` drops expired alerts on every call.
+  - **Graceful Database Degradation & Setup Docs (`backend/app/database/session.py`, `backend/app/routes/assessments.py`, `README.md`):**
+    - Added `get_optional_db` so FastAPI starts and keeps serving `/api/health`, `/api/satellite/areas`, `/api/official/alerts`, and clean `available=false` payloads on `/api/assessments*` when PostgreSQL is stopped.
+    - Diagnosed local "database unavailable" state (Docker Desktop / `nirvyx-postgis` container not running on port `5432`) and documented exact startup, verification (`docker compose ps`, `alembic current`, `alembic upgrade head`), and envelope behavior in `README.md`.
+  - **Frontend & Tests (`frontend/src/types/api.ts`, `lib/api.ts`, `pages/HomePage.tsx`, `pages/FloodPage.tsx`, `test/App.test.tsx`, `test/HazardPages.test.tsx`, `scripts/smoke_test.py`, `tests/backend/test_api.py`, `test_phase6_official_info.py`, `test_database.py`, `test_phase4_satellite_and_auth.py`):**
+    - Updated frontend API client, pages, smoke test, and tests for the new envelope and added backend tests covering HTML error feed responses, SACHET XSLT HTML CAP links, timeouts, real cache timestamps + expiry eviction, database down, and empty results distinct from failures.
+- **Checks run:**
+  - `venv/bin/ruff check .`: Passed (`All checks passed!`).
+  - `venv/bin/ruff format --check .`: Passed (`79 files already formatted`).
+  - `venv/bin/pytest -v`: `74` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `6/6` Vitest tests, Vite build in `125ms`).
+  - Live SACHET verification (`get_sachet_cache().get_alerts(area_id='bhopal', scope='all', force_refresh=True)`): `available=True`, `active_count=11`, real UTC `updatedAt`, HTTP `200`/`text/html;charset=UTF-8`/preview logged cleanly.
+- **Open items / Hand-off:**
+  - Start Docker Desktop, run `docker compose up -d db && alembic upgrade head`, and run `REQUIRE_DB=1 pytest`.
 
 ---
 

@@ -20,7 +20,10 @@ def test_root_endpoint():
     """Verify GET / root endpoint."""
     response = client.get("/")
     assert response.status_code == 200
-    data = response.json()
+    body = response.json()
+    assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+    assert body["available"] is True
+    data = body["data"]
     assert (
         data["project"]
         == "System and Methods of Intelligent Disaster Assistance and Community Safety"
@@ -34,17 +37,23 @@ def test_legacy_health_endpoint():
     """Verify GET /health legacy endpoint."""
     response = client.get("/health")
     assert response.status_code == 200
-    data = response.json()
+    body = response.json()
+    assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+    assert body["available"] is True
+    data = body["data"]
     assert data["status"] == "healthy"
     assert data["service"] == "backend"
     assert "environment" in data
 
 
 def test_api_health_endpoint():
-    """Verify GET /api/health per CONTRACTS.md Section 3."""
+    """Verify GET /api/health returns consistent envelope and NIRVYX identity."""
     response = client.get("/api/health")
     assert response.status_code == 200
-    data = response.json()
+    body = response.json()
+    assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+    assert body["available"] is True
+    data = body["data"]
     assert data["status"] == "running"
     assert data["application"] == "NIRVYX"
     assert data["version"] == "1.0.0"
@@ -131,27 +140,71 @@ def test_cors_rejected_origin():
     assert response.headers.get("access-control-allow-origin") != "http://unauthorized-domain.com"
 
 
-def test_unreachable_database_returns_503_database_unavailable():
-    """Verify that unreachable database returns 503 DATABASE_UNAVAILABLE while /api/health works."""
-    from backend.app.core.errors import DatabaseUnavailableError
-    from backend.app.database.session import get_db
+def test_database_down_degrades_gracefully_and_preserves_envelope():
+    """When PostgreSQL is unavailable, API keeps running and returns available=False."""
+    import uuid
 
-    def mock_broken_db():
-        raise DatabaseUnavailableError("Database connection failed.")
+    from backend.app.database.session import get_optional_db
 
-    app.dependency_overrides[get_db] = mock_broken_db
+    def mock_db_down():
+        yield None
+
+    app.dependency_overrides[get_optional_db] = mock_db_down
     try:
         response = client.get("/api/assessments")
-        assert response.status_code == 503
-        data = response.json()
-        assert "error" in data
-        assert data["error"]["code"] == "DATABASE_UNAVAILABLE"
+        assert response.status_code == 200
+        body = response.json()
+        assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+        assert body["available"] is False
+        assert body["updatedAt"] is None
+        assert body["data"]["items"] == []
+        assert body["data"]["total"] == 0
+        assert "postgresql" not in response.text.lower()
+        assert "traceback" not in response.text.lower()
+
+        detail_resp = client.get(f"/api/assessments/{uuid.uuid4()}")
+        assert detail_resp.status_code == 200
+        detail_body = detail_resp.json()
+        assert set(detail_body.keys()) == {"available", "data", "source", "updatedAt"}
+        assert detail_body["available"] is False
+        assert detail_body["data"] is None
+        assert detail_body["updatedAt"] is None
 
         health_resp = client.get("/api/health")
         assert health_resp.status_code == 200
-        assert health_resp.json()["status"] == "running"
+        assert health_resp.json()["available"] is True
+        assert health_resp.json()["data"]["status"] == "running"
+
+        areas_resp = client.get("/api/satellite/areas")
+        assert areas_resp.status_code == 200
+        areas_body = areas_resp.json()
+        assert areas_body["available"] is True
+        assert len(areas_body["data"]) >= 1
     finally:
-        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_optional_db, None)
+
+
+def test_empty_assessments_distinct_from_database_failure():
+    """An empty DB query returns available=True and is distinct from DB failure."""
+    from unittest.mock import MagicMock, patch
+
+    from backend.app.database.session import get_optional_db
+
+    def mock_db_up():
+        yield MagicMock()
+
+    app.dependency_overrides[get_optional_db] = mock_db_up
+    try:
+        with patch("backend.app.routes.assessments.list_assessments", return_value=([], 0)):
+            response = client.get("/api/assessments")
+            assert response.status_code == 200
+            body = response.json()
+            assert body["available"] is True
+            assert body["data"]["items"] == []
+            assert body["data"]["total"] == 0
+            assert body["updatedAt"] is not None
+    finally:
+        app.dependency_overrides.pop(get_optional_db, None)
 
 
 def test_rate_limiting_returns_429_and_retry_after(monkeypatch):

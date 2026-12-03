@@ -22,6 +22,7 @@ from backend.app.database.session import (
     check_db_connectivity,
     get_db,
     get_db_sessionmaker,
+    get_optional_db,
 )
 from backend.app.main import app
 
@@ -86,11 +87,13 @@ def db_client(db_session: Session) -> Generator[TestClient, None, None]:
             pass
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_optional_db] = override_get_db
     test_client = TestClient(app)
     try:
         yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_optional_db, None)
 
 
 def test_db_connection(db_session: Session):
@@ -291,14 +294,18 @@ def test_api_assessments_endpoints_with_db(db_client: TestClient, db_session: Se
 
     list_res = db_client.get("/api/assessments")
     assert list_res.status_code == 200
-    list_data = list_res.json()
+    list_body = list_res.json()
+    assert list_body["available"] is True
+    list_data = list_body["data"]
     assert list_data["total"] == 1
     assert len(list_data["items"]) == 1
     assert list_data["items"][0]["assessment_id"] == str(aid)
 
     detail_res = db_client.get(f"/api/assessments/{aid}")
     assert detail_res.status_code == 200
-    detail_data = detail_res.json()
+    detail_body = detail_res.json()
+    assert detail_body["available"] is True
+    detail_data = detail_body["data"]
     assert detail_data["assessment_id"] == str(aid)
     assert detail_data["hazard_type"] == "flood"
     assert detail_data["summary"]["hazard_fraction"] == 0.5

@@ -12,7 +12,7 @@
           "Health & Status"
         ],
         "summary": "Root API Info",
-        "description": "Return legacy root information.",
+        "description": "Return legacy root information wrapped in the standard public envelope.",
         "operationId": "get_root__get",
         "responses": {
           "200": {
@@ -20,7 +20,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LegacyRootResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_LegacyRootResponse_"
                 }
               }
             }
@@ -34,7 +34,7 @@
           "Health & Status"
         ],
         "summary": "Legacy Health Check",
-        "description": "Return legacy /health endpoint status.",
+        "description": "Return legacy /health endpoint status wrapped in the standard public envelope.",
         "operationId": "get_legacy_health_health_get",
         "responses": {
           "200": {
@@ -42,7 +42,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LegacyHealthResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_LegacyHealthResponse_"
                 }
               }
             }
@@ -55,8 +55,8 @@
         "tags": [
           "Health & Status"
         ],
-        "summary": "CONTRACTS.md /api/health",
-        "description": "Return CONTRACTS.md Section 3 health status.\n\nMust include {'status':'running', 'application':'NIRVYX'}.\nWorks independently of database or model availability.",
+        "summary": "API Health",
+        "description": "Return API health status independently of database or feed availability.",
         "operationId": "get_api_health_api_health_get",
         "responses": {
           "200": {
@@ -64,7 +64,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiHealthResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_ApiHealthResponse_"
                 }
               }
             }
@@ -78,7 +78,7 @@
           "Assessments"
         ],
         "summary": "List Published Observations",
-        "description": "Retrieve paginated published hazard observations, ordered newest first.",
+        "description": "Retrieve paginated published hazard observations, degrading cleanly if DB is down.",
         "operationId": "get_assessments_api_assessments_get",
         "parameters": [
           {
@@ -178,7 +178,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssessmentListResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_AssessmentListResponse_"
                 }
               }
             }
@@ -202,7 +202,7 @@
           "Assessments"
         ],
         "summary": "Get Published Assessment Details",
-        "description": "Retrieve full details, summary metrics, and asset links for a published observation.",
+        "description": "Retrieve full details for a published observation, degrading cleanly if DB is down.",
         "operationId": "get_assessment_by_id_api_assessments__assessment_id__get",
         "parameters": [
           {
@@ -222,7 +222,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssessmentResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_Union_AssessmentResponse__NoneType__"
                 }
               }
             }
@@ -389,11 +389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MonitoredAreaResponse"
-                  },
-                  "type": "array",
-                  "title": "Response List Monitored Areas Api Satellite Areas Get"
+                  "$ref": "#/components/schemas/PublicApiResponse_List_MonitoredAreaResponse__"
                 }
               }
             }
@@ -464,7 +460,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OfficialAlertsResponse"
+                  "$ref": "#/components/schemas/PublicApiResponse_OfficialAlertsData_"
                 }
               }
             }
@@ -1335,7 +1331,7 @@
         "title": "OfficialAlertItem",
         "description": "Individual official CAP 1.2 alert from NDMA SACHET."
       },
-      "OfficialAlertsResponse": {
+      "OfficialAlertsData": {
         "properties": {
           "source_name": {
             "type": "string",
@@ -1351,14 +1347,6 @@
             "type": "string",
             "title": "Portal Url",
             "default": "https://sachet.ndma.gov.in/About"
-          },
-          "feed_status": {
-            "type": "string",
-            "enum": [
-              "ok",
-              "unavailable"
-            ],
-            "title": "Feed Status"
           },
           "area_id": {
             "anyOf": [
@@ -1391,11 +1379,6 @@
             "title": "Scope",
             "default": "area"
           },
-          "last_checked": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Last Checked"
-          },
           "etag": {
             "anyOf": [
               {
@@ -1424,7 +1407,7 @@
             "type": "array",
             "title": "Alerts"
           },
-          "error_message": {
+          "message": {
             "anyOf": [
               {
                 "type": "string"
@@ -1433,16 +1416,289 @@
                 "type": "null"
               }
             ],
-            "title": "Error Message"
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "title": "OfficialAlertsData",
+        "description": "Payload inside the consistent public envelope for NDMA SACHET official alerts."
+      },
+      "PublicApiResponse_ApiHealthResponse_": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ApiHealthResponse",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
           }
         },
         "type": "object",
         "required": [
-          "feed_status",
-          "last_checked"
+          "available",
+          "data",
+          "source"
         ],
-        "title": "OfficialAlertsResponse",
-        "description": "Response envelope for NDMA SACHET official alerts endpoint."
+        "title": "PublicApiResponse[ApiHealthResponse]"
+      },
+      "PublicApiResponse_AssessmentListResponse_": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssessmentListResponse",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[AssessmentListResponse]"
+      },
+      "PublicApiResponse_LegacyHealthResponse_": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "$ref": "#/components/schemas/LegacyHealthResponse",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[LegacyHealthResponse]"
+      },
+      "PublicApiResponse_LegacyRootResponse_": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "$ref": "#/components/schemas/LegacyRootResponse",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[LegacyRootResponse]"
+      },
+      "PublicApiResponse_List_MonitoredAreaResponse__": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MonitoredAreaResponse"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[List[MonitoredAreaResponse]]"
+      },
+      "PublicApiResponse_OfficialAlertsData_": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "$ref": "#/components/schemas/OfficialAlertsData",
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[OfficialAlertsData]"
+      },
+      "PublicApiResponse_Union_AssessmentResponse__NoneType__": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the backing data source responded cleanly, even with zero records."
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Endpoint-specific payload."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Human-readable name of the data source."
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "UTC timestamp of last real fetch or observation update; null if unavailable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "data",
+          "source"
+        ],
+        "title": "PublicApiResponse[Union[AssessmentResponse, NoneType]]"
       },
       "ValidationError": {
         "properties": {
