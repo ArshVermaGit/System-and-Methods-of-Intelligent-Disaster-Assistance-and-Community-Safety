@@ -122,21 +122,28 @@ export interface OfficialPortalLink {
   last_checked: string;
 }
 
-export interface OfficialAlertsResponse {
+export interface PublicApiResponse<T> {
+  available: boolean;
+  data: T;
+  source: string;
+  updatedAt: string | null;
+}
+
+export interface OfficialAlertsData {
   source_name: string;
   source_url: string;
   portal_url: string;
-  feed_status: 'ok' | 'unavailable';
   area_id: string | null;
   area_name: string | null;
   scope: 'area' | 'all';
-  last_checked: string;
   etag: string | null;
   cached: boolean;
   active_count: number;
   alerts: OfficialAlertItem[];
-  error_message: string | null;
+  message: string | null;
 }
+
+export type OfficialAlertsResponse = PublicApiResponse<OfficialAlertsData>;
 
 export interface HelplineEntry {
   number: string;

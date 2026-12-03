@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.core.errors import AppError
 from backend.app.database.models import AssessmentModel
-from backend.app.database.session import get_db, get_db_sessionmaker
+from backend.app.database.session import get_db, get_db_sessionmaker, get_optional_db
 from backend.app.main import app
 from backend.app.services.satellite.copernicus import (
     COPERNICUS_CREDIT,
@@ -69,11 +69,13 @@ def public_client(phase4_db_session: Session) -> Generator[TestClient, None, Non
             pass
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_optional_db] = override_get_db
     test_client = TestClient(app)
     try:
         yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_optional_db, None)
 
 
 def test_convert_linear_power_to_db():
@@ -112,7 +114,7 @@ def test_cli_publish_and_withdraw_controls_public_visibility(
     phase4_db_session.commit()
 
     # 1. Public list and detail hide pending_review
-    assert public_client.get("/api/assessments").json()["total"] == 0
+    assert public_client.get("/api/assessments").json()["data"]["total"] == 0
     assert public_client.get(f"/api/assessments/{aid}").status_code == 404
 
     # 2. HTTP publish/withdraw endpoints are removed
@@ -121,20 +123,22 @@ def test_cli_publish_and_withdraw_controls_public_visibility(
     # 3. Local CLI publish makes observation visible
     published = set_publication_status(phase4_db_session, aid, "published")
     assert published.publication_status == "published"
-    assert public_client.get("/api/assessments").json()["total"] == 1
+    assert public_client.get("/api/assessments").json()["data"]["total"] == 1
     assert public_client.get(f"/api/assessments/{aid}").status_code == 200
 
     # 4. Local CLI withdraw hides observation again
     withdrawn = set_publication_status(phase4_db_session, aid, "withdrawn")
     assert withdrawn.publication_status == "withdrawn"
-    assert public_client.get("/api/assessments").json()["total"] == 0
+    assert public_client.get("/api/assessments").json()["data"]["total"] == 0
 
 
 def test_list_monitored_areas_defaults_to_bhopal(public_client: TestClient):
     """Verify configured monitoring areas endpoint includes Bhopal, Madhya Pradesh."""
     res = public_client.get("/api/satellite/areas")
     assert res.status_code == 200
-    areas = res.json()
+    body = res.json()
+    assert body["available"] is True
+    areas = body["data"]
     assert len(areas) >= 1
     bhopal = next((a for a in areas if a["area_id"] == "bhopal"), None)
     assert bhopal is not None

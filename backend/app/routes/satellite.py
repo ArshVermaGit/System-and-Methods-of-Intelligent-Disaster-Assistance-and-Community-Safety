@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from backend.app.core.areas import get_monitored_areas
+from backend.app.schemas.public import PublicApiResponse
 
 router = APIRouter(prefix="/api/satellite", tags=["Satellite"])
 
@@ -23,13 +24,13 @@ class MonitoredAreaResponse(BaseModel):
 
 @router.get(
     "/areas",
-    response_model=List[MonitoredAreaResponse],
+    response_model=PublicApiResponse[List[MonitoredAreaResponse]],
     summary="List Monitored Areas",
     description="List all geographically configured Sentinel-1 monitoring areas.",
 )
-def list_monitored_areas() -> List[MonitoredAreaResponse]:
+def list_monitored_areas() -> PublicApiResponse[List[MonitoredAreaResponse]]:
     areas = get_monitored_areas()
-    return [
+    items = [
         MonitoredAreaResponse(
             area_id=a.area_id,
             name=a.name,
@@ -42,3 +43,9 @@ def list_monitored_areas() -> List[MonitoredAreaResponse]:
         )
         for a in areas.values()
     ]
+    return PublicApiResponse(
+        available=True,
+        data=items,
+        source="NIRVYX Configured Monitoring Areas",
+        updatedAt=None,
+    )

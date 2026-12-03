@@ -25,7 +25,7 @@ export const FloodPage: React.FC = () => {
 
   useEffect(() => {
     fetchMonitoredAreas()
-      .then((list) => setAreas(list))
+      .then((res) => setAreas(res.available ? res.data : []))
       .catch(() => {});
   }, []);
 
@@ -39,7 +39,14 @@ export const FloodPage: React.FC = () => {
           limit: 20,
         });
         if (ignore) return;
-        const published = (res.items || []).filter(
+        if (!res.available) {
+          setUnavailable(true);
+          setObservations([]);
+          setSelectedId('');
+          setLoading(false);
+          return;
+        }
+        const published = (res.data.items || []).filter(
           (item) => item.publication_status === 'published' && item.status === 'completed'
         );
         setObservations(published);

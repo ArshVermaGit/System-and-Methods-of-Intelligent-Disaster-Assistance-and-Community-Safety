@@ -47,37 +47,54 @@ def run_smoke_test(base_url: str) -> int:
     print(f"{BOLD}Running NIRVYX smoke test against {base}{RESET}")
 
     r_health = requests.get(f"{base}/api/health", timeout=10)
+    h_body = r_health.json() if r_health.status_code == 200 else {}
     record(
         "GET /api/health",
-        r_health.status_code == 200 and r_health.json().get("application") == "NIRVYX",
+        r_health.status_code == 200
+        and h_body.get("available") is True
+        and isinstance(h_body.get("data"), dict)
+        and h_body["data"].get("application") == "NIRVYX",
         f"HTTP {r_health.status_code}",
     )
 
     r_areas = requests.get(f"{base}/api/satellite/areas", timeout=10)
+    areas_body = r_areas.json() if r_areas.status_code == 200 else {}
     record(
         "GET /api/satellite/areas",
-        r_areas.status_code == 200 and isinstance(r_areas.json(), list),
+        r_areas.status_code == 200
+        and areas_body.get("available") is True
+        and isinstance(areas_body.get("data"), list),
         f"HTTP {r_areas.status_code}",
     )
 
     r_alerts = requests.get(f"{base}/api/official/alerts", timeout=20)
+    alerts_body = r_alerts.json() if r_alerts.status_code == 200 else {}
     record(
         "GET /api/official/alerts",
-        r_alerts.status_code == 200 and r_alerts.json().get("feed_status") in ("ok", "unavailable"),
+        r_alerts.status_code == 200
+        and isinstance(alerts_body.get("available"), bool)
+        and "source" in alerts_body
+        and "updatedAt" in alerts_body,
         f"HTTP {r_alerts.status_code}",
     )
 
     r_list = requests.get(f"{base}/api/assessments", timeout=10)
+    list_body = r_list.json() if r_list.status_code == 200 else {}
     record(
         "GET /api/assessments",
-        r_list.status_code in (200, 503),
+        r_list.status_code == 200
+        and isinstance(list_body.get("available"), bool)
+        and isinstance(list_body.get("data"), dict),
         f"HTTP {r_list.status_code}",
     )
 
     r_404 = requests.get(f"{base}/api/assessments/{uuid.uuid4()}", timeout=10)
+    not_found_ok = r_404.status_code == 404 or (
+        r_404.status_code == 200 and r_404.json().get("available") is False
+    )
     record(
-        "GET unknown assessment returns 404 or 503",
-        r_404.status_code in (404, 503),
+        "GET unknown assessment returns 404 or unavailable envelope",
+        not_found_ok,
         f"HTTP {r_404.status_code}",
     )
 

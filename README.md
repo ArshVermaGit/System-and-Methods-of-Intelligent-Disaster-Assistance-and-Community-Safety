@@ -67,11 +67,36 @@ cp .env.example .env
 docker compose up -d db
 alembic upgrade head
 
+# Verify database status and schema revision
+docker compose ps
+alembic current
+```
+
+> **Troubleshooting "Database unavailable":**  
+> `DATABASE_URL` in `.env` connects to `postgresql+psycopg2://disaster_user:disaster_pass@127.0.0.1:5432/disaster_db`. If Docker Desktop is stopped or the `nirvyx-postgis` container has not been started yet, the backend will still boot and serve `/api/health`, `/api/satellite/areas`, and `/api/official/alerts`, while `/api/assessments` returns `{ "available": false, "data": { "items": [], ... }, "source": "NIRVYX Satellite Observations", "updatedAt": null }` (and Flood UI displays *"Flood data is not available. This does not mean the area is safe."*). Start Docker Desktop, run `docker compose up -d db`, wait for `(healthy)`, and run `alembic upgrade head` (migrations also create `disaster_test_db` on initial container creation).
+
+```bash
 cd frontend
 npm install
 cp .env.example .env
 cd ..
 ```
+
+### Public API Envelope & Feed Reliability
+
+All public JSON endpoints (`/api/health`, `/api/satellite/areas`, `/api/official/alerts`, `/api/assessments`, `/api/assessments/{id}`) return a uniform JSON envelope:
+
+```json
+{
+  "available": true,
+  "data": {},
+  "source": "NDMA SACHET CAP Feed",
+  "updatedAt": "2026-12-03T10:00:00Z"
+}
+```
+
+- **Zero records vs failure:** `available: true` with empty items/alerts means the source responded cleanly with zero active records; `available: false` with `updatedAt: null` indicates the upstream feed or database is unreachable or failed validation.
+- **NDMA SACHET CAP feed:** Official alerts are fetched from `https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml` (verified on SACHET `/CapFeed`). Because that endpoint may serve an XSLT-rendered `text/html` index linking to official `FetchXMLFile?identifier=...` CAP 1.2 XML documents, the backend inspects Content-Type cleanly, avoids passing HTML into the XML parser, resolves linked CAP XML documents, preserves real upstream fetch timestamps in `updatedAt`, evicts expired alerts even from cache, and never exposes parser or stack-trace text to callers.
 
 ### 3. Launch Services
 

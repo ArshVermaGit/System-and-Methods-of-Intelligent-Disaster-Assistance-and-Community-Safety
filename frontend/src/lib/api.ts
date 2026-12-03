@@ -6,6 +6,7 @@ import type {
   AssessmentsListResponse,
   MonitoredArea,
   OfficialAlertsResponse,
+  PublicApiResponse,
 } from '../types/api';
 
 export const API_BASE_URL: string =
@@ -68,20 +69,25 @@ export interface FetchAssessmentsParams {
 
 export async function fetchAssessments(
   params?: FetchAssessmentsParams
-): Promise<AssessmentsListResponse> {
-  const response = await apiClient.get<AssessmentsListResponse>('/api/assessments', {
-    params,
-  });
+): Promise<PublicApiResponse<AssessmentsListResponse>> {
+  const response = await apiClient.get<PublicApiResponse<AssessmentsListResponse>>(
+    '/api/assessments',
+    { params }
+  );
   return response.data;
 }
 
-export async function fetchAssessment(id: string): Promise<Assessment> {
-  const response = await apiClient.get<Assessment>(`/api/assessments/${id}`);
+export async function fetchAssessment(id: string): Promise<PublicApiResponse<Assessment | null>> {
+  const response = await apiClient.get<PublicApiResponse<Assessment | null>>(
+    `/api/assessments/${id}`
+  );
   return response.data;
 }
 
-export async function fetchMonitoredAreas(): Promise<MonitoredArea[]> {
-  const response = await apiClient.get<MonitoredArea[]>('/api/satellite/areas');
+export async function fetchMonitoredAreas(): Promise<PublicApiResponse<MonitoredArea[]>> {
+  const response = await apiClient.get<PublicApiResponse<MonitoredArea[]>>(
+    '/api/satellite/areas'
+  );
   return response.data;
 }
 

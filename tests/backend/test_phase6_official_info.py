@@ -188,8 +188,11 @@ def test_sachet_etag_if_none_match_and_304_caching() -> None:
     with patch("backend.app.services.official.sachet.requests.get", side_effect=fake_get):
         r1 = client.get("/api/official/alerts?area_id=bhopal&scope=area")
         assert r1.status_code == 200
-        d1 = r1.json()
-        assert d1["feed_status"] == "ok"
+        b1 = r1.json()
+        assert set(b1.keys()) == {"available", "data", "source", "updatedAt"}
+        assert b1["available"] is True
+        assert b1["updatedAt"] is not None
+        d1 = b1["data"]
         assert d1["etag"] == 'W/"sachet-etag-v1"'
         assert d1["cached"] is False
         assert d1["active_count"] == 1
@@ -197,8 +200,10 @@ def test_sachet_etag_if_none_match_and_304_caching() -> None:
 
         r2 = client.get("/api/official/alerts?area_id=bhopal&scope=area&refresh=true")
         assert r2.status_code == 200
-        d2 = r2.json()
-        assert d2["feed_status"] == "ok"
+        b2 = r2.json()
+        assert b2["available"] is True
+        assert b2["updatedAt"] == b1["updatedAt"]
+        d2 = b2["data"]
         assert d2["cached"] is True
         assert d2["active_count"] == 1
 
@@ -206,31 +211,213 @@ def test_sachet_etag_if_none_match_and_304_caching() -> None:
     cache.reset()
 
 
-def test_sachet_feed_failure_returns_unavailable_never_no_alerts() -> None:
+def test_sachet_feed_returns_html_error_page_without_parser_leak(caplog) -> None:
+    """When SACHET returns non-CAP HTML, fail cleanly without leaking parser errors."""
+    cache = get_sachet_cache()
+    cache.reset()
+    client = TestClient(app)
+
+    html_error_page = b"""<html>
+<head>
+<META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Service Notice</title>
+</head>
+<body><h1>Temporarily Unavailable</h1></body>
+</html>"""
+
+    with caplog.at_level("WARNING", logger="nirvyx.official.sachet"):
+        with patch(
+            "backend.app.services.official.sachet.requests.get",
+            return_value=_mock_response(
+                200,
+                html_error_page,
+                headers={"Content-Type": "text/html;charset=UTF-8"},
+            ),
+        ):
+            resp = client.get("/api/official/alerts?area_id=bhopal&refresh=true")
+            assert resp.status_code == 200
+            body = resp.json()
+            assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+            assert body["available"] is False
+            assert body["updatedAt"] is None
+            assert body["data"]["alerts"] == []
+            assert body["data"]["active_count"] == 0
+            assert body["data"]["message"] == "Official alerts are not available."
+            assert "mismatched tag" not in resp.text.lower()
+            assert "line 10" not in resp.text.lower()
+            assert "traceback" not in resp.text.lower()
+
+    log_text = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "status=200" in log_text
+    assert "text/html;charset=UTF-8" in log_text
+    assert "Temporarily Unavailable" in log_text
+    cache.reset()
+
+
+def test_sachet_xslt_html_index_parses_official_cap_xml() -> None:
+    """Verify SACHET's XSLT-rendered text/html index resolves official FetchXMLFile CAP XMLs."""
+    cache = get_sachet_cache()
+    cache.reset()
+    future_exp = (datetime.now(timezone.utc) + timedelta(hours=8)).isoformat()
+    cap_link = "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=HTML-CAP-1"
+    sachet_html = (
+        '<html><head><META http-equiv="Content-Type" content="text/html; charset=UTF-8">\n'
+        "<title>All India: CAP Disaster Alert Feeds</title></head><body>\n"
+        '<div id="logo"></div>\n'
+        f'<dl><dd><a href="{cap_link}">Heavy Rain Alert Bhopal</a></dd></dl>\n'
+        "</body></html>"
+    ).encode("utf-8")
+    cap_xml = _build_cap_xml(
+        identifier="HTML-CAP-1",
+        headline="Heavy Rain in Bhopal",
+        area_desc="Bhopal, Madhya Pradesh",
+        expires=future_exp,
+    )
+
+    def fake_get(url: str, headers: dict | None = None, timeout: int = 15) -> MagicMock:
+        if "rss_india.xml" in url:
+            return _mock_response(
+                200,
+                sachet_html,
+                headers={"Content-Type": "text/html;charset=UTF-8"},
+            )
+        return _mock_response(200, cap_xml, headers={"Content-Type": "text/xml;charset=UTF-8"})
+
+    client = TestClient(app)
+    with patch("backend.app.services.official.sachet.requests.get", side_effect=fake_get):
+        resp = client.get("/api/official/alerts?area_id=bhopal&scope=area&refresh=true")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["available"] is True
+        assert body["data"]["active_count"] == 1
+        assert body["data"]["alerts"][0]["identifier"] == "HTML-CAP-1"
+    cache.reset()
+
+
+def test_sachet_feed_timeout_and_non_200_return_unavailable_no_leak() -> None:
     cache = get_sachet_cache()
     cache.reset()
     client = TestClient(app)
 
     with patch(
         "backend.app.services.official.sachet.requests.get",
-        side_effect=requests.ConnectionError("DNS timeout"),
+        side_effect=requests.Timeout("Read timed out after 15 seconds"),
     ):
         resp = client.get("/api/official/alerts?area_id=bhopal&refresh=true")
         assert resp.status_code == 200
-        data = resp.json()
-        assert data["feed_status"] == "unavailable"
-        assert data["alerts"] == []
-        assert data["error_message"]
-        assert "https://sachet.ndma.gov.in" in data["portal_url"]
+        body = resp.json()
+        assert set(body.keys()) == {"available", "data", "source", "updatedAt"}
+        assert body["available"] is False
+        assert body["updatedAt"] is None
+        assert body["data"]["alerts"] == []
+        assert body["data"]["message"] == "Official alerts are not available."
+        assert "timed out" not in resp.text.lower()
+        assert "https://sachet.ndma.gov.in" in body["data"]["portal_url"]
 
     with patch(
         "backend.app.services.official.sachet.requests.get",
-        return_value=_mock_response(503),
+        return_value=_mock_response(
+            503,
+            b"Service Unavailable",
+            headers={"Content-Type": "text/plain"},
+        ),
     ):
         resp_503 = client.get("/api/official/alerts?area_id=bhopal&refresh=true")
         assert resp_503.status_code == 200
-        assert resp_503.json()["feed_status"] == "unavailable"
+        b503 = resp_503.json()
+        assert b503["available"] is False
+        assert b503["updatedAt"] is None
+        assert b503["data"]["message"] == "Official alerts are not available."
 
+    cache.reset()
+
+
+def test_sachet_cached_alerts_keep_real_fetch_time_and_drop_expired_alerts() -> None:
+    """Cached alerts preserve original fetch timestamp and evict alerts once expired."""
+    cache = get_sachet_cache()
+    cache.reset()
+
+    t0 = datetime(2026, 12, 3, 10, 0, 0, tzinfo=timezone.utc)
+    t1 = datetime(2026, 12, 3, 10, 10, 0, tzinfo=timezone.utc)
+
+    short_cap_link = "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=SHORT-1"
+    long_cap_link = "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=LONG-1"
+    rss_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>NDMA CAP Alerts</title>
+  <item><title>Short</title><link>{short_cap_link}</link><guid>SHORT-1</guid></item>
+  <item><title>Long</title><link>{long_cap_link}</link><guid>LONG-1</guid></item>
+</channel></rss>""".encode("utf-8")
+
+    short_xml = _build_cap_xml(
+        identifier="SHORT-1",
+        headline="Expiring Alert",
+        expires=(t0 + timedelta(minutes=5)).isoformat(),
+    )
+    long_xml = _build_cap_xml(
+        identifier="LONG-1",
+        headline="Ongoing Alert",
+        expires=(t0 + timedelta(hours=6)).isoformat(),
+    )
+
+    def fake_get(url: str, headers: dict | None = None, timeout: int = 15) -> MagicMock:
+        if "rss_india.xml" in url:
+            return _mock_response(200, rss_xml, headers={"Content-Type": "application/xml"})
+        if "SHORT-1" in url:
+            return _mock_response(200, short_xml, headers={"Content-Type": "text/xml"})
+        return _mock_response(200, long_xml, headers={"Content-Type": "text/xml"})
+
+    class _FakeDatetime(datetime):
+        current = t0
+
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return cls.current
+
+    client = TestClient(app)
+    with patch("backend.app.services.official.sachet.requests.get", side_effect=fake_get):
+        with patch("backend.app.services.official.sachet.datetime", _FakeDatetime):
+            r1 = client.get("/api/official/alerts?area_id=bhopal&scope=all")
+            assert r1.status_code == 200
+            b1 = r1.json()
+            assert b1["available"] is True
+            assert b1["data"]["cached"] is False
+            assert b1["data"]["active_count"] == 2
+            first_updated_at = b1["updatedAt"]
+
+            # 10 minutes later (within 30-min cache TTL), SHORT-1 is expired and must be dropped,
+            # while updatedAt stays t0 (the real upstream fetch time).
+            _FakeDatetime.current = t1
+            r2 = client.get("/api/official/alerts?area_id=bhopal&scope=all")
+            assert r2.status_code == 200
+            b2 = r2.json()
+            assert b2["available"] is True
+            assert b2["data"]["cached"] is True
+            assert b2["data"]["active_count"] == 1
+            assert [a["identifier"] for a in b2["data"]["alerts"]] == ["LONG-1"]
+            assert b2["updatedAt"] == first_updated_at
+
+    cache.reset()
+
+
+def test_sachet_empty_alerts_distinct_from_failure() -> None:
+    """Zero active alerts returns available=True with updatedAt, distinct from available=False."""
+    cache = get_sachet_cache()
+    cache.reset()
+    empty_rss = b"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>NDMA CAP Alerts</title></channel></rss>"""
+
+    client = TestClient(app)
+    with patch(
+        "backend.app.services.official.sachet.requests.get",
+        return_value=_mock_response(200, empty_rss, headers={"Content-Type": "application/xml"}),
+    ):
+        resp = client.get("/api/official/alerts?area_id=bhopal&refresh=true")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["available"] is True
+        assert body["updatedAt"] is not None
+        assert body["data"]["alerts"] == []
+        assert body["data"]["active_count"] == 0
     cache.reset()
 
 
