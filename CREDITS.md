@@ -35,4 +35,13 @@ All geographic datasets, satellite layers, base maps, safety guidance, and offic
 
 ## Photographs
 
-- No third-party or team photographs are bundled yet; sections show the verified placeholder (`Photo is not available.`) until licensed photographs are added.
+- **Flood photograph (`frontend/public/images/flood.jpg`):**
+  - **Description:** Monsoon floodwaters in the Vaigai River, Tamil Nadu, India.
+  - **Author:** Sundaram Perumal
+  - **Licence:** Creative Commons Attribution-ShareAlike 4.0 International ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+  - **Source:** [Wikimedia Commons — Monsoon season in Vaigai.jpg](https://commons.wikimedia.org/wiki/File:Monsoon_season_in_Vaigai.jpg)
+- **Landslide photograph (`frontend/public/images/landslide.jpg`):**
+  - **Description:** Slope landslide alongside mountain road construction in the Himalaya, India.
+  - **Author:** A. J. T. Johnsingh, WWF-India and NCF
+  - **Licence:** Creative Commons Attribution-ShareAlike 4.0 International ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+  - **Source:** [Wikimedia Commons — Road construction causing landslides in the Himalaya, AJTJ.jpg](https://commons.wikimedia.org/wiki/File:Road_construction_causing_landslides_in_the_Himalaya,_AJTJ.jpg)

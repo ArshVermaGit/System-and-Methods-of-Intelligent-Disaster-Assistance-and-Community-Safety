@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
+import { normalizeGitRemoteToWebUrl } from '../../vite.config';
 import { CitySearch } from '../components/CitySearch';
 import { ColourBlocks } from '../components/ColourBlocks';
 import { DoubleRule } from '../components/DoubleRule';
@@ -153,5 +154,15 @@ describe('Reusable Design System Components & Static Data Resolution', () => {
     expect(blocks[1].className).toContain('colour-block-cream');
     expect(blocks[2].className).toContain('colour-block-grey');
     expect(screen.getByText('Row body text')).toBeInTheDocument();
+  });
+
+  it('normalizes git SSH and HTTPS remote URLs into clean GitHub web links', () => {
+    expect(normalizeGitRemoteToWebUrl('git@github.com:ArshVermaGit/nirvyx.git')).toBe(
+      'https://github.com/ArshVermaGit/nirvyx'
+    );
+    expect(normalizeGitRemoteToWebUrl('https://github.com/ArshVermaGit/nirvyx.git')).toBe(
+      'https://github.com/ArshVermaGit/nirvyx'
+    );
+    expect(normalizeGitRemoteToWebUrl('')).toBe('');
   });
 });
