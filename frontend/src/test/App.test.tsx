@@ -67,7 +67,7 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     vi.restoreAllMocks();
   });
 
-  it('renders Home sections in exact order with offline safety, 112 helplines, disabled Map selectors when backend fails, and Contact repo link', async () => {
+  it('renders Home sections in exact order with offline safety, 112 helplines, CitySearch + Flood/Landslide map selectors when backend fails, and Contact repo link', async () => {
     vi.spyOn(apiModule, 'fetchOfficialAlerts').mockResolvedValue({
       available: true,
       data: {
@@ -86,7 +86,6 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
       source: 'NDMA SACHET CAP Feed',
       updatedAt: '2026-12-04T00:00:00Z',
     });
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockRejectedValue(new Error('offline'));
     vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('offline'));
 
     render(
@@ -118,12 +117,29 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     expect(screen.getByText(/Sundaram Perumal/i)).toBeInTheDocument();
     expect(screen.getByText(/A\. J\. T\. Johnsingh/i)).toBeInTheDocument();
 
-    // Map selectors disabled & "Map data is not available." shown when backend is down
+    // Map renders immediately with CitySearch + active Flood/Landslide Disaster selector even offline
+    const mapSection = screen.getByRole('region', { name: 'Map' });
+    expect(within(mapSection).getByTestId('hazard-map')).toBeInTheDocument();
+    expect(within(mapSection).queryByText('Search for a city.')).toBeNull();
+    const disasterSelect = within(mapSection).getByLabelText('Disaster') as HTMLSelectElement;
+    expect(disasterSelect).not.toBeDisabled();
+    expect(within(disasterSelect).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Flood',
+      'Landslide',
+    ]);
+
+    // Selecting a city offline shows clean unavailable state for both Flood & Landslide
+    const cityInput = within(mapSection).getByRole('combobox', { name: /Search city in India/i });
+    fireEvent.focus(cityInput);
+    fireEvent.change(cityInput, { target: { value: 'Damoh' } });
+    fireEvent.click((await within(mapSection).findAllByRole('option', { name: /^Damoh —/i }))[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Map data is not available\./i)).toBeInTheDocument();
+      expect(within(mapSection).getByText(/Flood data is not available for Damoh\./i)).toBeInTheDocument();
     });
-    expect(screen.getByLabelText('City')).toBeDisabled();
-    expect(screen.getByLabelText('Disaster')).toBeDisabled();
+    fireEvent.change(disasterSelect, { target: { value: 'landslide' } });
+    expect(
+      within(mapSection).getByText(/Landslide data is not available for Damoh\./i)
+    ).toBeInTheDocument();
 
     // Basic safety guidelines colour blocks: Before, During, After
     expect(screen.getByText('Before')).toBeInTheDocument();
@@ -145,7 +161,7 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     );
   });
 
-  it('shows expandable SACHET alerts with area/severity/times and populates Map selectors for real published data', async () => {
+  it('shows expandable SACHET alerts with area/severity/times and populates Home Map for searched cities and disaster selection', async () => {
     const fourAlerts = [1, 2, 3, 4].map((idx) => ({
       identifier: `ALERT-${idx}`,
       sender: 'imd.gov.in',
@@ -186,23 +202,6 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
       source: 'NDMA SACHET CAP Feed',
       updatedAt: '2026-12-04T06:05:00Z',
     });
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
-      available: true,
-      data: [
-        {
-          area_id: 'bhopal',
-          name: 'Bhopal',
-          state: 'Madhya Pradesh',
-          country: 'India',
-          bbox: [77.2, 23.1, 77.55, 23.35],
-          center: [23.2599, 77.4126],
-          description: 'Bhopal',
-          enabled: true,
-        },
-      ],
-      source: 'NIRVYX Configured Monitoring Areas',
-      updatedAt: null,
-    });
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
       available: true,
       data: { items: [bhopalFloodObs], total: 1, limit: 100, offset: 0 },
@@ -230,15 +229,40 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     fireEvent.click(screen.getByRole('button', { name: /Show all 4 alerts/i }));
     expect(screen.getByText('Official Test Warning 4')).toBeInTheDocument();
 
-    // Map selectors active and limited to Bhopal + Flood
-    const citySelect = screen.getByLabelText('City') as HTMLSelectElement;
-    const disasterSelect = screen.getByLabelText('Disaster') as HTMLSelectElement;
-    expect(citySelect).not.toBeDisabled();
+    // Home Map works identically to Flood/Landslide: search city + select Flood/Landslide
+    const mapSection = screen.getByRole('region', { name: 'Map' });
+    const cityInput = within(mapSection).getByRole('combobox', { name: /Search city in India/i });
+    const disasterSelect = within(mapSection).getByLabelText('Disaster') as HTMLSelectElement;
     expect(disasterSelect).not.toBeDisabled();
-    expect(within(citySelect).getByRole('option', { name: 'Bhopal, Madhya Pradesh' })).toBeInTheDocument();
-    expect(within(disasterSelect).getAllByRole('option').map((o) => o.textContent)).toEqual(['Flood']);
-    expect(screen.getByTestId('hazard-map')).toHaveAttribute('data-assessment', 'home-obs-001');
-    expect(screen.getByText(/Copernicus Sentinel-1 \(Bhopal\)/i)).toBeInTheDocument();
+
+    fireEvent.focus(cityInput);
+    fireEvent.change(cityInput, { target: { value: 'Bhopal' } });
+    fireEvent.click((await within(mapSection).findAllByRole('option', { name: /^Bhopal —/i }))[0]);
+
+    await waitFor(() => {
+      expect(within(mapSection).getByTestId('hazard-map')).toHaveAttribute(
+        'data-assessment',
+        'home-obs-001'
+      );
+    });
+    expect(
+      within(mapSection).getAllByText(/Copernicus Sentinel-1 \(Bhopal\)/i).length
+    ).toBeGreaterThanOrEqual(1);
+
+    // Switch Disaster to Landslide -> shows honest landslide unavailable for Bhopal
+    fireEvent.change(disasterSelect, { target: { value: 'landslide' } });
+    expect(
+      within(mapSection).getByText(/Landslide data is not available for Bhopal\./i)
+    ).toBeInTheDocument();
+
+    // Switch back to Flood & select Patna (outside Bhopal radar swath)
+    fireEvent.change(disasterSelect, { target: { value: 'flood' } });
+    fireEvent.focus(cityInput);
+    fireEvent.change(cityInput, { target: { value: 'Patna' } });
+    fireEvent.click((await within(mapSection).findAllByRole('option', { name: /^Patna —/i }))[0]);
+    expect(
+      within(mapSection).getByText(/Flood data is not available for Patna\./i)
+    ).toBeInTheDocument();
   });
 
   it('ContactFooter displays "Repository link is not available." when no git remote exists', () => {
@@ -248,7 +272,6 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
 
   it('redirects all removed or unknown routes to Home', async () => {
     vi.spyOn(apiModule, 'fetchOfficialAlerts').mockRejectedValue(new Error('offline'));
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockRejectedValue(new Error('offline'));
     vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('offline'));
 
     for (const oldRoute of ['/admin', '/alerts', '/map', '/exposure', '/history', '/unknown']) {

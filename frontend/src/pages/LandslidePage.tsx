@@ -17,6 +17,8 @@ const landslideSafety = (officialData.safety_sections as SafetySection[]).find(
   (s) => s.id === 'landslides'
 );
 
+const INDIA_OVERVIEW_CENTER: [number, number] = [22.5, 79.0];
+
 const CAPTION_MAP: Record<string, string> = {
   'Prepare and prevent': 'Prepare',
   'Warning signs': 'Warning signs',
@@ -124,34 +126,34 @@ export const LandslidePage: React.FC = () => {
           label="Search city in India"
         />
 
-        {!selectedLocation ? (
-          <div className="placeholder placeholder-section" role="status">
-            <p>
-              <strong>Search for a city.</strong>
-            </p>
-          </div>
-        ) : (
+        <SingleRule />
+
+        <MapView
+          status="ready"
+          assessment={selectedLocation ? activeObservation : null}
+          maskGeoJson={
+            selectedLocation && activeObservation?.is_georeferenced ? maskGeoJson : null
+          }
+          center={
+            selectedLocation
+              ? [selectedLocation.lat, selectedLocation.lon]
+              : INDIA_OVERVIEW_CENTER
+          }
+          zoom={selectedLocation ? 11 : 5}
+        />
+
+        {selectedLocation && activeObservation && (
+          <p className="prose">
+            <strong>Observation date:</strong>{' '}
+            {formatIST(
+              activeObservation.acquisition_time || activeObservation.processing_time
+            )}{' '}
+            · <strong>Source:</strong> {activeObservation.source_name}
+          </p>
+        )}
+
+        {selectedLocation && (
           <>
-            <SingleRule />
-
-            <MapView
-              status="ready"
-              assessment={activeObservation}
-              maskGeoJson={activeObservation?.is_georeferenced ? maskGeoJson : null}
-              center={[selectedLocation.lat, selectedLocation.lon]}
-              zoom={11}
-            />
-
-            {activeObservation && (
-              <p className="prose">
-                <strong>Observation date:</strong>{' '}
-                {formatIST(
-                  activeObservation.acquisition_time || activeObservation.processing_time
-                )}{' '}
-                · <strong>Source:</strong> {activeObservation.source_name}
-              </p>
-            )}
-
             <SingleRule />
 
             <Placeholder

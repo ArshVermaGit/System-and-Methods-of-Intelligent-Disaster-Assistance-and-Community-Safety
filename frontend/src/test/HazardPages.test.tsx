@@ -102,7 +102,7 @@ describe('FloodPage & LandslidePage', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows "Search for a city." before selection and renders 4 Flood safety colour blocks', async () => {
+  it('renders base map immediately before city selection without redundant prompt and renders 4 Flood safety colour blocks', async () => {
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
       available: true,
       data: { items: [publishedBhopalFlood], total: 1, limit: 100, offset: 0 },
@@ -117,8 +117,9 @@ describe('FloodPage & LandslidePage', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Search for a city.')).toBeInTheDocument();
+      expect(screen.getByTestId('hazard-map')).toHaveAttribute('data-assessment', '');
     });
+    expect(screen.queryByText('Search for a city.')).toBeNull();
     expect(screen.queryByText(/1\.50 km²/)).toBeNull();
     expect(screen.getByText('Past satellite observation. Not a forecast or live warning.')).toBeInTheDocument();
 
@@ -233,7 +234,7 @@ describe('FloodPage & LandslidePage', () => {
     expect(screen.queryByText(/offline/i)).toBeNull();
   });
 
-  it('LandslidePage renders "Search for a city.", 4 NDMA safety colour blocks, and helplines before selection', async () => {
+  it('LandslidePage renders base map immediately without redundant prompt, 4 NDMA safety colour blocks, and helplines before selection', async () => {
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
       available: true,
       data: { items: [], total: 0, limit: 100, offset: 0 },
@@ -248,8 +249,9 @@ describe('FloodPage & LandslidePage', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Search for a city.')).toBeInTheDocument();
+      expect(screen.getByTestId('hazard-map')).toHaveAttribute('data-assessment', '');
     });
+    expect(screen.queryByText('Search for a city.')).toBeNull();
 
     expect(screen.getByText('Prepare')).toBeInTheDocument();
     expect(screen.getByText('Warning signs')).toBeInTheDocument();

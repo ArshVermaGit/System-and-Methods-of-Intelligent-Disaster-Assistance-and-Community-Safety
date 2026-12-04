@@ -16,7 +16,7 @@ B.Tech in Computer Science and Engineering
 - **Official alerts:** Fetches live Common Alerting Protocol (CAP 1.2) alerts from the NDMA SACHET RSS feed with ETag caching and explicit unavailability reporting.
 - **Flood observations:** Uses dual-polarisation Sentinel-1 SAR imagery (`VV`, `VH` backscatter in dB) segmented by Ayush Gupta's U-Net model (`flood/`), separated against the EC JRC/Google Global Surface Water permanent water baseline (1984–2021, Pekel et al. 2016).
 - **Landslide status:** Landslide detection (`landslide/`) remains disconnected pending checkpoint verification and publishes no automated predictions; official GSI Bhusanket links and NDMA safety guidance are shown instead.
-- **Offline safety & helplines:** Verified emergency helplines and summarised NDMA/IMD safety guidance are bundled in static frontend JSON (`frontend/src/data/officialInfo.json`).
+- **Offline safety & helplines:** Verified emergency helplines and summarised NDMA/IMD safety guidance are bundled in static frontend JSON (`frontend/src/data/officialInfo.json`, `frontend/src/data/helplines.json`, and `frontend/src/data/indiaLocations.json`).
 - **Read-only public API:** All HTTP endpoints are strictly read-only (`GET`). Observations are ingested, reviewed, and published locally via `scripts/publish_observation.py`.
 
 ---
@@ -33,10 +33,10 @@ B.Tech in Computer Science and Engineering
 │       └── services/     # Flood/landslide services, JRC permanent water, CDSE, SACHET
 ├── frontend/             # React 19 + TypeScript + Vite frontend (Home, Flood, Landslide)
 │   └── src/
-│       ├── components/   # Layout, Navbar, Footer, HazardMap, AssessmentResultView
-│       ├── data/         # Static verified helplines & safety guidance (officialInfo.json)
+│       ├── components/   # HeaderBar, FooterBar, MapView, CitySearch, ColourBlock, AssessmentResultView, HelplineBand, ContactFooter
+│       ├── data/         # Bundled India cities (indiaLocations.json), helplines (helplines.json) & safety guidance (officialInfo.json)
 │       ├── pages/        # HomePage, FloodPage, LandslidePage
-│       └── lib/          # Read-only API client & IST date formatting
+│       └── lib/          # Read-only API client, location filtering & IST date formatting
 ├── database/             # Alembic migrations & PostGIS init scripts
 ├── flood/                # Flood preprocessing, U-Net model, inference (Ayush Gupta)
 ├── landslide/            # Landslide module placeholder (Akshay Ujjwal)
@@ -73,7 +73,7 @@ alembic current
 ```
 
 > **Troubleshooting "Database unavailable":**  
-> `DATABASE_URL` in `.env` connects to `postgresql+psycopg2://disaster_user:disaster_pass@127.0.0.1:5432/disaster_db`. If Docker Desktop is stopped or the `nirvyx-postgis` container has not been started yet, the backend will still boot and serve `/api/health`, `/api/satellite/areas`, and `/api/official/alerts`, while `/api/assessments` returns `{ "available": false, "data": { "items": [], ... }, "source": "NIRVYX Satellite Observations", "updatedAt": null }` (and Flood UI displays *"Flood data is not available. This does not mean the area is safe."*). Start Docker Desktop, run `docker compose up -d db`, wait for `(healthy)`, and run `alembic upgrade head` (migrations also create `disaster_test_db` on initial container creation).
+> `DATABASE_URL` in `.env` connects to `postgresql+psycopg2://disaster_user:disaster_pass@127.0.0.1:5432/disaster_db`. If Docker Desktop is stopped or the `nirvyx-postgis` container has not been started yet, the backend will still boot and serve `/api/health`, `/api/satellite/areas`, and `/api/official/alerts`, while `/api/assessments` returns `{ "available": false, "data": { "items": [], ... }, "source": "NIRVYX Satellite Observations", "updatedAt": null }` (and Flood UI displays *"Flood data is not available for <city>. This does not mean the area is safe."*). See `CREDITS.md` and `HELPLINE_COVERAGE.md` for image attributions and helpline coverage notes. Start Docker Desktop, run `docker compose up -d db`, wait for `(healthy)`, and run `alembic upgrade head` (migrations also create `disaster_test_db` on initial container creation).
 
 ```bash
 cd frontend
