@@ -24,6 +24,8 @@ const floodSafety = (officialData.safety_sections as SafetySection[]).find(
   (s) => s.id === 'floods'
 );
 
+const INDIA_OVERVIEW_CENTER: [number, number] = [22.5, 79.0];
+
 const CAPTION_MAP: Record<string, string> = {
   Prepare: 'Prepare',
   'When a flood is likely': 'When likely',
@@ -131,71 +133,67 @@ export const FloodPage: React.FC = () => {
           label="Search city in India"
         />
 
-        {!selectedLocation ? (
-          <div className="placeholder placeholder-section" role="status">
-            <p>
-              <strong>Search for a city.</strong>
-            </p>
+        {cityObservations.length > 1 && (
+          <div className="prose">
+            <label htmlFor="scene-select" style={{ marginRight: '8px', fontWeight: 700 }}>
+              Published scene:
+            </label>
+            <select
+              id="scene-select"
+              className="input-native"
+              value={activeObservation?.assessment_id || ''}
+              onChange={(e) => setSelectedId(e.target.value)}
+            >
+              {cityObservations.map((obs) => (
+                <option key={obs.assessment_id} value={obs.assessment_id}>
+                  {obs.source_name} ({formatIST(obs.acquisition_time || obs.processing_time)})
+                </option>
+              ))}
+            </select>
           </div>
-        ) : (
+        )}
+
+        <SingleRule />
+
+        <MapView
+          status="ready"
+          assessment={activeObservation}
+          maskGeoJson={activeObservation?.is_georeferenced ? maskGeoJson : null}
+          center={
+            selectedLocation
+              ? [selectedLocation.lat, selectedLocation.lon]
+              : INDIA_OVERVIEW_CENTER
+          }
+          zoom={selectedLocation ? 11 : 5}
+        />
+
+        {activeObservation && (
+          <p className="prose">
+            <strong>Observation date:</strong>{' '}
+            {formatIST(activeObservation.acquisition_time || activeObservation.processing_time)} ·{' '}
+            <strong>Source:</strong> {activeObservation.source_name}
+          </p>
+        )}
+
+        <div className="legend-row">
+          <strong>Map legend:</strong>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ backgroundColor: '#0000EE' }} />
+            Water outside usual water bodies
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ backgroundColor: '#FFF8DC' }} />
+            Permanent water (EC JRC/Google, 1984–2021)
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ backgroundColor: '#DCDCDC' }} />
+            No data
+          </span>
+        </div>
+        <p className="source-credit">&ldquo;No data&rdquo; is never counted as dry.</p>
+
+        {selectedLocation && (
           <>
-            {cityObservations.length > 1 && (
-              <div className="prose">
-                <label htmlFor="scene-select" style={{ marginRight: '8px', fontWeight: 700 }}>
-                  Published scene:
-                </label>
-                <select
-                  id="scene-select"
-                  className="input-native"
-                  value={activeObservation?.assessment_id || ''}
-                  onChange={(e) => setSelectedId(e.target.value)}
-                >
-                  {cityObservations.map((obs) => (
-                    <option key={obs.assessment_id} value={obs.assessment_id}>
-                      {obs.source_name} ({formatIST(obs.acquisition_time || obs.processing_time)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <SingleRule />
-
-            <MapView
-              status="ready"
-              assessment={activeObservation}
-              maskGeoJson={activeObservation?.is_georeferenced ? maskGeoJson : null}
-              center={[selectedLocation.lat, selectedLocation.lon]}
-              zoom={11}
-            />
-
-            {activeObservation && (
-              <p className="prose">
-                <strong>Observation date:</strong>{' '}
-                {formatIST(
-                  activeObservation.acquisition_time || activeObservation.processing_time
-                )}{' '}
-                · <strong>Source:</strong> {activeObservation.source_name}
-              </p>
-            )}
-
-            <div className="legend-row">
-              <strong>Map legend:</strong>
-              <span className="legend-item">
-                <span className="legend-swatch" style={{ backgroundColor: '#0000EE' }} />
-                Water outside usual water bodies
-              </span>
-              <span className="legend-item">
-                <span className="legend-swatch" style={{ backgroundColor: '#FFF8DC' }} />
-                Permanent water (EC JRC/Google, 1984–2021)
-              </span>
-              <span className="legend-item">
-                <span className="legend-swatch" style={{ backgroundColor: '#DCDCDC' }} />
-                No data
-              </span>
-            </div>
-            <p className="source-credit">&ldquo;No data&rdquo; is never counted as dry.</p>
-
             <SingleRule />
 
             <Placeholder

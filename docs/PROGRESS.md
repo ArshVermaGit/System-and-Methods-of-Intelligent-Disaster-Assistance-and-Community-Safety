@@ -30,6 +30,31 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | R6 | `feat/prompt-06-home-page` | `done` | 2026-12-04 | Redesign Prompt 6: Built Home page in exact `prompt-06-home-page.md` order with double rules (Header, expandable SACHET alerts with area/severity/times, credited Wikimedia Commons Flood & Landslide `PhotoPair` saved locally and documented in `CREDITS.md`, City+Disaster Map selectors limited to published data or disabled with "Map data is not available.", 3-block Before/During/After cross-hazard guidelines, 112 prominent + State/City/Search Helplines, `git remote get-url origin` Contact link verified public HTTP 200 with missing-remote fallback, and `designstyle.md` Footer) |
 | R7 | `feat/prompt-07-flood-page` | `done` | 2026-12-04 | Redesign Prompt 7: Rebuilt Flood page in exact order (Header, All-India city search + geometrically filtered radar coverage map + observation date/source/legend, 4-block NDMA/IMD flood safety guidance, flood-prioritized District/State/National helplines, Contact and footer) with "Search for a city." initial prompt, base-map + `"Flood data is not available for <city>. This does not mean the area is safe."` fallback, and coverage/no-data/backend-off tests |
 | R8 | `feat/prompt-08-landslide-page` | `done` | 2026-12-04 | Redesign Prompt 8: Rebuilt Landslide page in exact order (Header, All-India city search + map centred on city with disconnected model left untouched, 4-block NDMA landslide safety guidance, District/State/National landslide helplines, Contact and footer) with "Search for a city." prompt, `"Landslide data is not available for <city>. This does not mean the area is safe."` + GSI Bhusanket fallback, and no-data/backend-off tests |
+| R9 | `fix-map` | `done` | 2026-12-04 | Redesign Prompt 9: Full browser check (`375px`/`768px`/`1190px`, backend off & on), grep audit, unified Home Map (`CitySearch` + `Flood`/`Landslide`) & removed `"Search for a city."` box, expanded verified official helplines to `244` entries across all `36` States/UTs (`113` districts) with `designstyle.md` borderless helpline blocks & zero `"not available"` boxes, updated `README.md` + `HELPLINE_COVERAGE.md`, and wrote `docs/FINAL_CHECK_REPORT.md` |
+
+---
+
+## Redesign Prompt 9 Details (Final Check)
+
+- **Date:** 2026-12-04
+- **Status:** `done`
+- **What changed:**
+  - **Map & Search UX (`frontend/src/pages/HomePage.tsx`, `FloodPage.tsx`, `LandslidePage.tsx`):**
+    - Updated Home page Section 4 (`Map`) to match Flood & Landslide pages with full `CitySearch` across `4,990` India locations plus an active `Disaster` selector (`Flood` / `Landslide`).
+    - Made `MapView` render immediately centred on India (`[22.5, 79.0]`, zoom `5`) on `/`, `/flood`, and `/landslide` and re-centre on the selected city at zoom `11`, removing the redundant `"Search for a city."` placeholder box below the map.
+  - **Helpline Coverage & `designstyle.md` Layout (`HelplineLookupSection.tsx`, `helplines.json`, `HELPLINE_COVERAGE.md`, `theme.css`):**
+    - Added live HTTP-200 verified official `.gov.in`/`.nic.in` helplines for all `23` previously missing States/UTs and additional districts (`244` total entries across all `36` States/UTs + National `India`, covering `113` districts).
+    - Replaced the bordered `.helpline-primary-box` card with `designstyle.md` borderless 3-column alternating grey/cream/grey colour blocks (`Emergency` `112`, `NDMA Control` `+91-11-26701728`, `Core Services` `100` / `101` / `108`) and removed `"District/State helplines are not available."` boxes so every city in every state always shows verified State + Main Emergency helplines plus any district-specific helplines.
+  - **Documentation & Verification (`README.md`, `docs/FINAL_CHECK_REPORT.md`):**
+    - Updated `README.md` component/data file listing and fallback wording, updated `HELPLINE_COVERAGE.md`, and wrote `docs/FINAL_CHECK_REPORT.md` with PASS/FAIL evidence and `48` spot-checked official numbers for manual review.
+  - **Tests (`frontend/src/test/App.test.tsx`, `DesignSystem.test.tsx`, `HazardPages.test.tsx`):**
+    - Updated assertions for immediate base map visibility, Home `CitySearch` + `Flood`/`Landslide` map switching, removal of `"Search for a city."` and `"helplines are not available."`, and always-visible main/state helplines.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `18/18` Vitest tests across 3 files, Vite build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q`: `ruff` passed (`0` errors, `79` files formatted); `pytest` `76` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
+  - Live headless Chrome (`backend_off` at `http://127.0.0.1:4174` & `backend_on` at `http://localhost:5173`): Verified `375px`/`768px`/`1190px` zero horizontal overflow, all 10 route redirects, live SACHET alerts + expand control, zero leaked DB/traceback text, immediate Leaflet base map, 3-block borderless helplines, and interactive city selection.
+- **Open items:**
+  - Do not merge `fix-map` into `main` until approved by Arsh. When running with live PostGIS observations, start Docker PostGIS and run `REQUIRE_DB=1 venv/bin/pytest`.
 
 ---
 

@@ -8,6 +8,7 @@ import {
 } from '../lib/locations';
 import type { HelplineCategory, IndiaLocation, StructuredHelplineRecord } from '../types/api';
 import { CitySearch } from './CitySearch';
+import { SingleRule } from './SingleRule';
 
 interface HelplineLookupSectionProps {
   selectedLocation?: IndiaLocation | null;
@@ -24,7 +25,7 @@ const HelplineList: React.FC<{ items: StructuredHelplineRecord[] }> = ({ items }
         <a href={item.tel_href}>
           <strong>{item.number}</strong>
         </a>{' '}
-        — {item.service} ({item.category}). Source:{' '}
+        — {item.service}.{' '}
         <a href={item.source_url} target="_blank" rel="noopener noreferrer">
           Official source
         </a>{' '}
@@ -59,8 +60,11 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
   const stateOnlyHelplines =
     location !== null ? stateHelplines : resolveStateHelplines(selectedStateFilter);
 
-  const primary112 = nationalHelplines.find((h) => h.number === '112') || nationalHelplines[0];
-  const otherNational = nationalHelplines.filter((h) => h.number !== '112');
+  const primary112 = nationalHelplines.find((h) => h.number === '112');
+  const ndmaControl = nationalHelplines.find((h) => h.number.includes('26701728'));
+  const coreServices = nationalHelplines.filter((h) =>
+    ['100', '101', '108'].includes(h.number)
+  );
 
   const handleStateChange = (newState: string) => {
     setSelectedStateFilter(newState);
@@ -91,28 +95,71 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
     <section id="helplines" className="section-block" aria-label={title}>
       <h2 className="section-heading">{title}</h2>
 
-      {primary112 && (
-        <div className="helpline-primary-box">
-          <p className="prose" style={{ margin: '0 0 4px' }}>
-            <a href={primary112.tel_href} className="helpline-primary-number">
-              {primary112.number}
-            </a>
-          </p>
-          <p className="prose" style={{ margin: '0 0 4px' }}>
-            {primary112.service}
-          </p>
-          <p className="source-credit" style={{ margin: 0 }}>
-            Source:{' '}
-            <a href={primary112.source_url} target="_blank" rel="noopener noreferrer">
-              Official MHA ERSS
-            </a>{' '}
-            · Checked {primary112.date_checked}
-          </p>
-        </div>
-      )}
+      {/* Main emergency colour blocks following designstyle.md (grey / cream / grey, no bordered card) */}
+      <div className="colour-blocks helpline-main-blocks">
+        {primary112 && (
+          <div className="colour-block colour-block-grey">
+            <h3 className="block-caption">Emergency</h3>
+            <p className="colour-block-body">
+              <a href={primary112.tel_href} className="helpline-block-number">
+                {primary112.number}
+              </a>
+            </p>
+            <p className="colour-block-body">{primary112.service}</p>
+            <p className="source-credit" style={{ margin: 0 }}>
+              <a href={primary112.source_url} target="_blank" rel="noopener noreferrer">
+                MHA ERSS
+              </a>{' '}
+              · {primary112.date_checked}
+            </p>
+          </div>
+        )}
+
+        {ndmaControl && (
+          <div className="colour-block colour-block-cream">
+            <h3 className="block-caption">NDMA Control</h3>
+            <p className="colour-block-body">
+              <a href={ndmaControl.tel_href} className="helpline-block-number">
+                {ndmaControl.number}
+              </a>
+            </p>
+            <p className="colour-block-body">{ndmaControl.service}</p>
+            <p className="source-credit" style={{ margin: 0 }}>
+              <a href={ndmaControl.source_url} target="_blank" rel="noopener noreferrer">
+                NDMA SACHET
+              </a>{' '}
+              · {ndmaControl.date_checked}
+            </p>
+          </div>
+        )}
+
+        {coreServices.length > 0 && (
+          <div className="colour-block colour-block-grey">
+            <h3 className="block-caption">Core Services</h3>
+            <p className="colour-block-body">
+              {coreServices.map((svc, idx) => (
+                <React.Fragment key={svc.number}>
+                  {idx > 0 && ' · '}
+                  <a href={svc.tel_href}>
+                    <strong>{svc.number}</strong>
+                  </a>
+                </React.Fragment>
+              ))}
+            </p>
+            <p className="colour-block-body">Police (100) · Fire (101) · Ambulance (108)</p>
+            <p className="source-credit" style={{ margin: 0 }}>
+              <a href={coreServices[0].source_url} target="_blank" rel="noopener noreferrer">
+                India.gov.in
+              </a>{' '}
+              · {coreServices[0].date_checked}
+            </p>
+          </div>
+        )}
+      </div>
 
       {showSearch && (
-        <div>
+        <>
+          <SingleRule />
           <div className="selector-row">
             <div className="selector-field">
               <label htmlFor={stateSelectId} className="selector-label">
@@ -145,7 +192,7 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
                 onChange={(e) => handleCitySelectChange(e.target.value)}
               >
                 <option value="">
-                  {activeState ? `Select city in ${activeState}` : 'Select a state first or search below'}
+                  {activeState ? `All cities in ${activeState}` : 'Select a state / UT first'}
                 </option>
                 {citiesInState.map((c) => {
                   const optKey = `${c.city}|${c.district}|${c.state}`;
@@ -162,6 +209,7 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
           <CitySearch
             selectedLocation={location}
             locations={activeState ? citiesInState : undefined}
+            showCoverageNote={false}
             onSelectLocation={(loc) => {
               setLocation(loc);
               if (loc) {
@@ -170,70 +218,37 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
             }}
             label="Or search any city in India"
           />
-        </div>
+        </>
       )}
 
-      {location ? (
-        <div className="long-list-container">
-          <p className="prose" style={{ textAlign: 'left', marginBottom: '12px' }}>
-            Showing helplines for <strong>{formatLocationLabel(location)}</strong>:
+      <SingleRule />
+
+      <div className="long-list-container">
+        {location && (
+          <p className="prose" style={{ textAlign: 'left', marginBottom: '8px' }}>
+            Showing helplines for <strong>{formatLocationLabel(location)}</strong>
           </p>
+        )}
 
-          <h3 className="long-list-subhead">
-            District helplines ({location.district || 'Unknown'}, {location.state})
-          </h3>
-          {districtHelplines.length > 0 ? (
+        {location && districtHelplines.length > 0 && (
+          <>
+            <h3 className="long-list-subhead">
+              District helplines ({location.district}, {location.state})
+            </h3>
             <HelplineList items={districtHelplines} />
-          ) : (
-            <p className="placeholder" style={{ minHeight: '64px', margin: '8px 0 12px' }}>
-              <strong>District helplines are not available.</strong>
-            </p>
-          )}
+          </>
+        )}
 
-          <h3 className="long-list-subhead">State helplines ({location.state})</h3>
-          {stateOnlyHelplines.length > 0 ? (
+        {activeState && stateOnlyHelplines.length > 0 && (
+          <>
+            <h3 className="long-list-subhead">State helplines ({activeState})</h3>
             <HelplineList items={stateOnlyHelplines} />
-          ) : (
-            <p className="placeholder" style={{ minHeight: '64px', margin: '8px 0 12px' }}>
-              <strong>State helplines are not available.</strong>
-            </p>
-          )}
+          </>
+        )}
 
-          {otherNational.length > 0 && (
-            <>
-              <h3 className="long-list-subhead">National helplines (India)</h3>
-              <HelplineList items={otherNational} />
-            </>
-          )}
-        </div>
-      ) : selectedStateFilter ? (
-        <div className="long-list-container">
-          <h3 className="long-list-subhead">State helplines ({selectedStateFilter})</h3>
-          {stateOnlyHelplines.length > 0 ? (
-            <HelplineList items={stateOnlyHelplines} />
-          ) : (
-            <p className="placeholder" style={{ minHeight: '64px', margin: '8px 0 12px' }}>
-              <strong>State helplines are not available.</strong>
-            </p>
-          )}
-
-          {otherNational.length > 0 && (
-            <>
-              <h3 className="long-list-subhead">National helplines (India)</h3>
-              <HelplineList items={otherNational} />
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="long-list-container">
-          {otherNational.length > 0 && (
-            <>
-              <h3 className="long-list-subhead">National helplines (India)</h3>
-              <HelplineList items={otherNational} />
-            </>
-          )}
-        </div>
-      )}
+        <h3 className="long-list-subhead">Main emergency helplines (All India)</h3>
+        <HelplineList items={nationalHelplines} />
+      </div>
     </section>
   );
 };

@@ -1,37 +1,32 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
+import { AssessmentResultView } from '../components/AssessmentResultView';
+import { CitySearch } from '../components/CitySearch';
 import { ColourBlocks } from '../components/ColourBlocks';
 import { DoubleRule } from '../components/DoubleRule';
 import { HelplineLookupSection } from '../components/HelplineLookupSection';
 import { MapView } from '../components/MapView';
 import { PhotoPair } from '../components/PhotoPair';
 import { Placeholder, type PlaceholderStatus } from '../components/Placeholder';
+import { SingleRule } from '../components/SingleRule';
 import officialData from '../data/officialInfo.json';
 import {
   fetchAssessmentMaskGeoJson,
   fetchAssessments,
-  fetchMonitoredAreas,
   fetchOfficialAlerts,
 } from '../lib/api';
 import { formatIST } from '../lib/formatDate';
+import { observationCoversCity } from '../lib/locations';
 import type {
   Assessment,
-  MonitoredArea,
+  IndiaLocation,
   OfficialAlertsResponse,
   SafetySection,
 } from '../types/api';
 
 const safetySections = officialData.safety_sections as SafetySection[];
-
-function getObservationCityKey(obs: Assessment): string {
-  return (obs.area_id || obs.source_name).trim();
-}
-
-function formatHazardLabel(hazardType: 'flood' | 'landslide'): string {
-  return hazardType === 'flood' ? 'Flood' : 'Landslide';
-}
+const INDIA_OVERVIEW_CENTER: [number, number] = [22.5, 79.0];
 
 export const HomePage: React.FC = () => {
-  const citySelectId = useId();
   const disasterSelectId = useId();
 
   // Section 2: Official alerts (NDMA SACHET)
@@ -39,12 +34,11 @@ export const HomePage: React.FC = () => {
   const [alertsStatus, setAlertsStatus] = useState<PlaceholderStatus>('loading');
   const [alertsExpanded, setAlertsExpanded] = useState(false);
 
-  // Section 4: Published Map Observations
-  const [areas, setAreas] = useState<MonitoredArea[]>([]);
+  // Section 4: Published Map Observations (City search + Flood/Landslide selector)
+  const [selectedMapCity, setSelectedMapCity] = useState<IndiaLocation | null>(null);
+  const [selectedDisaster, setSelectedDisaster] = useState<'flood' | 'landslide'>('flood');
   const [publishedObs, setPublishedObs] = useState<Assessment[]>([]);
-  const [mapStatus, setMapStatus] = useState<PlaceholderStatus>('loading');
-  const [chosenCityKey, setChosenCityKey] = useState<string>('');
-  const [chosenDisaster, setChosenDisaster] = useState<string>('');
+  const [obsFetchDone, setObsFetchDone] = useState<boolean>(false);
   const [maskGeoJson, setMaskGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
 
   useEffect(() => {
@@ -71,31 +65,20 @@ export const HomePage: React.FC = () => {
     let ignore = false;
     async function loadPublishedMapData() {
       try {
-        const [areasRes, obsRes] = await Promise.allSettled([
-          fetchMonitoredAreas(),
-          fetchAssessments({ limit: 100 }),
-        ]);
+        const res = await fetchAssessments({ limit: 100 });
         if (ignore) return;
-
-        if (areasRes.status === 'fulfilled' && areasRes.value.available) {
-          setAreas(areasRes.value.data);
-        }
-
-        if (obsRes.status !== 'fulfilled' || !obsRes.value.available) {
+        if (res.available) {
+          setPublishedObs(res.data.items || []);
+        } else {
           setPublishedObs([]);
-          setMapStatus('unavailable');
-          return;
         }
-
-        const published = (obsRes.value.data.items || []).filter(
-          (item) => item.publication_status === 'published' && item.status === 'completed'
-        );
-        setPublishedObs(published);
-        setMapStatus(published.length > 0 ? 'ready' : 'unavailable');
       } catch {
         if (!ignore) {
           setPublishedObs([]);
-          setMapStatus('unavailable');
+        }
+      } finally {
+        if (!ignore) {
+          setObsFetchDone(true);
         }
       }
     }
@@ -105,46 +88,17 @@ export const HomePage: React.FC = () => {
     };
   }, []);
 
-  const cityOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const obs of publishedObs) {
-      const key = getObservationCityKey(obs);
-      if (!map.has(key)) {
-        const area = areas.find((a) => a.area_id === obs.area_id);
-        map.set(key, area ? `${area.name}, ${area.state}` : key);
-      }
+  const matchingObservations = useMemo(() => {
+    if (!selectedMapCity) {
+      return [];
     }
-    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
-  }, [publishedObs, areas]);
-
-  const activeCityKey =
-    cityOptions.some((c) => c.key === chosenCityKey) ? chosenCityKey : cityOptions[0]?.key || '';
-
-  const disasterOptions = useMemo(() => {
-    if (!activeCityKey) return [];
-    const seen = new Set<'flood' | 'landslide'>();
-    for (const obs of publishedObs) {
-      if (getObservationCityKey(obs) === activeCityKey) {
-        seen.add(obs.hazard_type);
-      }
-    }
-    return Array.from(seen);
-  }, [publishedObs, activeCityKey]);
-
-  const activeDisaster =
-    disasterOptions.includes(chosenDisaster as 'flood' | 'landslide')
-      ? (chosenDisaster as 'flood' | 'landslide')
-      : disasterOptions[0] || '';
-
-  const activeMapObservation = useMemo(() => {
-    if (!activeCityKey || !activeDisaster) return null;
-    return (
-      publishedObs.find(
-        (obs) =>
-          getObservationCityKey(obs) === activeCityKey && obs.hazard_type === activeDisaster
-      ) || null
+    return publishedObs.filter(
+      (obs) =>
+        obs.hazard_type === selectedDisaster && observationCoversCity(obs, selectedMapCity)
     );
-  }, [publishedObs, activeCityKey, activeDisaster]);
+  }, [publishedObs, selectedMapCity, selectedDisaster]);
+
+  const activeMapObservation = matchingObservations[0] || null;
 
   useEffect(() => {
     let ignore = false;
@@ -163,9 +117,16 @@ export const HomePage: React.FC = () => {
     };
   }, [activeMapObservation]);
 
+  const mapDataStatus: PlaceholderStatus = !selectedMapCity
+    ? 'unavailable'
+    : !obsFetchDone
+      ? 'loading'
+      : activeMapObservation
+        ? 'ready'
+        : 'unavailable';
+
   const alertsList = alertsResp?.data.alerts || [];
   const visibleAlerts = alertsExpanded ? alertsList : alertsList.slice(0, 3);
-  const selectorsDisabled = mapStatus !== 'ready' || cityOptions.length === 0;
 
   const guidelineSources = useMemo(() => {
     const out: Array<{ name: string; url: string }> = [];
@@ -200,8 +161,8 @@ export const HomePage: React.FC = () => {
           {alertsResp && alertsList.length === 0 ? (
             <div className="prose">
               <p>
-                No alerts were returned by the feed at{' '}
-                {formatIST(alertsResp.updatedAt)}. This does not mean the area is safe.
+                No alerts were returned by the feed at {formatIST(alertsResp.updatedAt)}. This does
+                not mean the area is safe.
               </p>
               <p>
                 <a
@@ -283,37 +244,21 @@ export const HomePage: React.FC = () => {
 
       <DoubleRule />
 
-      {/* 4. Map */}
+      {/* 4. Map (Same city search + Flood/Landslide data selection as dedicated pages) */}
       <section className="section-block" aria-label="Map">
         <h2 className="section-heading">Map</h2>
+        <p className="prose">Past satellite observation. Not a forecast or live warning.</p>
+
+        <CitySearch
+          selectedLocation={selectedMapCity}
+          onSelectLocation={(loc) => {
+            setSelectedMapCity(loc);
+            setMaskGeoJson(null);
+          }}
+          label="Search city in India"
+        />
 
         <div className="selector-row">
-          <div className="selector-field">
-            <label htmlFor={citySelectId} className="selector-label">
-              City
-            </label>
-            <select
-              id={citySelectId}
-              className="input-native"
-              value={activeCityKey}
-              disabled={selectorsDisabled}
-              onChange={(e) => {
-                setChosenCityKey(e.target.value);
-                setChosenDisaster('');
-              }}
-            >
-              {selectorsDisabled ? (
-                <option value="">No published city data</option>
-              ) : (
-                cityOptions.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
           <div className="selector-field">
             <label htmlFor={disasterSelectId} className="selector-label">
               Disaster
@@ -321,41 +266,91 @@ export const HomePage: React.FC = () => {
             <select
               id={disasterSelectId}
               className="input-native"
-              value={activeDisaster}
-              disabled={selectorsDisabled}
-              onChange={(e) => setChosenDisaster(e.target.value)}
+              value={selectedDisaster}
+              onChange={(e) => {
+                setSelectedDisaster(e.target.value as 'flood' | 'landslide');
+                setMaskGeoJson(null);
+              }}
             >
-              {selectorsDisabled ? (
-                <option value="">No published hazard data</option>
-              ) : (
-                disasterOptions.map((haz) => (
-                  <option key={haz} value={haz}>
-                    {formatHazardLabel(haz)}
-                  </option>
-                ))
-              )}
+              <option value="flood">Flood</option>
+              <option value="landslide">Landslide</option>
             </select>
           </div>
         </div>
 
+        <SingleRule />
+
         <MapView
-          status={mapStatus}
-          unavailableText="Map data is not available."
-          safetyNote="This does not mean the area is safe."
-          officialSource={{
-            label: 'CWC FloodWatch India',
-            url: 'https://ffs.india-water.gov.in/',
-          }}
+          status="ready"
           assessment={activeMapObservation}
           maskGeoJson={activeMapObservation?.is_georeferenced ? maskGeoJson : null}
+          center={
+            selectedMapCity ? [selectedMapCity.lat, selectedMapCity.lon] : INDIA_OVERVIEW_CENTER
+          }
+          zoom={selectedMapCity ? 11 : 5}
         />
 
-        {mapStatus === 'ready' && activeMapObservation && (
+        {activeMapObservation && (
           <p className="prose">
             <strong>Observation date:</strong>{' '}
-            {formatIST(activeMapObservation.acquisition_time || activeMapObservation.processing_time)}{' '}
+            {formatIST(
+              activeMapObservation.acquisition_time || activeMapObservation.processing_time
+            )}{' '}
             · <strong>Source:</strong> {activeMapObservation.source_name}
           </p>
+        )}
+
+        {selectedDisaster === 'flood' && (
+          <>
+            <div className="legend-row">
+              <strong>Map legend:</strong>
+              <span className="legend-item">
+                <span className="legend-swatch" style={{ backgroundColor: '#0000EE' }} />
+                Water outside usual water bodies
+              </span>
+              <span className="legend-item">
+                <span className="legend-swatch" style={{ backgroundColor: '#FFF8DC' }} />
+                Permanent water (EC JRC/Google, 1984–2021)
+              </span>
+              <span className="legend-item">
+                <span className="legend-swatch" style={{ backgroundColor: '#DCDCDC' }} />
+                No data
+              </span>
+            </div>
+            <p className="source-credit">&ldquo;No data&rdquo; is never counted as dry.</p>
+          </>
+        )}
+
+        {selectedMapCity && (
+          <>
+            <SingleRule />
+
+            <Placeholder
+              status={mapDataStatus}
+              variant="section"
+              unavailableText={
+                selectedDisaster === 'flood'
+                  ? `Flood data is not available for ${selectedMapCity.city}.`
+                  : `Landslide data is not available for ${selectedMapCity.city}.`
+              }
+              safetyNote="This does not mean the area is safe."
+              officialSource={
+                selectedDisaster === 'flood'
+                  ? {
+                      label: 'CWC FloodWatch India / NDMA SACHET',
+                      url: 'https://sachet.ndma.gov.in/About',
+                    }
+                  : {
+                      label: 'GSI Bhusanket Portal (Geological Survey of India)',
+                      url: 'https://bhusanket.gsi.gov.in/',
+                    }
+              }
+              timeoutMs={10000}
+              timeoutKey={`${selectedDisaster}-${selectedMapCity.city}-${selectedMapCity.state}`}
+            >
+              {activeMapObservation && <AssessmentResultView assessment={activeMapObservation} />}
+            </Placeholder>
+          </>
         )}
       </section>
 
