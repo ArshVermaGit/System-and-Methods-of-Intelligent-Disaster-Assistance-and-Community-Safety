@@ -26,6 +26,30 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | R2 | `refactor/prompt-02-remove-features` | `partial` | 2026-12-04 | Redesign Prompt 2: Removed 112 banner, Dashboard, Alerts/Map/Exposure/History/Safety/Helplines/About/Admin/System pages, connection status, Hindi/EN toggle, HTTP mutations; added `scripts/publish_observation.py` and Alembic migration `c4e8f2a19b07` (migration awaiting DB startup & approval) |
 | R3 | `fix/prompt-03-backend-reliability` | `partial` | 2026-12-04 | Redesign Prompt 3: Diagnosed SACHET `mismatched tag` root cause & live HTML XSLT feed, added safe HTML/XML parsing & server-side logging without parser leaks, enforced real cache fetch timestamps & expiry dropping, uniform `{available, data, source, updatedAt}` envelope across all public endpoints, graceful DB/SACHET degradation, `README.md` DB docs, and reliability tests (live PostGIS tests skipped because Docker Desktop is stopped) |
 | R4 | `feat/prompt-04-design-system` | `done` | 2026-12-04 | Redesign Prompt 4: Implemented exact `designstyle.md` colour/font/776px/rule tokens, self-hosted Comic Neue (`@fontsource/comic-neue`), 10 reusable components (`Header`, `SingleRule`, `DoubleRule`, `PhotoPair`, `ColourBlocks`, `ImageTextRow`, `CitySearch`, `MapView`, `Placeholder`, `ContactFooter`), `/` + `/flood` + `/landslide` page shells with 10s timeouts, verified 375px/768px/1190px screenshots with backend off |
+| R5 | `feat/prompt-05-city-and-helpline-data` | `done` | 2026-12-04 | Redesign Prompt 5: Built static India locations (`4,990` places across 36 states/UTs and 761 GeoNames districts, 672 directly matched against LGD) with GeoNames CC BY 4.0 attribution in `CREDITS.md`; re-verified existing 6 numbers and collected 131 verified official `.gov.in`/`.nic.in`/SDMA helplines across 13 states and 88 districts in `helplines.json`; documented exact coverage in `HELPLINE_COVERAGE.md`; wired fast type-ahead search and tiered district/state/national helpline fallback into UI |
+
+---
+
+## Redesign Prompt 5 Details (All-India City List & Verified Helplines)
+
+- **Date:** 2026-12-04
+- **Status:** `done`
+- **What changed:**
+  - **Static India Location Dataset (`frontend/src/data/indiaLocations.json`, `CREDITS.md`):**
+    - Sourced `4,990` Indian cities and towns (capitals, district headquarters, populated places with population >= 10,000, and primary settlement per district) from GeoNames (`IN.zip`, `admin1CodesASCII.txt`, `admin2Codes.txt`, CC BY 4.0) across all `36` States/UTs and `761` districts (`672` directly matched against LGD `lgd_districts.csv`; explicit notice that villages and unmapped towns are excluded).
+    - Recorded source URL, licence (`CC BY 4.0`), download date (`2026-12-04`), and coverage summary in `CREDITS.md` and `indiaLocations.json`.
+  - **Official Helpline Collection & Coverage Report (`frontend/src/data/helplines.json`, `HELPLINE_COVERAGE.md`):**
+    - Re-checked the 6 existing numbers (`112` via HTTP-200 MHA ERSS `mha.gov.in`, `+91-11-26701728` via SACHET `/About`, `1079` via `narsinghpur.nic.in`/`neemuch.nic.in`/`barwani.nic.in`, and `108`/`101`/`100` via `barwani.nic.in`). Note `112.gov.in` failed TLS verification and `mpsdma.mp.gov.in` timed out on `2026-12-04`.
+    - Verified `131` total helpline entries exclusively from live HTTP-200 `.gov.in`, `.nic.in`, `gsdma.org`, and `osdma.org` portals across National (India), 13 state-level SDMAs (Madhya Pradesh, Gujarat, Uttarakhand, Himachal Pradesh, Kerala, Bihar, Maharashtra, Andhra Pradesh, Karnataka, Odisha, Rajasthan, Sikkim, Uttar Pradesh), and 88 districts, storing `{ state, district, service, number, tel_href, category, source_url, date_checked }`.
+    - Documented covered, missing, and unreachable districts honestly in `HELPLINE_COVERAGE.md` without claiming full India coverage.
+  - **Type-Ahead City Search & Tiered UI Resolution (`frontend/src/lib/locations.ts`, `frontend/src/components/CitySearch.tsx`, `HelplineLookupSection.tsx`, `HomePage.tsx`, `FloodPage.tsx`, `LandslidePage.tsx`, `frontend/src/types/api.ts`):**
+    - Implemented fast accent-insensitive type-ahead search displaying `city — district, state` to separate homonymous cities across states.
+    - Resolved searched cities to `District -> State -> National` helplines cleanly without a backend, showing `"District helplines are not available."` plus verified state and national numbers when a district has no verified record.
+  - **Tests (`frontend/src/test/DesignSystem.test.tsx`, `tests/backend/test_phase6_official_info.py`):**
+    - Added tests verifying GeoNames CC BY 4.0 dataset completeness, valid coordinates, multi-state homonym resolution (`Aurangabad` in Bihar & Maharashtra), `.gov.in`/`.nic.in`/SDMA source URL checks, `Barwani` vs `Bhopal` tiered helpline resolution, and honest coverage wording.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `13/13` Vitest tests across 3 files, Vite build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q`: `ruff` passed (`0` errors, `79` files formatted); `pytest` `76` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
 
 ---
 

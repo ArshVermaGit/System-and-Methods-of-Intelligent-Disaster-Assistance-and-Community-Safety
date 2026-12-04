@@ -1,53 +1,64 @@
 import React, { useId, useMemo, useState } from 'react';
-import type { MonitoredArea } from '../types/api';
+import {
+  formatLocationLabel,
+  indiaLocationsDataset,
+  searchIndiaLocations,
+} from '../lib/locations';
+import type { IndiaLocation } from '../types/api';
 
 export interface CitySearchProps {
-  cities: MonitoredArea[];
-  selectedCityId: string;
-  onSelectCity: (cityId: string) => void;
+  selectedLocation: IndiaLocation | null;
+  onSelectLocation: (loc: IndiaLocation | null) => void;
+  locations?: IndiaLocation[];
   label?: string;
   placeholder?: string;
+  showCoverageNote?: boolean;
   disabled?: boolean;
 }
 
 export const CitySearch: React.FC<CitySearchProps> = ({
-  cities,
-  selectedCityId,
-  onSelectCity,
-  label = 'Search monitored city',
-  placeholder = 'Type city or state (for example Bhopal)',
+  selectedLocation,
+  onSelectLocation,
+  locations,
+  label = 'Search city in India',
+  placeholder = 'Type city, district, or state (for example Bhopal)',
+  showCoverageNote = true,
   disabled = false,
 }) => {
   const inputId = useId();
   const listboxId = useId();
 
-  const selectedCity = cities.find((c) => c.area_id === selectedCityId);
   const [query, setQuery] = useState<string>('');
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
 
-  const filteredCities = useMemo(() => {
+  const filteredLocations = useMemo(() => {
+    if (!locations) {
+      return searchIndiaLocations(query, 25);
+    }
     const clean = query.trim().toLowerCase();
     if (!clean) {
-      return cities;
+      return locations.slice(0, 25);
     }
-    return cities.filter(
-      (c) =>
-        c.name.toLowerCase().includes(clean) ||
-        c.state.toLowerCase().includes(clean) ||
-        c.area_id.toLowerCase().includes(clean)
-    );
-  }, [cities, query]);
+    return locations
+      .filter(
+        (loc) =>
+          loc.city.toLowerCase().includes(clean) ||
+          loc.district.toLowerCase().includes(clean) ||
+          loc.state.toLowerCase().includes(clean)
+      )
+      .slice(0, 25);
+  }, [locations, query]);
 
-  const commitSelection = (area: MonitoredArea | null) => {
-    if (!area) {
-      onSelectCity('');
+  const commitSelection = (loc: IndiaLocation | null) => {
+    if (!loc) {
+      onSelectLocation(null);
       setQuery('');
       setIsOpen(false);
       return;
     }
-    onSelectCity(area.area_id);
-    setQuery(`${area.name}, ${area.state}`);
+    onSelectLocation(loc);
+    setQuery(formatLocationLabel(loc));
     setIsOpen(false);
   };
 
@@ -57,7 +68,7 @@ export const CitySearch: React.FC<CitySearchProps> = ({
       commitSelection(null);
       return;
     }
-    const target = filteredCities[highlightedIndex] || filteredCities[0] || null;
+    const target = filteredLocations[highlightedIndex] || filteredLocations[0] || null;
     if (target) {
       commitSelection(target);
     }
@@ -68,23 +79,30 @@ export const CitySearch: React.FC<CitySearchProps> = ({
       event.preventDefault();
       setIsOpen(true);
       setHighlightedIndex((prev) =>
-        filteredCities.length === 0 ? 0 : (prev + 1) % filteredCities.length
+        filteredLocations.length === 0 ? 0 : (prev + 1) % filteredLocations.length
       );
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setIsOpen(true);
       setHighlightedIndex((prev) =>
-        filteredCities.length === 0
+        filteredLocations.length === 0
           ? 0
-          : (prev - 1 + filteredCities.length) % filteredCities.length
+          : (prev - 1 + filteredLocations.length) % filteredLocations.length
       );
     } else if (event.key === 'Escape') {
       setIsOpen(false);
-    } else if (event.key === 'Enter' && isOpen && filteredCities.length > 0) {
+    } else if (event.key === 'Enter' && isOpen && filteredLocations.length > 0) {
       event.preventDefault();
-      commitSelection(filteredCities[highlightedIndex] || filteredCities[0]);
+      commitSelection(filteredLocations[highlightedIndex] || filteredLocations[0]);
     }
   };
+
+  const displayValue =
+    isOpen || query !== ''
+      ? query
+      : selectedLocation
+        ? formatLocationLabel(selectedLocation)
+        : '';
 
   return (
     <form className="city-search" role="search" onSubmit={handleSubmit}>
@@ -101,7 +119,7 @@ export const CitySearch: React.FC<CitySearchProps> = ({
           aria-autocomplete="list"
           className="input-native"
           placeholder={placeholder}
-          value={query || (selectedCity && !isOpen ? `${selectedCity.name}, ${selectedCity.state}` : query)}
+          value={displayValue}
           disabled={disabled}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
@@ -114,38 +132,49 @@ export const CitySearch: React.FC<CitySearchProps> = ({
         <button type="submit" className="btn-native" disabled={disabled}>
           Search
         </button>
-        {selectedCityId && (
+        {selectedLocation && (
           <button
             type="button"
             className="btn-native"
             onClick={() => commitSelection(null)}
             disabled={disabled}
           >
-            All areas
+            Clear
           </button>
         )}
       </div>
 
-      {isOpen && filteredCities.length > 0 && (
-        <ul id={listboxId} role="listbox" aria-label="Monitored cities" className="city-search-list">
-          {filteredCities.map((city, idx) => {
-            const isSelected = city.area_id === selectedCityId;
+      {isOpen && filteredLocations.length > 0 && (
+        <ul id={listboxId} role="listbox" aria-label="Matching cities in India" className="city-search-list">
+          {filteredLocations.map((loc, idx) => {
+            const key = `${loc.city}|${loc.district}|${loc.state}|${loc.lat}`;
+            const isSelected =
+              selectedLocation?.city === loc.city &&
+              selectedLocation?.district === loc.district &&
+              selectedLocation?.state === loc.state;
             const isHighlighted = idx === highlightedIndex;
             return (
-              <li key={city.area_id} role="none">
+              <li key={key} role="none">
                 <button
                   type="button"
                   role="option"
                   aria-selected={isSelected}
                   className={`city-search-option ${isHighlighted ? 'highlighted' : ''}`}
-                  onClick={() => commitSelection(city)}
+                  onClick={() => commitSelection(loc)}
                 >
-                  {city.name}, {city.state}
+                  <strong>{loc.city}</strong> — {loc.district ? `${loc.district} district, ` : ''}
+                  <span>{loc.state}</span>
                 </button>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {showCoverageNote && (
+        <p className="source-credit" style={{ marginTop: '8px' }}>
+          {indiaLocationsDataset.coverage_note}
+        </p>
       )}
     </form>
   );

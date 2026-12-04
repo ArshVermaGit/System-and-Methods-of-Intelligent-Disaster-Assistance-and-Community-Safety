@@ -449,3 +449,66 @@ def test_static_frontend_official_info_verified_helplines_and_safety() -> None:
         assert section["review_status"]
         assert len(section["sources"]) >= 1
         assert section["sources"][0]["url"].startswith("https://")
+
+
+def test_static_india_locations_dataset_validity() -> None:
+    loc_path = Path("frontend/src/data/indiaLocations.json")
+    credits_path = Path("CREDITS.md")
+    assert loc_path.exists()
+    assert credits_path.exists()
+
+    payload = json.loads(loc_path.read_text(encoding="utf-8"))
+    assert "GeoNames" in payload["source"]
+    assert "CC BY 4.0" in payload["licence"]
+    assert "Does not include every village" in payload["coverage_note"]
+
+    locations = payload["locations"]
+    assert len(locations) >= 4000
+    states = {row["state"] for row in locations}
+    districts = {(row["state"], row["district"]) for row in locations if row["district"]}
+    assert len(states) == 36
+    assert len(districts) >= 750
+
+    for row in locations:
+        assert 6.0 <= row["lat"] <= 38.0
+        assert 67.0 <= row["lon"] <= 98.0
+
+    aurangabad_states = {row["state"] for row in locations if row["city"].lower() == "aurangabad"}
+    assert {"Maharashtra", "Bihar"}.issubset(aurangabad_states)
+
+
+def test_static_verified_helplines_and_coverage_report() -> None:
+    helplines_path = Path("frontend/src/data/helplines.json")
+    coverage_path = Path("HELPLINE_COVERAGE.md")
+    loc_path = Path("frontend/src/data/indiaLocations.json")
+    assert helplines_path.exists()
+    assert coverage_path.exists()
+
+    loc_payload = json.loads(loc_path.read_text(encoding="utf-8"))
+    valid_districts = {
+        (row["state"], row["district"]) for row in loc_payload["locations"] if row["district"]
+    }
+
+    payload = json.loads(helplines_path.read_text(encoding="utf-8"))
+    helplines = payload["helplines"]
+    assert len(helplines) >= 100
+
+    all_numbers = {h["number"] for h in helplines}
+    for required in ("112", "1079", "108", "101", "100", "+91-11-26701728"):
+        assert required in all_numbers
+
+    allowed_domains = (".gov.in", ".nic.in", "gsdma.org", "osdma.org")
+    for entry in helplines:
+        assert entry["state"]
+        assert entry["service"]
+        assert entry["number"]
+        assert entry["tel_href"].startswith("tel:")
+        assert entry["category"] in ("general", "flood", "landslide")
+        assert entry["source_url"].startswith("https://")
+        assert any(dom in entry["source_url"] for dom in allowed_domains)
+        assert entry["date_checked"]
+        if entry["district"] is not None:
+            assert (entry["state"], entry["district"]) in valid_districts
+
+    coverage_text = coverage_path.read_text(encoding="utf-8")
+    assert "Full district coverage across India is **not** claimed" in coverage_text

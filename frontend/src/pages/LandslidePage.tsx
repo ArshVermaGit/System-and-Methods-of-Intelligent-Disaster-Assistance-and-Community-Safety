@@ -1,22 +1,34 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { CitySearch } from '../components/CitySearch';
 import { DoubleRule } from '../components/DoubleRule';
+import { HelplineLookupSection } from '../components/HelplineLookupSection';
 import { ImageTextRow } from '../components/ImageTextRow';
 import { Placeholder } from '../components/Placeholder';
 import { SingleRule } from '../components/SingleRule';
 import officialData from '../data/officialInfo.json';
-import type { SafetySection } from '../types/api';
+import type { IndiaLocation, SafetySection } from '../types/api';
 
 const landslideSafety = (officialData.safety_sections as SafetySection[]).find(
   (s) => s.id === 'landslides'
 );
 
 export const LandslidePage: React.FC = () => {
+  const [selectedLocation, setSelectedLocation] = useState<IndiaLocation | null>(null);
+
   return (
     <div>
       <section className="section-block" aria-label="Landslide status">
         <h1 className="section-heading">Landslide</h1>
         <p className="prose">Landslide monitoring status and official safety guidance.</p>
       </section>
+
+      <SingleRule />
+
+      <CitySearch
+        selectedLocation={selectedLocation}
+        onSelectLocation={setSelectedLocation}
+        label="Search city in India"
+      />
 
       <SingleRule />
 
@@ -52,6 +64,15 @@ export const LandslidePage: React.FC = () => {
           </p>
         </ImageTextRow>
       </section>
+
+      <DoubleRule />
+
+      <HelplineLookupSection
+        selectedLocation={selectedLocation}
+        onSelectLocation={setSelectedLocation}
+        showSearch={false}
+        title="Landslide & emergency helplines"
+      />
 
       {landslideSafety && (
         <>
