@@ -11,6 +11,30 @@ import type {
 export const indiaLocationsDataset = indiaLocationsRaw as IndiaLocationsDataset;
 export const helplinesDataset = helplinesRaw as StructuredHelplinesDataset;
 
+export const indiaStatesList: string[] = Array.from(
+  new Set(indiaLocationsDataset.locations.map((loc) => loc.state))
+).sort((a, b) => a.localeCompare(b));
+
+export function getLocationsForState(stateName: string): IndiaLocation[] {
+  if (!stateName) {
+    return [];
+  }
+  const target = stateName.toLowerCase();
+  return indiaLocationsDataset.locations
+    .filter((loc) => loc.state.toLowerCase() === target)
+    .sort((a, b) => a.city.localeCompare(b.city));
+}
+
+export function resolveStateHelplines(stateName: string): StructuredHelplineRecord[] {
+  if (!stateName) {
+    return [];
+  }
+  const target = stateName.toLowerCase();
+  return helplinesDataset.helplines.filter(
+    (h) => h.district === null && h.state.toLowerCase() === target
+  );
+}
+
 export function formatLocationLabel(loc: IndiaLocation): string {
   if (loc.district && loc.district.toLowerCase() !== loc.city.toLowerCase()) {
     return `${loc.city}, ${loc.district} district, ${loc.state}`;

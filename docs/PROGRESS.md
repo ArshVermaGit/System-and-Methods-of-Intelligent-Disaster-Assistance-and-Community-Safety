@@ -27,6 +27,27 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | R3 | `fix/prompt-03-backend-reliability` | `partial` | 2026-12-04 | Redesign Prompt 3: Diagnosed SACHET `mismatched tag` root cause & live HTML XSLT feed, added safe HTML/XML parsing & server-side logging without parser leaks, enforced real cache fetch timestamps & expiry dropping, uniform `{available, data, source, updatedAt}` envelope across all public endpoints, graceful DB/SACHET degradation, `README.md` DB docs, and reliability tests (live PostGIS tests skipped because Docker Desktop is stopped) |
 | R4 | `feat/prompt-04-design-system` | `done` | 2026-12-04 | Redesign Prompt 4: Implemented exact `designstyle.md` colour/font/776px/rule tokens, self-hosted Comic Neue (`@fontsource/comic-neue`), 10 reusable components (`Header`, `SingleRule`, `DoubleRule`, `PhotoPair`, `ColourBlocks`, `ImageTextRow`, `CitySearch`, `MapView`, `Placeholder`, `ContactFooter`), `/` + `/flood` + `/landslide` page shells with 10s timeouts, verified 375px/768px/1190px screenshots with backend off |
 | R5 | `feat/prompt-05-city-and-helpline-data` | `done` | 2026-12-04 | Redesign Prompt 5: Built static India locations (`4,990` places across 36 states/UTs and 761 GeoNames districts, 672 directly matched against LGD) with GeoNames CC BY 4.0 attribution in `CREDITS.md`; re-verified existing 6 numbers and collected 131 verified official `.gov.in`/`.nic.in`/SDMA helplines across 13 states and 88 districts in `helplines.json`; documented exact coverage in `HELPLINE_COVERAGE.md`; wired fast type-ahead search and tiered district/state/national helpline fallback into UI |
+| R6 | `feat/prompt-06-home-page` | `done` | 2026-12-04 | Redesign Prompt 6: Built Home page in exact `prompt-06-home-page.md` order with double rules (Header, expandable SACHET alerts with area/severity/times, credited Wikimedia Commons Flood & Landslide `PhotoPair` saved locally and documented in `CREDITS.md`, City+Disaster Map selectors limited to published data or disabled with "Map data is not available.", 3-block Before/During/After cross-hazard guidelines, 112 prominent + State/City/Search Helplines, `git remote get-url origin` Contact link verified public HTTP 200 with missing-remote fallback, and `designstyle.md` Footer) |
+
+---
+
+## Redesign Prompt 6 Details (Home Page)
+
+- **Date:** 2026-12-04
+- **Status:** `done`
+- **What changed:**
+  - **Credited Local Disaster Photos (`frontend/public/images/flood.jpg`, `frontend/public/images/landslide.jpg`, `CREDITS.md`):**
+    - Saved Wikimedia Commons monsoon river flood (`Sundaram Perumal`, CC BY-SA 4.0) and Himalaya landslide (`A. J. T. Johnsingh, WWF-India and NCF`, CC BY-SA 4.0) photographs locally, rendered visible credits beneath each photo, and updated `CREDITS.md`.
+  - **Home Page 8-Section Order (`frontend/src/pages/HomePage.tsx`):**
+    - **1. Header** -> **2. Official alerts** (All-India SACHET alerts with headline, area, severity, issued/expiry IST times, CAP link, and inline expand/collapse button; explicit unavailable/empty fallbacks) -> **3. Disasters** (`PhotoPair` with credited Flood & Landslide photos + factual summary line) -> **4. Map** (`City` & `Disaster` selectors strictly scoped to real published observations, or both disabled with `"Map data is not available."` when backend/data is absent; shows observation date & source when populated) -> **5. Basic safety guidelines** (Before / During / After 3-column `ColourBlocks` derived exclusively from `officialInfo.json` NDMA/IMD sources) -> **6. Helplines** -> **7. Contact** -> **8. Footer**.
+  - **Helplines & Contact (`frontend/src/components/HelplineLookupSection.tsx`, `ContactFooter.tsx`, `frontend/vite.config.ts`, `frontend/src/lib/locations.ts`, `frontend/src/styles/theme.css`):**
+    - Added prominent `112` callout box above State/UT `<select>`, City `<select>`, and City type-ahead search (`HelplineLookupSection.tsx`), keeping offline District -> State -> National tap-to-call lookup functional without backend.
+    - Normalized `git remote get-url origin` at build time in `vite.config.ts`, verified public GitHub repository HTTP `200`, and implemented `"Repository link is not available."` fallback in `ContactFooter.tsx`.
+  - **Tests (`frontend/src/test/App.test.tsx`, `frontend/src/test/DesignSystem.test.tsx`):**
+    - Added tests verifying exact Home section ordering, credited photos, alert expand toggle, Map selector filtering & disabled fallback, Before/During/After blocks, prominent `112` + State/City controls, and Contact missing-remote fallback + URL normalization.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `14/14` Vitest tests across 3 files, Vite build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q`: `ruff` passed (`0` errors, `79` files formatted); `pytest` `76` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
 
 ---
 
