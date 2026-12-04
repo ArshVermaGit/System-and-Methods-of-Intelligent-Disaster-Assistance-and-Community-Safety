@@ -4,36 +4,32 @@ import { MemoryRouter } from 'react-router';
 import { CitySearch } from '../components/CitySearch';
 import { ColourBlocks } from '../components/ColourBlocks';
 import { DoubleRule } from '../components/DoubleRule';
+import { HelplineLookupSection } from '../components/HelplineLookupSection';
 import { ImageTextRow } from '../components/ImageTextRow';
 import { PhotoPair } from '../components/PhotoPair';
 import { Placeholder } from '../components/Placeholder';
 import { SingleRule } from '../components/SingleRule';
-import type { MonitoredArea } from '../types/api';
+import { searchIndiaLocations } from '../lib/locations';
+import type { IndiaLocation } from '../types/api';
 
-const sampleCities: MonitoredArea[] = [
+const sampleCities: IndiaLocation[] = [
   {
-    area_id: 'bhopal',
-    name: 'Bhopal',
+    city: 'Bhopal',
+    district: 'Bhopal',
     state: 'Madhya Pradesh',
-    country: 'India',
-    bbox: [77.2, 23.1, 77.55, 23.35],
-    center: [23.2599, 77.4126],
-    description: 'Bhopal area',
-    enabled: true,
+    lat: 23.2547,
+    lon: 77.4029,
   },
   {
-    area_id: 'narmadapuram',
-    name: 'Narmadapuram',
+    city: 'Barwani',
+    district: 'Barwani',
     state: 'Madhya Pradesh',
-    country: 'India',
-    bbox: [77.6, 22.65, 77.85, 22.85],
-    center: [22.75, 77.72],
-    description: 'Narmadapuram area',
-    enabled: true,
+    lat: 22.0363,
+    lon: 74.9016,
   },
 ];
 
-describe('Reusable Design System Components', () => {
+describe('Reusable Design System Components & Static Data Resolution', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -74,22 +70,54 @@ describe('Reusable Design System Components', () => {
     expect(screen.getByRole('link', { name: 'NDMA SACHET' })).toBeInTheDocument();
   });
 
-  it('CitySearch supports keyboard ArrowDown and Enter selection', () => {
+  it('CitySearch supports keyboard ArrowDown and Enter selection with state labels', () => {
     const onSelect = vi.fn();
     render(
       <CitySearch
-        cities={sampleCities}
-        selectedCityId=""
-        onSelectCity={onSelect}
+        locations={sampleCities}
+        selectedLocation={null}
+        onSelectLocation={onSelect}
       />
     );
 
-    const input = screen.getByRole('combobox', { name: /Search monitored city/i });
+    const input = screen.getByRole('combobox', { name: /Search city in India/i });
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(onSelect).toHaveBeenCalledWith('narmadapuram');
+    expect(onSelect).toHaveBeenCalledWith(sampleCities[1]);
+  });
+
+  it('separates cities with the same name by showing district and state', () => {
+    const matches = searchIndiaLocations('Aurangabad');
+    const states = new Set(matches.map((m) => m.state));
+    expect(states.has('Maharashtra')).toBe(true);
+    expect(states.has('Bihar')).toBe(true);
+  });
+
+  it('resolves city to district, state, and national helplines and handles missing district numbers cleanly', () => {
+    const { rerender } = render(
+      <HelplineLookupSection
+        selectedLocation={sampleCities[1]}
+        showSearch={false}
+      />
+    );
+
+    // Barwani has district control room 07290-224966, state 1079, national 112
+    expect(screen.getByText('07290-224966')).toBeInTheDocument();
+    expect(screen.getByText('1079')).toBeInTheDocument();
+    expect(screen.getByText('112')).toBeInTheDocument();
+
+    // Bhopal has no district disaster control room listed on its official portal
+    rerender(
+      <HelplineLookupSection
+        selectedLocation={sampleCities[0]}
+        showSearch={false}
+      />
+    );
+    expect(screen.getByText(/District helplines are not available\./i)).toBeInTheDocument();
+    expect(screen.getByText('1079')).toBeInTheDocument();
+    expect(screen.getByText('112')).toBeInTheDocument();
   });
 
   it('renders PhotoPair placeholders, alternating ColourBlocks, and ImageTextRow', () => {

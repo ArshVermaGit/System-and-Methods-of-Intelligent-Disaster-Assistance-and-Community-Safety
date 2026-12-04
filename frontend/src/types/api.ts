@@ -166,3 +166,39 @@ export interface SafetySection {
   review_status: string;
   groups: Array<{ heading: string; items: string[] }>;
 }
+
+export interface IndiaLocation {
+  city: string;
+  district: string;
+  state: string;
+  lat: number;
+  lon: number;
+}
+
+export interface IndiaLocationsDataset {
+  source: string;
+  licence: string;
+  district_reference: string;
+  last_checked: string;
+  coverage_note: string;
+  locations: IndiaLocation[];
+}
+
+export type HelplineCategory = 'general' | 'flood' | 'landslide';
+
+export interface StructuredHelplineRecord {
+  state: string;
+  district: string | null;
+  service: string;
+  number: string;
+  tel_href: string;
+  category: HelplineCategory;
+  source_url: string;
+  date_checked: string;
+}
+
+export interface StructuredHelplinesDataset {
+  last_checked: string;
+  source_policy: string;
+  helplines: StructuredHelplineRecord[];
+}

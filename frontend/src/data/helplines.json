@@ -1,0 +1,1316 @@
+{
+  "last_checked": "2026-12-04",
+  "source_policy": "Numbers sourced solely from official .gov.in / .nic.in / official SDMA portals verified on date_checked.",
+  "helplines": [
+    {
+      "state": "India",
+      "district": null,
+      "service": "National Emergency Response Support System (ERSS): police, fire, rescue, health (\"112 India\" app)",
+      "number": "112",
+      "tel_href": "tel:112",
+      "category": "general",
+      "source_url": "https://www.mha.gov.in/en/divisionofmha/women-safety-division/erss",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "India",
+      "district": null,
+      "service": "NDMA Control Room, New Delhi (controlroom@ndma.gov.in)",
+      "number": "+91-11-26701728",
+      "tel_href": "tel:+911126701728",
+      "category": "general",
+      "source_url": "https://sachet.ndma.gov.in/About",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": null,
+      "service": "Madhya Pradesh State Disaster Management Authority (MPSDMA), toll free",
+      "number": "1079",
+      "tel_href": "tel:1079",
+      "category": "general",
+      "source_url": "https://narsinghpur.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": null,
+      "service": "Ambulance (Madhya Pradesh)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": null,
+      "service": "Fire (Madhya Pradesh)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": null,
+      "service": "Police (Madhya Pradesh)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Alirajpur",
+      "service": "Police Control Room, Alirajpur",
+      "number": "07394-234333",
+      "tel_href": "tel:07394234333",
+      "category": "general",
+      "source_url": "https://alirajpur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Barwani",
+      "service": "District Disaster Management Centre (Control Room), Barwani",
+      "number": "07290-224966",
+      "tel_href": "tel:07290224966",
+      "category": "general",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Barwani",
+      "service": "Police Control Room, Barwani",
+      "number": "07290-222631",
+      "tel_href": "tel:07290222631",
+      "category": "general",
+      "source_url": "https://barwani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Bhind",
+      "service": "Emergency Control Room Collectorate Bhind",
+      "number": "07534-231007",
+      "tel_href": "tel:07534231007",
+      "category": "general",
+      "source_url": "https://bhind.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Chhatarpur",
+      "service": "Police Control Room, Chhatarpur",
+      "number": "07682-243501",
+      "tel_href": "tel:07682243501",
+      "category": "general",
+      "source_url": "https://chhatarpur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Damoh",
+      "service": "District Flood Control Center, Damoh",
+      "number": "07812-350300",
+      "tel_href": "tel:07812350300",
+      "category": "flood",
+      "source_url": "https://damoh.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Khandwa",
+      "service": "District Disaster Management Centre, Khandwa",
+      "number": "0733-2224545",
+      "tel_href": "tel:07332224545",
+      "category": "general",
+      "source_url": "https://khandwa.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Khandwa",
+      "service": "Flood Disaster Management, Harsud (Khandwa)",
+      "number": "07327-272246",
+      "tel_href": "tel:07327272246",
+      "category": "flood",
+      "source_url": "https://khandwa.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Khandwa",
+      "service": "Flood Disaster Management, Narmada Nagar (Khandwa)",
+      "number": "07323-284613",
+      "tel_href": "tel:07323284613",
+      "category": "flood",
+      "source_url": "https://khandwa.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Panna",
+      "service": "Police Control Room, Panna",
+      "number": "07732-252031",
+      "tel_href": "tel:07732252031",
+      "category": "general",
+      "source_url": "https://panna.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Satna",
+      "service": "District Emergency Helpline (DEOC), Satna",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://satna.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Sehore",
+      "service": "Police Control Room, Sehore",
+      "number": "07562-227004",
+      "tel_href": "tel:07562227004",
+      "category": "general",
+      "source_url": "https://sehore.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Seoni",
+      "service": "Police Control Room, Seoni",
+      "number": "07692-220955",
+      "tel_href": "tel:07692220955",
+      "category": "general",
+      "source_url": "https://seoni.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Madhya Pradesh",
+      "district": "Umaria",
+      "service": "Police Control Room, Umaria",
+      "number": "07653-222710",
+      "tel_href": "tel:07653222710",
+      "category": "general",
+      "source_url": "https://umaria.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": null,
+      "service": "Gujarat State Disaster Management Control Room (GSDMA), toll free",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Kachchh",
+      "service": "District EOC, Kutch",
+      "number": "02832-252347",
+      "tel_href": "tel:02832252347",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Banas Kantha",
+      "service": "District EOC, Banaskantha",
+      "number": "02742-250627",
+      "tel_href": "tel:02742250627",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Gandhinagar",
+      "service": "District EOC, Gandhinagar",
+      "number": "07923-256720",
+      "tel_href": "tel:07923256720",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Ahmadabad",
+      "service": "District EOC, Ahmedabad",
+      "number": "079-27560511",
+      "tel_href": "tel:07927560511",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Mahesana",
+      "service": "District EOC, Mahesana",
+      "number": "02762-222202",
+      "tel_href": "tel:02762222202",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Rajkot",
+      "service": "District EOC, Rajkot",
+      "number": "0281-2471573",
+      "tel_href": "tel:02812471573",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Surat",
+      "service": "District EOC, Surat",
+      "number": "0261-2663200",
+      "tel_href": "tel:02612663200",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Patan",
+      "service": "District EOC, Patan",
+      "number": "02766-224830",
+      "tel_href": "tel:02766224830",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Sabar Kantha",
+      "service": "District EOC, Sabarkantha",
+      "number": "02772-249039",
+      "tel_href": "tel:02772249039",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Arvalli",
+      "service": "District EOC, Aravalli",
+      "number": "02774-250221",
+      "tel_href": "tel:02774250221",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Mahisagar",
+      "service": "District EOC, Mahisagar",
+      "number": "02674-252300",
+      "tel_href": "tel:02674252300",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Dohad",
+      "service": "District EOC, Dahod",
+      "number": "02673-239123",
+      "tel_href": "tel:02673239123",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Kheda",
+      "service": "District EOC, Kheda",
+      "number": "0268-2553356",
+      "tel_href": "tel:02682553356",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Anand",
+      "service": "District EOC, Anand",
+      "number": "02692-269788",
+      "tel_href": "tel:02692269788",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Panch Mahals",
+      "service": "District EOC, Panchmahal",
+      "number": "02672-242536",
+      "tel_href": "tel:02672242536",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Chhotaudepur",
+      "service": "District EOC, Chhota Udepur",
+      "number": "02669-233021",
+      "tel_href": "tel:02669233021",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Vadodara",
+      "service": "District EOC, Vadodara",
+      "number": "0265-2427592",
+      "tel_href": "tel:02652427592",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Tapi",
+      "service": "District EOC, Tapi",
+      "number": "02626-223332",
+      "tel_href": "tel:02626223332",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Dang",
+      "service": "District EOC, Dang",
+      "number": "02631-220347",
+      "tel_href": "tel:02631220347",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Navsari",
+      "service": "District EOC, Navsari",
+      "number": "02637-233002",
+      "tel_href": "tel:02637233002",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Bhavnagar",
+      "service": "District EOC, Bhavnagar",
+      "number": "0278-2521555",
+      "tel_href": "tel:02782521555",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Amreli",
+      "service": "District EOC, Amreli",
+      "number": "02792-230735",
+      "tel_href": "tel:02792230735",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Junagadh",
+      "service": "District EOC, Junagadh",
+      "number": "0285-2633447",
+      "tel_href": "tel:02852633447",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Porbandar",
+      "service": "District EOC, Porbandar",
+      "number": "0286-2220801",
+      "tel_href": "tel:02862220801",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Devbhumi Dwarka",
+      "service": "District EOC, Devbhumi Dwarka",
+      "number": "02833-232084",
+      "tel_href": "tel:02833232084",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Jamnagar",
+      "service": "District EOC, Jamnagar",
+      "number": "0288-2541485",
+      "tel_href": "tel:02882541485",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Morbi",
+      "service": "District EOC, Morbi",
+      "number": "02822-243300",
+      "tel_href": "tel:02822243300",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Surendranagar",
+      "service": "District EOC, Surendranagar",
+      "number": "02752-283400",
+      "tel_href": "tel:02752283400",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Botad",
+      "service": "District EOC, Botad",
+      "number": "02849-271340",
+      "tel_href": "tel:02849271340",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Gir Somnath",
+      "service": "District EOC, Gir Somnath",
+      "number": "02876-285063",
+      "tel_href": "tel:02876285063",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Gujarat",
+      "district": "Valsad",
+      "service": "District EOC, Valsad",
+      "number": "02632-243238",
+      "tel_href": "tel:02632243238",
+      "category": "general",
+      "source_url": "https://gsdma.org/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": null,
+      "service": "Uttarakhand State Emergency Operation Centre (SEOC, USDMA), toll free",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://usdma.uk.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": null,
+      "service": "USDMA State Emergency Operation Centre Landline",
+      "number": "0135-2710334",
+      "tel_href": "tel:01352710334",
+      "category": "general",
+      "source_url": "https://usdma.uk.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Chamoli",
+      "service": "District Disaster Control Room (DEOC), Chamoli",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://chamoli.nic.in/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Chamoli",
+      "service": "Disaster Management Officer, Chamoli",
+      "number": "01372-251437",
+      "tel_href": "tel:01372251437",
+      "category": "general",
+      "source_url": "https://chamoli.nic.in/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Champawat",
+      "service": "District Disaster Helpline (DEOC), Champawat",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://champawat.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Dehradun",
+      "service": "District Emergency Operation Centre (DEOC), Dehradun",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://dehradun.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Dehradun",
+      "service": "DEOC Landline, Dehradun",
+      "number": "0135-2726066",
+      "tel_href": "tel:01352726066",
+      "category": "general",
+      "source_url": "https://dehradun.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Haridwar",
+      "service": "District Emergency Operation Centre (DEOC), Haridwar",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://haridwar.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Haridwar",
+      "service": "DEOC Control Room Landline, Haridwar",
+      "number": "01334-223999",
+      "tel_href": "tel:01334223999",
+      "category": "general",
+      "source_url": "https://haridwar.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Nainital",
+      "service": "District Disaster Control Room (DEOC), Nainital",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://nainital.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Nainital",
+      "service": "Disaster Management Officer, Nainital",
+      "number": "05942-231178",
+      "tel_href": "tel:05942231178",
+      "category": "general",
+      "source_url": "https://nainital.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Pithoragarh",
+      "service": "District Search & Rescue Helpline (DEOC), Pithoragarh",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://pithoragarh.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Pithoragarh",
+      "service": "District Control Room, Pithoragarh",
+      "number": "05964-226651",
+      "tel_href": "tel:05964226651",
+      "category": "general",
+      "source_url": "https://pithoragarh.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Uttar Kashi",
+      "service": "District Disaster Control Room (DEOC), Uttarkashi",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://uttarkashi.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttarakhand",
+      "district": "Uttar Kashi",
+      "service": "District Disaster Control Room Landline, Uttarkashi",
+      "number": "01374-222722",
+      "tel_href": "tel:01374222722",
+      "category": "general",
+      "source_url": "https://uttarkashi.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": null,
+      "service": "Himachal Pradesh State Emergency Operation Centre (SEOC)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://hpchamba.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Bilaspur",
+      "service": "District Disaster Helpline, Bilaspur",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://hpbilaspur.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Chamba",
+      "service": "District Control Room, Chamba",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://hpchamba.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Mandi",
+      "service": "District Control Room (Disaster), Mandi",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://hpmandi.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Mandi",
+      "service": "District Control Room Landline, Mandi",
+      "number": "01905-226201",
+      "tel_href": "tel:01905226201",
+      "category": "general",
+      "source_url": "https://hpmandi.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Shimla",
+      "service": "24 Hrs Disaster Control Room, Shimla",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://hpshimla.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Sirmaur",
+      "service": "District Disaster Helpline, Sirmaur",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://hpsirmaur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Himachal Pradesh",
+      "district": "Sirmaur",
+      "service": "District Disaster Helpline Landline, Sirmaur",
+      "number": "01702-226401",
+      "tel_href": "tel:01702226401",
+      "category": "general",
+      "source_url": "https://hpsirmaur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": null,
+      "service": "Kerala State Disaster Management Control Room (SEOC)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://palakkad.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": null,
+      "service": "Kerala SDMA Control Room, Thiruvananthapuram",
+      "number": "0471-2331639",
+      "tel_href": "tel:04712331639",
+      "category": "general",
+      "source_url": "https://ernakulam.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": null,
+      "service": "Kerala State Emergency Operations Centre (SEOC)",
+      "number": "0471-2364424",
+      "tel_href": "tel:04712364424",
+      "category": "general",
+      "source_url": "https://ernakulam.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Alappuzha",
+      "service": "Disaster Management Control Room, Alappuzha",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://alappuzha.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Alappuzha",
+      "service": "Disaster Management Control Room Landline, Alappuzha",
+      "number": "0477-2238630",
+      "tel_href": "tel:04772238630",
+      "category": "general",
+      "source_url": "https://alappuzha.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Ernakulam",
+      "service": "Police Control Room (City), Ernakulam",
+      "number": "0484-2359200",
+      "tel_href": "tel:04842359200",
+      "category": "general",
+      "source_url": "https://ernakulam.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Ernakulam",
+      "service": "Police Control Room (Rural), Ernakulam",
+      "number": "0484-2621100",
+      "tel_href": "tel:04842621100",
+      "category": "general",
+      "source_url": "https://ernakulam.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Idukki",
+      "service": "District Emergency Operation Center (DEOC), Idukki",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://idukki.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Idukki",
+      "service": "DEOC Landline, Idukki",
+      "number": "04862-233111",
+      "tel_href": "tel:04862233111",
+      "category": "general",
+      "source_url": "https://idukki.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Kottayam",
+      "service": "District Disaster Control Room, Kottayam",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://kottayam.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Kozhikode",
+      "service": "District Disaster Helpline (DEOC), Kozhikode",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://kozhikode.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Malappuram",
+      "service": "Disaster Management, Collectorate Malappuram",
+      "number": "0483-2736320",
+      "tel_href": "tel:04832736320",
+      "category": "general",
+      "source_url": "https://malappuram.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Palakkad",
+      "service": "Collectorate Emergency Contact, Palakkad",
+      "number": "0491-2505309",
+      "tel_href": "tel:04912505309",
+      "category": "general",
+      "source_url": "https://palakkad.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Palakkad",
+      "service": "Police Control Room, Palakkad",
+      "number": "0491-2522340",
+      "tel_href": "tel:04912522340",
+      "category": "general",
+      "source_url": "https://palakkad.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Wayanad",
+      "service": "District Emergency Operating Centre, Wayanad",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://wayanad.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Kerala",
+      "district": "Wayanad",
+      "service": "DEOC Landline, Wayanad",
+      "number": "04936-204151",
+      "tel_href": "tel:04936204151",
+      "category": "general",
+      "source_url": "https://wayanad.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": null,
+      "service": "Bihar State Disaster Management Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://bhojpur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": null,
+      "service": "Bihar State Emergency Operation Control Room (SEOC), Patna",
+      "number": "0612-2217305",
+      "tel_href": "tel:06122217305",
+      "category": "general",
+      "source_url": "https://nawada.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Araria",
+      "service": "Disaster Management Control Room, Araria",
+      "number": "06453-222309",
+      "tel_href": "tel:06453222309",
+      "category": "general",
+      "source_url": "https://araria.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Arwal",
+      "service": "District Emergency Operation Centre (DEOC), Arwal",
+      "number": "06337-229494",
+      "tel_href": "tel:06337229494",
+      "category": "general",
+      "source_url": "https://arwal.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Bhagalpur",
+      "service": "District Control Room, Bhagalpur",
+      "number": "0641-2421555",
+      "tel_href": "tel:06412421555",
+      "category": "general",
+      "source_url": "https://bhagalpur.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Buxar",
+      "service": "District Control Room, Buxar",
+      "number": "06183-223333",
+      "tel_href": "tel:06183223333",
+      "category": "general",
+      "source_url": "https://buxar.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Darbhanga",
+      "service": "District Disaster Office, Darbhanga",
+      "number": "06272-245055",
+      "tel_href": "tel:06272245055",
+      "category": "general",
+      "source_url": "https://darbhanga.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Katihar",
+      "service": "District Control Room, Katihar",
+      "number": "06452-239025",
+      "tel_href": "tel:06452239025",
+      "category": "general",
+      "source_url": "https://katihar.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Khagaria",
+      "service": "District Control Room, Khagaria",
+      "number": "06244-222384",
+      "tel_href": "tel:06244222384",
+      "category": "general",
+      "source_url": "https://khagaria.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Lakhisarai",
+      "service": "District Control Room, Lakhisarai",
+      "number": "06346-232124",
+      "tel_href": "tel:06346232124",
+      "category": "general",
+      "source_url": "https://lakhisarai.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Madhubani",
+      "service": "District Emergency Operation Centre, Madhubani",
+      "number": "7061804037",
+      "tel_href": "tel:7061804037",
+      "category": "general",
+      "source_url": "https://madhubani.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Munger",
+      "service": "District Control Room, Munger",
+      "number": "06344-222660",
+      "tel_href": "tel:06344222660",
+      "category": "general",
+      "source_url": "https://munger.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Patna",
+      "service": "District Control Room, Patna",
+      "number": "0612-2219810",
+      "tel_href": "tel:06122219810",
+      "category": "general",
+      "source_url": "https://patna.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Saran",
+      "service": "District Disaster Control Room, Saran",
+      "number": "06152-245023",
+      "tel_href": "tel:06152245023",
+      "category": "general",
+      "source_url": "https://saran.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Sheikhpura",
+      "service": "District Control Room, Sheikhpura",
+      "number": "06341-223333",
+      "tel_href": "tel:06341223333",
+      "category": "general",
+      "source_url": "https://sheikhpura.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Sitamarhi",
+      "service": "District Emergency Operation Centre, Sitamarhi",
+      "number": "06226-250316",
+      "tel_href": "tel:06226250316",
+      "category": "general",
+      "source_url": "https://sitamarhi.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Bihar",
+      "district": "Vaishali",
+      "service": "District Control Room, Vaishali",
+      "number": "06224-260220",
+      "tel_href": "tel:06224260220",
+      "category": "general",
+      "source_url": "https://vaishali.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": null,
+      "service": "Maharashtra State Disaster Control Room, Mumbai",
+      "number": "022-22027990",
+      "tel_href": "tel:02222027990",
+      "category": "general",
+      "source_url": "https://parbhani.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Bhandara",
+      "service": "District Control Room Toll Free, Bhandara",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://bhandara.nic.in/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Buldhana",
+      "service": "District Disaster Control Room Toll Free, Buldhana",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://buldhana.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Dhule",
+      "service": "District Disaster Control Room, Dhule",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://dhule.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Jalgaon",
+      "service": "District Disaster Helpline, Jalgaon",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://jalgaon.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Jalna",
+      "service": "District Control Room Helpline, Jalna",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://jalna.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Kolhapur",
+      "service": "District Disaster Management Control Room, Kolhapur",
+      "number": "0231-2659232",
+      "tel_href": "tel:02312659232",
+      "category": "general",
+      "source_url": "https://kolhapur.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Nanded",
+      "service": "District Disaster Helpline, Nanded",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://nanded.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Parbhani",
+      "service": "District Control Room, Parbhani",
+      "number": "02452-226400",
+      "tel_href": "tel:02452226400",
+      "category": "general",
+      "source_url": "https://parbhani.nic.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Ratnagiri",
+      "service": "District Disaster Control Room Toll Free, Ratnagiri",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://ratnagiri.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Sangli",
+      "service": "District Disaster Helpline, Sangli",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://sangli.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Sangli",
+      "service": "District Control Room Landline, Sangli",
+      "number": "0233-2600500",
+      "tel_href": "tel:02332600500",
+      "category": "general",
+      "source_url": "https://sangli.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Washim",
+      "service": "District Disaster Control Room, Washim",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://washim.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Maharashtra",
+      "district": "Washim",
+      "service": "District Control Room Landline, Washim",
+      "number": "07252-234238",
+      "tel_href": "tel:07252234238",
+      "category": "general",
+      "source_url": "https://washim.nic.in/en/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andhra Pradesh",
+      "district": null,
+      "service": "Andhra Pradesh SDMA State Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://apsdma.ap.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andhra Pradesh",
+      "district": null,
+      "service": "Andhra Pradesh SDMA Toll-Free Helpline",
+      "number": "18004250101",
+      "tel_href": "tel:18004250101",
+      "category": "general",
+      "source_url": "https://apsdma.ap.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Karnataka",
+      "district": null,
+      "service": "Karnataka SDMA State Toll-Free Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://ksdma.karnataka.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Odisha",
+      "district": null,
+      "service": "Odisha State Disaster Management Authority (OSDMA) Control Room",
+      "number": "0674-2395398",
+      "tel_href": "tel:06742395398",
+      "category": "general",
+      "source_url": "https://www.osdma.org/emergency-contacts/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Rajasthan",
+      "district": null,
+      "service": "Rajasthan State Disaster Management Helpline (SEOC)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://dmrelief.rajasthan.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Rajasthan",
+      "district": null,
+      "service": "Disaster Management, Relief and Civil Defence Dept, Jaipur",
+      "number": "0141-2227084",
+      "tel_href": "tel:01412227084",
+      "category": "general",
+      "source_url": "https://dmrelief.rajasthan.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Sikkim",
+      "district": null,
+      "service": "Sikkim SDMA State Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://ssdma.nic.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Sikkim",
+      "district": null,
+      "service": "Sikkim State Emergency Operation Centre (SEOC)",
+      "number": "03592-202461",
+      "tel_href": "tel:03592202461",
+      "category": "general",
+      "source_url": "https://ssdma.nic.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Uttar Pradesh",
+      "district": null,
+      "service": "Uttar Pradesh Relief Commissioner State Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://rahat.up.nic.in/",
+      "date_checked": "2026-12-04"
+    }
+  ]
+}

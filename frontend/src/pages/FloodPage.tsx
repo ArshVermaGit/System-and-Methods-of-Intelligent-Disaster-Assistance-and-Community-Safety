@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AssessmentResultView } from '../components/AssessmentResultView';
 import { CitySearch } from '../components/CitySearch';
 import { DoubleRule } from '../components/DoubleRule';
+import { HelplineLookupSection } from '../components/HelplineLookupSection';
 import { MapView } from '../components/MapView';
 import { Placeholder, type PlaceholderStatus } from '../components/Placeholder';
 import { SingleRule } from '../components/SingleRule';
@@ -12,7 +13,13 @@ import {
   fetchMonitoredAreas,
 } from '../lib/api';
 import { formatIST } from '../lib/formatDate';
-import type { Assessment, MonitoredArea, SafetySection } from '../types/api';
+import { matchMonitoredAreaId } from '../lib/locations';
+import type {
+  Assessment,
+  IndiaLocation,
+  MonitoredArea,
+  SafetySection,
+} from '../types/api';
 
 const floodSafety = (officialData.safety_sections as SafetySection[]).find(
   (s) => s.id === 'floods'
@@ -20,7 +27,7 @@ const floodSafety = (officialData.safety_sections as SafetySection[]).find(
 
 export const FloodPage: React.FC = () => {
   const [areas, setAreas] = useState<MonitoredArea[]>([]);
-  const [selectedAreaId, setSelectedAreaId] = useState<string>('');
+  const [selectedLocation, setSelectedLocation] = useState<IndiaLocation | null>(null);
   const [observations, setObservations] = useState<Assessment[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
   const [maskGeoJson, setMaskGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
@@ -33,6 +40,8 @@ export const FloodPage: React.FC = () => {
       .then((res) => setAreas(res.available ? res.data : []))
       .catch(() => setAreas([]));
   }, []);
+
+  const selectedAreaId = matchMonitoredAreaId(selectedLocation, areas);
 
   useEffect(() => {
     let ignore = false;
@@ -105,9 +114,11 @@ export const FloodPage: React.FC = () => {
   }, [activeObservation]);
 
   const selectedArea = areas.find((a) => a.area_id === selectedAreaId);
-  const mapCenter: [number, number] | undefined = selectedArea
-    ? [selectedArea.center[0], selectedArea.center[1]]
-    : undefined;
+  const mapCenter: [number, number] | undefined = selectedLocation
+    ? [selectedLocation.lat, selectedLocation.lon]
+    : selectedArea
+      ? [selectedArea.center[0], selectedArea.center[1]]
+      : undefined;
 
   return (
     <div>
@@ -121,13 +132,13 @@ export const FloodPage: React.FC = () => {
       <SingleRule />
 
       <CitySearch
-        cities={areas}
-        selectedCityId={selectedAreaId}
-        onSelectCity={(cityId) => {
+        selectedLocation={selectedLocation}
+        onSelectLocation={(loc) => {
           setDataStatus('loading');
           setMapStatus('loading');
-          setSelectedAreaId(cityId);
+          setSelectedLocation(loc);
         }}
+        label="Search city in India"
       />
 
       {observations.length > 1 && (
@@ -196,11 +207,20 @@ export const FloodPage: React.FC = () => {
             url: 'https://sachet.ndma.gov.in/About',
           }}
           timeoutMs={10000}
-          timeoutKey={selectedAreaId || 'all'}
+          timeoutKey={selectedAreaId || selectedLocation?.city || 'all'}
         >
           {activeObservation && <AssessmentResultView assessment={activeObservation} />}
         </Placeholder>
       </section>
+
+      <DoubleRule />
+
+      <HelplineLookupSection
+        selectedLocation={selectedLocation}
+        onSelectLocation={setSelectedLocation}
+        showSearch={false}
+        title="Flood & emergency helplines"
+      />
 
       {floodSafety && (
         <>

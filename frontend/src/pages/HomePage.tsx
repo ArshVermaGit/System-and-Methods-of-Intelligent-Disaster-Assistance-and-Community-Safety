@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ColourBlocks } from '../components/ColourBlocks';
 import { DoubleRule } from '../components/DoubleRule';
+import { HelplineLookupSection } from '../components/HelplineLookupSection';
 import { ImageTextRow } from '../components/ImageTextRow';
 import { PhotoPair } from '../components/PhotoPair';
 import { Placeholder, type PlaceholderStatus } from '../components/Placeholder';
 import officialData from '../data/officialInfo.json';
 import { fetchOfficialAlerts } from '../lib/api';
 import { formatIST } from '../lib/formatDate';
-import type { HelplineEntry, OfficialAlertsResponse, SafetySection } from '../types/api';
+import type { OfficialAlertsResponse, SafetySection } from '../types/api';
 
-const helplines = officialData.helplines as HelplineEntry[];
 const safetySections = officialData.safety_sections as SafetySection[];
 
 export const HomePage: React.FC = () => {
@@ -135,7 +135,7 @@ export const HomePage: React.FC = () => {
             {
               id: 'helplines-block',
               caption: 'Emergency: 112',
-              body: 'Verified national and state emergency helpline numbers.',
+              body: 'City lookup for district, state, and national helplines.',
               href: '#helplines',
               linkLabel: 'View Helplines',
             },
@@ -191,25 +191,7 @@ export const HomePage: React.FC = () => {
 
       <DoubleRule />
 
-      <section id="helplines" className="section-block" aria-label="Helplines">
-        <h2 className="section-heading">Helplines</h2>
-        <div className="long-list-container">
-          <ul>
-            {helplines.map((item) => (
-              <li key={item.number}>
-                <a href={item.tel_href}>
-                  <strong>{item.number}</strong>
-                </a>{' '}
-                — {item.service} ({item.region}). Source:{' '}
-                <a href={item.source_url} target="_blank" rel="noopener noreferrer">
-                  {item.source_name}
-                </a>{' '}
-                · Last checked {item.last_checked}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <HelplineLookupSection />
     </div>
   );
 };
