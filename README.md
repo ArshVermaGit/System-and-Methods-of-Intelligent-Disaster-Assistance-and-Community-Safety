@@ -32,8 +32,9 @@ B.Tech in Computer Science and Engineering
 │       ├── schemas/      # Pydantic response contracts
 │       └── services/     # Flood/landslide services, JRC permanent water, CDSE, SACHET
 ├── frontend/             # React 19 + TypeScript + Vite frontend (Home, Flood, Landslide)
+│   ├── public/           # Static search icons (favicon*, nirvyx-logo.png) & credited photos
 │   └── src/
-│       ├── components/   # HeaderBar, FooterBar, MapView, CitySearch, ColourBlock, AssessmentResultView, HelplineBand, ContactFooter
+│       ├── components/   # Header, MapView, CitySearch, ColourBlocks, HelplineLookupSection, AssessmentResultView, ContactFooter, Layout
 │       ├── data/         # Bundled India cities (indiaLocations.json), helplines (helplines.json) & safety guidance (officialInfo.json)
 │       ├── pages/        # HomePage, FloodPage, LandslidePage
 │       └── lib/          # Read-only API client, location filtering & IST date formatting
@@ -99,6 +100,14 @@ All public JSON endpoints (`/api/health`, `/api/satellite/areas`, `/api/official
 - **NDMA SACHET CAP feed:** Official alerts are fetched from `https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml` (verified on SACHET `/CapFeed`). Because that endpoint may serve an XSLT-rendered `text/html` index linking to official `FetchXMLFile?identifier=...` CAP 1.2 XML documents, the backend inspects Content-Type cleanly, avoids passing HTML into the XML parser, resolves linked CAP XML documents, preserves real upstream fetch timestamps in `updatedAt`, evicts expired alerts even from cache, and never exposes parser or stack-trace text to callers.
 
 ### 3. Launch Services
+
+Start both the FastAPI backend (port `8000`) and Vite frontend (port `5173`) with a single command from the repo root:
+
+```bash
+./start.sh
+```
+
+Or launch them separately in two terminals:
 
 ```bash
 # Terminal 1: Backend API (port 8000)
