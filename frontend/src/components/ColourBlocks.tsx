@@ -13,11 +13,13 @@ export interface ColourBlockItem {
 
 export interface ColourBlocksProps {
   blocks: ColourBlockItem[];
+  columns?: 2 | 3;
 }
 
-export const ColourBlocks: React.FC<ColourBlocksProps> = ({ blocks }) => {
+export const ColourBlocks: React.FC<ColourBlocksProps> = ({ blocks, columns = 3 }) => {
+  const layoutClass = columns === 2 ? 'colour-blocks colour-blocks-2col' : 'colour-blocks';
   return (
-    <div className="colour-blocks">
+    <div className={layoutClass}>
       {blocks.map((block, index) => {
         const toneClass = index % 2 === 0 ? 'colour-block-grey' : 'colour-block-cream';
         return (

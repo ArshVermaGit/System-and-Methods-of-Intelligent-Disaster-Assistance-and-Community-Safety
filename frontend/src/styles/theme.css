@@ -270,6 +270,10 @@ hr,
   margin: 16px 0;
 }
 
+.colour-blocks-2col {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .colour-block {
   padding: 8px;
   min-height: 104px;

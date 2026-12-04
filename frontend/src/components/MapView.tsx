@@ -29,20 +29,28 @@ const TILE_ATTRIBUTION =
 
 interface FitBoundsHandlerProps {
   bounds: LatLngBoundsExpression | null;
+  center: [number, number];
+  zoom: number;
 }
 
-const FitBoundsHandler: React.FC<FitBoundsHandlerProps> = ({ bounds }) => {
+const FitBoundsHandler: React.FC<FitBoundsHandlerProps> = ({ bounds, center, zoom }) => {
   const map = useMap();
 
   useEffect(() => {
     if (bounds) {
       try {
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
+        return;
       } catch {
         // Ignore invalid bounds
       }
     }
-  }, [map, bounds]);
+    try {
+      map.setView(center, zoom);
+    } catch {
+      // Ignore map view update errors
+    }
+  }, [map, bounds, center, zoom]);
 
   return null;
 };
@@ -97,7 +105,7 @@ export const MapView: React.FC<MapViewProps> = ({
       >
         <TileLayer url={BASE_TILE_URL} attribution={TILE_ATTRIBUTION} />
         <ScaleControl position="bottomleft" metric={true} imperial={false} />
-        <FitBoundsHandler bounds={overlayBounds} />
+        <FitBoundsHandler bounds={overlayBounds} center={center} zoom={zoom} />
 
         {assessment?.is_georeferenced && overlayBounds && (
           <ImageOverlay
