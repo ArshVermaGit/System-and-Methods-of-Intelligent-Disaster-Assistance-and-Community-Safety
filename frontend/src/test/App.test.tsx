@@ -154,12 +154,14 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     // Empty alerts message
     expect(screen.getByText(/No alerts were returned by the feed at/i)).toBeInTheDocument();
 
-    // Contact repo link
+    // Contact GitHub logo link without student line
     const contact = screen.getByRole('region', { name: 'Contact' });
+    expect(within(contact).queryByText(/VIT Bhopal/i)).toBeNull();
     expect(within(contact).getByRole('link', { name: /GitHub Repository/i })).toHaveAttribute(
       'href',
       expect.stringContaining('https://github.com/')
     );
+    expect(contact.querySelector('svg')).not.toBeNull();
   });
 
   it('shows expandable SACHET alerts with area/severity/times and populates Home Map for searched cities and disaster selection', async () => {

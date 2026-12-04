@@ -539,6 +539,15 @@ hr,
   padding: 8px 0 16px;
 }
 
+.github-contact-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+
 .contact-footer-notice {
   font-family: var(--font-body);
   font-size: 12px;
