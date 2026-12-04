@@ -96,7 +96,7 @@ describe('Reusable Design System Components & Static Data Resolution', () => {
     expect(states.has('Bihar')).toBe(true);
   });
 
-  it('resolves city to district, state, and national helplines and handles missing district numbers cleanly', () => {
+  it('resolves city to district, state, and main national helplines without showing not-available placeholders', () => {
     const { rerender } = render(
       <HelplineLookupSection
         selectedLocation={sampleCities[1]}
@@ -104,21 +104,22 @@ describe('Reusable Design System Components & Static Data Resolution', () => {
       />
     );
 
-    // Barwani has district control room 07290-224966, state 1079, national 112
+    // Barwani has district control room 07290-224966, state 1079, national 112 + core services
     expect(screen.getByText('07290-224966')).toBeInTheDocument();
     expect(screen.getByText('1079')).toBeInTheDocument();
-    expect(screen.getByText('112')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '112' })[0]).toHaveAttribute('href', 'tel:112');
 
-    // Bhopal has no district disaster control room listed on its official portal
+    // Bhopal has no extra district entry; shows state + main national helplines cleanly without any "not available" box
     rerender(
       <HelplineLookupSection
         selectedLocation={sampleCities[0]}
         showSearch={false}
       />
     );
-    expect(screen.getByText(/District helplines are not available\./i)).toBeInTheDocument();
+    expect(screen.queryByText(/District helplines are not available\./i)).toBeNull();
+    expect(screen.queryByText(/State helplines are not available\./i)).toBeNull();
     expect(screen.getByText('1079')).toBeInTheDocument();
-    expect(screen.getByText('112')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '112' })[0]).toHaveAttribute('href', 'tel:112');
   });
 
   it('renders PhotoPair placeholders, alternating ColourBlocks, and ImageTextRow', () => {

@@ -1,7 +1,7 @@
 # Final Check Report — NIRVYX (`prompt-09-final-check`)
 
 - **Date:** 2026-12-04
-- **Branch:** `chore/prompt-09-final-check` (branched from `main` at `a1d5b0c`, not merged)
+- **Branch:** `fix-map` (branched from `main` at `a1d5b0c`, not merged)
 - **Design reference:** `prompts/designstyle.md` & `prompts/prompt-09-final-check.md`
 
 ---
@@ -18,19 +18,20 @@
 | 6 | With backend off: layout stays, unavailable messaging works, safety & helplines still work | **PASS** | Tested `http://127.0.0.1:4174` (built with `VITE_API_BASE_URL=http://127.0.0.1:59999`) in headless Chrome: `112` `tel:112` works, Damoh (`07812-350300`), Shimla (`GSI Bhusanket` link), Bhopal (`Flood` & `Landslide` unavailable notices), and base Leaflet maps all work without backend. |
 | 7 | With database off and with SACHET failing: no technical text is visible | **PASS** | Verified against live FastAPI (`127.0.0.1:8000` with PostGIS stopped) on `http://localhost:5173`: SACHET live CAP feed loaded with inline expand control (`Show all ...`), zero DB/psycopg/sqlalchemy/503 technical leaks in rendered text. Offline build verified zero leaked error text when both API & DB are unreachable. |
 | 8 | No mock, demo, invented, or AI-generated content | **PASS** | `grep -rniE "seed\|mock\|demo\|fake" backend/app/ frontend/src/ --exclude-dir=__pycache__ --exclude-dir=test` matched only a docstring in `backend/app/services/official/sachet.py:44` (`"Safely extract bytes from requests.Response or mock response objects."`). |
-| 9 | Every photo has a licence credit; every helpline has an official source & date; ≥ 30 numbers spot-checked | **PASS** | Disasters photos load locally (`/images/flood.jpg`, `/images/landslide.jpg`) with Wikimedia CC BY-SA 4.0 credits rendered visibly and in `CREDITS.md`. All `131` entries in `frontend/src/data/helplines.json` carry `{source_url, date_checked}` (`2026-12-04`). `48` numbers were live-verified (`HTTP 200`) on `2026-12-04` and are listed below for manual review. |
+| 9 | Every photo has a licence credit; every helpline has an official source & date; ≥ 30 numbers spot-checked | **PASS** | Disasters photos load locally (`/images/flood.jpg`, `/images/landslide.jpg`) with Wikimedia CC BY-SA 4.0 credits rendered visibly and in `CREDITS.md`. All `244` entries in `frontend/src/data/helplines.json` across all `36` States/UTs (`113` districts + National/State coverage) carry `{source_url, date_checked}` (`2026-12-04`). `48` numbers were live-verified (`HTTP 200`) on `2026-12-04` and are listed below for manual review. |
 | 10 | Design matches `designstyle.md` at `375px`, `768px`, and `1190px`; nothing copied from café reference | **PASS** | Browser check confirmed `scrollWidth === clientWidth` (`375`, `768`, `1190`) on `/`, `/flood`, `/landslide`; codebase grep for `lorem\|ipsum\|café\|cafe` returned `CLEAN`. |
 | 11 | Keyboard navigation, alt text, and tap-to-call work | **PASS** | Content `<img>` tags include non-empty `alt` text and load (`complete && naturalWidth > 0`); emergency links use `<a href="tel:...">`; `CitySearch` combobox supports `ArrowDown`/`ArrowUp`/`Enter`/`Escape` keyboard selection; native `<select>` and links support standard `Tab` navigation. |
 | 12 | Build and all tests pass; `README.md` updated | **PASS (with local DB note)** | Frontend `eslint`, `tsc -b`, `vitest run` (`18/18` passed across 3 files), and `vite build` passed after final edit. `ruff check .` & `ruff format --check .` passed (`79` files). `pytest -q`: `76 passed, 16 skipped` (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is stopped locally). `README.md` updated to match current components, data files, and fallback wording. |
-| 13 | Do not merge into `main` until user approves | **PASS** | Work remains solely on branch `chore/prompt-09-final-check`. |
+| 13 | Do not merge into `main` until user approves | **PASS** | Work remains solely on branch `fix-map`. |
 
 ---
 
-## Map & Search UI Fixes Made During Final Check
+## Map, Search & Helpline Fixes Made During Final Check
 
-In addition to `README.md` synchronization, live inspection surfaced two map usability improvements requested by the user:
+In addition to `README.md` synchronization, live inspection surfaced usability and layout fixes requested by the user:
 1. **Home Page Map Parity (`frontend/src/pages/HomePage.tsx`):** Updated the Home `Map` section to use the all-India `CitySearch` (`4,990` cities/towns) together with an active `Disaster` selector (`Flood` / `Landslide`), matching the dedicated Flood and Landslide pages and displaying only verified published georeferenced observations for the searched city (or `"Flood/Landslide data is not available for <city>. This does not mean the area is safe."`).
 2. **Immediate Base Map & Removal of Redundant Placeholder (`HomePage.tsx`, `FloodPage.tsx`, `LandslidePage.tsx`):** Always render the interactive Leaflet base map (`MapView`, initially centred on India `[22.5, 79.0]` at zoom `5`, re-centring to zoom `11` upon city selection) and removed the redundant `"Search for a city."` grey box below the map on all three pages.
+3. **All-India State/UT Helplines & `designstyle.md` Layout (`HelplineLookupSection.tsx`, `helplines.json`, `HELPLINE_COVERAGE.md`, `theme.css`):** Expanded live-verified official `.gov.in`/`.nic.in` helplines from `131` to `244` entries covering **all `36` States/UTs** + `113` districts and National main numbers (`112`, `+91-11-26701728`, `100`, `101`, `108`). Removed bordered `.helpline-primary-box` cards in favour of borderless `designstyle.md` 3-column alternating colour blocks (`#DCDCDC` / `#FFF8DC` / `#DCDCDC`) and removed `"District/State helplines are not available."` placeholders so every city in every state always shows Main National + State helplines plus any district-specific helplines.
 
 ---
 

@@ -146,9 +146,10 @@ describe('NIRVYX Home Page Order, Interactive Alerts, Map Selectors & Contact', 
     expect(screen.getByText('During')).toBeInTheDocument();
     expect(screen.getByText('After')).toBeInTheDocument();
 
-    // Helplines: 112 prominent + State selector
-    expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+    // Helplines: Main emergency colour blocks + 112 prominent + State selector, zero "not available" boxes
+    expect(screen.getAllByRole('link', { name: '112' })[0]).toHaveAttribute('href', 'tel:112');
     expect(screen.getByLabelText('State / UT')).toBeInTheDocument();
+    expect(screen.queryByText(/helplines are not available/i)).toBeNull();
 
     // Empty alerts message
     expect(screen.getByText(/No alerts were returned by the feed at/i)).toBeInTheDocument();

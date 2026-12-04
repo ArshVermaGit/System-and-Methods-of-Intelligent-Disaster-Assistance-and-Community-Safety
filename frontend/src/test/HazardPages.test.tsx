@@ -162,7 +162,7 @@ describe('FloodPage & LandslidePage', () => {
     });
     expect(screen.getByText(/1\.50 km²/)).toBeInTheDocument();
     expect(screen.getByText(/No data.*is never counted as dry\./i)).toBeInTheDocument();
-    expect(screen.getByText(/District helplines are not available\./i)).toBeInTheDocument();
+    expect(screen.queryByText(/District helplines are not available\./i)).toBeNull();
     expect(screen.getByText('1079')).toBeInTheDocument();
 
     // Select Patna -> outside Bhopal radar coverage: never shows Bhopal data; centres base map on Patna + Patna helplines
@@ -261,7 +261,7 @@ describe('FloodPage & LandslidePage', () => {
       'href',
       'https://ndma.gov.in/Natural-Hazards/Landslide/Dos-Donts'
     );
-    expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+    expect(screen.getAllByRole('link', { name: '112' })[0]).toHaveAttribute('href', 'tel:112');
   });
 
   it('LandslidePage shows "Landslide data is not available for <city>." + GSI Bhusanket + helplines with no data', async () => {

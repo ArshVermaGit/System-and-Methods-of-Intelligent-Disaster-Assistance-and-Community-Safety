@@ -1311,6 +1311,1136 @@
       "category": "general",
       "source_url": "https://rahat.up.nic.in/",
       "date_checked": "2026-12-04"
+    },
+    {
+      "state": "India",
+      "district": null,
+      "service": "National Police Emergency Helpline",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://www.india.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "India",
+      "district": null,
+      "service": "National Fire Service Helpline",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://www.india.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "India",
+      "district": null,
+      "service": "National Ambulance & Emergency Medical Helpline",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://www.india.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andaman and Nicobar Islands",
+      "district": null,
+      "service": "Andaman & Nicobar Disaster Management Control Room",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://andamannicobar.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andaman and Nicobar Islands",
+      "district": null,
+      "service": "Andaman & Nicobar State Emergency Operation Centre (SEOC)",
+      "number": "03192-238881",
+      "tel_href": "tel:03192238881",
+      "category": "general",
+      "source_url": "https://andamannicobar.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andaman and Nicobar Islands",
+      "district": null,
+      "service": "Police (Andaman & Nicobar)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://andamannicobar.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Andaman and Nicobar Islands",
+      "district": null,
+      "service": "Fire Service (Andaman & Nicobar)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://andamannicobar.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": null,
+      "service": "Rescue and Relief Control Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://lowersubansiri.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": null,
+      "service": "Ambulance (Arunachal Pradesh)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://lowersubansiri.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": null,
+      "service": "Fire Brigade (Arunachal Pradesh)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://lowersubansiri.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": null,
+      "service": "Police (Arunachal Pradesh)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://lowersubansiri.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": "Papum Pare",
+      "service": "Disaster Management Helpline, Itanagar / Papum Pare",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://itanagar.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Arunachal Pradesh",
+      "district": "Papum Pare",
+      "service": "DC Office Helpline, Itanagar / Papum Pare",
+      "number": "8730977604",
+      "tel_href": "tel:8730977604",
+      "category": "general",
+      "source_url": "https://itanagar.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Assam",
+      "district": null,
+      "service": "Disaster Management Helpline (Assam)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "flood",
+      "source_url": "https://nagaon.assam.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Assam",
+      "district": null,
+      "service": "District Disaster Management Control (Assam)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://nagaon.assam.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Assam",
+      "district": null,
+      "service": "Medical Emergency (Assam)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://nagaon.assam.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Assam",
+      "district": null,
+      "service": "Assam Police",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://nagaon.assam.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chandigarh",
+      "district": null,
+      "service": "Chandigarh Police",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://chandigarhdistrict.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chandigarh",
+      "district": null,
+      "service": "Fire Stations (Chandigarh)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://chandigarhdistrict.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chandigarh",
+      "district": null,
+      "service": "General Multi Specialty Hospital Ambulance",
+      "number": "102",
+      "tel_href": "tel:102",
+      "category": "general",
+      "source_url": "https://chandigarhdistrict.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chandigarh",
+      "district": null,
+      "service": "Ambulance Control, General Multi Specialty Hospital",
+      "number": "0172-2782457",
+      "tel_href": "tel:01722782457",
+      "category": "general",
+      "source_url": "https://chandigarhdistrict.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chhattisgarh",
+      "district": null,
+      "service": "Commissioner of Rescue & Relief (Chhattisgarh)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://bilaspur.gov.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chhattisgarh",
+      "district": null,
+      "service": "Ambulance / Sanjivani Express (Chhattisgarh)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://bilaspur.gov.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chhattisgarh",
+      "district": null,
+      "service": "Fire Station (Chhattisgarh)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://bilaspur.gov.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chhattisgarh",
+      "district": null,
+      "service": "Police Control Room (Chhattisgarh)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://bastar.gov.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Chhattisgarh",
+      "district": "Raipur",
+      "service": "Flood Control Room, Collectorate Raipur",
+      "number": "0771-2413233",
+      "tel_href": "tel:07712413233",
+      "category": "flood",
+      "source_url": "https://raipur.gov.in/en/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": null,
+      "service": "Delhi Disaster Management Helpline (DDMA)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://dmnorth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": null,
+      "service": "Police (Delhi)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://dmnorth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": null,
+      "service": "Fire and Rescue Services (Delhi)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://dmnorth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": null,
+      "service": "Ambulance (Delhi)",
+      "number": "102",
+      "tel_href": "tel:102",
+      "category": "general",
+      "source_url": "https://dmnorth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": "North Delhi",
+      "service": "Disaster Helpline, North Delhi",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://dmnorth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Delhi",
+      "district": "South Delhi",
+      "service": "Disaster Helpline, South Delhi",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://dmsouth.delhi.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Goa",
+      "district": null,
+      "service": "Police (Goa)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://www.goa.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Goa",
+      "district": null,
+      "service": "Fire Brigade (Goa)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://www.goa.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Goa",
+      "district": null,
+      "service": "Ambulance (Goa)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://www.goa.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Goa",
+      "district": "North Goa",
+      "service": "Citizen Helpline Control Room, North Goa",
+      "number": "0832-2225383",
+      "tel_href": "tel:08322225383",
+      "category": "general",
+      "source_url": "https://northgoa.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Goa",
+      "district": "South Goa",
+      "service": "Collectorate Control Room, South Goa",
+      "number": "0832-2794100",
+      "tel_href": "tel:08322794100",
+      "category": "general",
+      "source_url": "https://southgoa.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Haryana",
+      "district": null,
+      "service": "Commissioner of Rescue and Relief (Haryana)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://gurugram.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Haryana",
+      "district": null,
+      "service": "Police Control Room (Haryana)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://ambala.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Haryana",
+      "district": "Gurugram",
+      "service": "Rescue and Relief Helpline, Gurugram",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "general",
+      "source_url": "https://gurugram.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jammu and Kashmir",
+      "district": null,
+      "service": "Disaster Helpline (Jammu & Kashmir)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://kulgam.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jammu and Kashmir",
+      "district": null,
+      "service": "Police Assistance (Jammu & Kashmir)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://kulgam.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jammu and Kashmir",
+      "district": null,
+      "service": "Fire Services (Jammu & Kashmir)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://kulgam.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jammu and Kashmir",
+      "district": "Kulgam",
+      "service": "Disaster Helpline, Kulgam",
+      "number": "01931-260500",
+      "tel_href": "tel:01931260500",
+      "category": "landslide",
+      "source_url": "https://kulgam.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jammu and Kashmir",
+      "district": "Kulgam",
+      "service": "District Emergency Operations Centre (DEOC), Kulgam",
+      "number": "01931-295900",
+      "tel_href": "tel:01931295900",
+      "category": "landslide",
+      "source_url": "https://kulgam.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": null,
+      "service": "Police Helpline (Jharkhand)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://jamshedpur.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": null,
+      "service": "Fire Helpline (Jharkhand)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://jamshedpur.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": null,
+      "service": "Ambulance Services (Jharkhand)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://jamshedpur.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": "Bokaro",
+      "service": "District Control Room Toll Free, Bokaro",
+      "number": "18003451010",
+      "tel_href": "tel:18003451010",
+      "category": "general",
+      "source_url": "https://bokaro.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": "Bokaro",
+      "service": "District Control Room Landline, Bokaro",
+      "number": "06542-242402",
+      "tel_href": "tel:06542242402",
+      "category": "general",
+      "source_url": "https://bokaro.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": "Dhanbad",
+      "service": "Police Control Room, Dhanbad",
+      "number": "0326-2311217",
+      "tel_href": "tel:03262311217",
+      "category": "general",
+      "source_url": "https://dhanbad.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Jharkhand",
+      "district": "Dhanbad",
+      "service": "Fire Control Room, Dhanbad",
+      "number": "0326-2310545",
+      "tel_href": "tel:03262310545",
+      "category": "general",
+      "source_url": "https://dhanbad.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Ladakh",
+      "district": null,
+      "service": "Police (Ladakh)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://kargil.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Ladakh",
+      "district": null,
+      "service": "Fire Service (Ladakh)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://kargil.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Ladakh",
+      "district": null,
+      "service": "Ambulance (Ladakh)",
+      "number": "102",
+      "tel_href": "tel:102",
+      "category": "general",
+      "source_url": "https://kargil.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Ladakh",
+      "district": "Kargil",
+      "service": "Police Control Room, Kargil",
+      "number": "01985-232275",
+      "tel_href": "tel:01985232275",
+      "category": "landslide",
+      "source_url": "https://kargil.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Lakshadweep",
+      "district": null,
+      "service": "Police Control Room (Lakshadweep)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://lakshadweep.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Lakshadweep",
+      "district": "Lakshadweep District",
+      "service": "Police Control, Kavaratti",
+      "number": "04896-263100",
+      "tel_href": "tel:04896263100",
+      "category": "general",
+      "source_url": "https://lakshadweep.gov.in/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Lakshadweep",
+      "district": "Lakshadweep District",
+      "service": "Indian Coast Guard Commandant Control, Kavaratti",
+      "number": "04896-263491",
+      "tel_href": "tel:04896263491",
+      "category": "flood",
+      "source_url": "https://lakshadweep.gov.in/disaster-management/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Manipur",
+      "district": null,
+      "service": "Disaster Management Helpline (Manipur)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://thoubal.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Manipur",
+      "district": null,
+      "service": "Manipur Fire Service",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://imphaleast.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Manipur",
+      "district": null,
+      "service": "Police (Manipur)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://thoubal.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Manipur",
+      "district": "Imphal East",
+      "service": "Police Control Room, Imphal East",
+      "number": "0385-2452669",
+      "tel_href": "tel:03852452669",
+      "category": "general",
+      "source_url": "https://imphaleast.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Meghalaya",
+      "district": null,
+      "service": "Meghalaya SDMA Emergency Operations Centre (SEOC)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "landslide",
+      "source_url": "https://msdma.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Meghalaya",
+      "district": null,
+      "service": "District Emergency Operations Centre (Meghalaya)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "landslide",
+      "source_url": "https://msdma.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Meghalaya",
+      "district": "East Khasi Hills",
+      "service": "Control Room, Shillong (East Khasi Hills)",
+      "number": "0364-2222277",
+      "tel_href": "tel:03642222277",
+      "category": "landslide",
+      "source_url": "https://eastkhasihills.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Meghalaya",
+      "district": "East Khasi Hills",
+      "service": "Fire Service, Shillong (East Khasi Hills)",
+      "number": "0364-2227000",
+      "tel_href": "tel:03642227000",
+      "category": "general",
+      "source_url": "https://eastkhasihills.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Meghalaya",
+      "district": "East Khasi Hills",
+      "service": "Rescue & Relief Helpline, East Khasi Hills",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "landslide",
+      "source_url": "https://eastkhasihills.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Mizoram",
+      "district": null,
+      "service": "Emergency Operation Center (Mizoram)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "landslide",
+      "source_url": "https://aizawl.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Mizoram",
+      "district": null,
+      "service": "Fire Service (Mizoram)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://aizawl.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Mizoram",
+      "district": null,
+      "service": "Police Emergency (Mizoram)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://aizawl.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Mizoram",
+      "district": "Aizawl",
+      "service": "Aizawl Police Station Control",
+      "number": "0389-2322375",
+      "tel_href": "tel:03892322375",
+      "category": "general",
+      "source_url": "https://aizawl.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Nagaland",
+      "district": null,
+      "service": "Nagaland SDMA State Emergency Helpline",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "landslide",
+      "source_url": "https://nsdma.nagaland.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Nagaland",
+      "district": null,
+      "service": "Nagaland SDMA Control Landline",
+      "number": "0370-2270050",
+      "tel_href": "tel:03702270050",
+      "category": "landslide",
+      "source_url": "https://nsdma.nagaland.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Nagaland",
+      "district": null,
+      "service": "District Emergency Operation Centre (Nagaland)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "landslide",
+      "source_url": "https://nsdma.nagaland.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Puducherry",
+      "district": null,
+      "service": "Puducherry State Disaster Help Line",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "flood",
+      "source_url": "https://puducherry-dt.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Puducherry",
+      "district": null,
+      "service": "District Disaster Help Line (Puducherry)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://puducherry-dt.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Puducherry",
+      "district": null,
+      "service": "Ambulance (Health Department, Puducherry)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://puducherry-dt.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Puducherry",
+      "district": null,
+      "service": "Fire Service (Puducherry)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://puducherry-dt.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Puducherry",
+      "district": null,
+      "service": "Police Control Room (Puducherry)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://puducherry-dt.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Punjab",
+      "district": null,
+      "service": "Police (Punjab)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://ludhiana.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Punjab",
+      "district": null,
+      "service": "Fire Department (Punjab)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://ludhiana.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Punjab",
+      "district": null,
+      "service": "Ambulance Health (Punjab)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://ludhiana.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Punjab",
+      "district": "Amritsar",
+      "service": "Flood Control Room, Amritsar",
+      "number": "0183-2229125",
+      "tel_href": "tel:01832229125",
+      "category": "flood",
+      "source_url": "https://amritsar.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Punjab",
+      "district": "Patiala",
+      "service": "Flood Control Room, Patiala",
+      "number": "0175-2359999",
+      "tel_href": "tel:01752359999",
+      "category": "flood",
+      "source_url": "https://patiala.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": null,
+      "service": "Tamil Nadu State Disaster Control Room (SEOC)",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "flood",
+      "source_url": "https://madurai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": null,
+      "service": "District Disaster Helpline (Tamil Nadu)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://chennai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": null,
+      "service": "Accident / Emergency Ambulance (Tamil Nadu)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://chennai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": null,
+      "service": "Fire and Rescue (Tamil Nadu)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://madurai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": null,
+      "service": "Police Control Room (Tamil Nadu)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://madurai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": "Chennai",
+      "service": "Disaster Helpline, Chennai",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://chennai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": "Coimbatore",
+      "service": "Disaster Help Line, Coimbatore",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "general",
+      "source_url": "https://coimbatore.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tamil Nadu",
+      "district": "Madurai",
+      "service": "Collectorate Board Control, Madurai",
+      "number": "0452-2546100",
+      "tel_href": "tel:04522546100",
+      "category": "flood",
+      "source_url": "https://madurai.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": null,
+      "service": "Telangana State Disaster Control Room",
+      "number": "1070",
+      "tel_href": "tel:1070",
+      "category": "flood",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": null,
+      "service": "Disaster Help Line (Telangana)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": null,
+      "service": "Accident / Emergency Ambulance (Telangana)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": null,
+      "service": "Fire and Rescue (Telangana)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": null,
+      "service": "Police Control Room (Telangana)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Telangana",
+      "district": "Hyderabad",
+      "service": "Collectorate Control Room, Hyderabad",
+      "number": "040-23202813",
+      "tel_href": "tel:04023202813",
+      "category": "flood",
+      "source_url": "https://hyderabad.telangana.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "The Dadra and Nagar Haveli and Daman and Diu",
+      "district": null,
+      "service": "DNH Control Room Helpline",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://dnh.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "The Dadra and Nagar Haveli and Daman and Diu",
+      "district": null,
+      "service": "Ambulance (DNH & DD)",
+      "number": "108",
+      "tel_href": "tel:108",
+      "category": "general",
+      "source_url": "https://dnh.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "The Dadra and Nagar Haveli and Daman and Diu",
+      "district": null,
+      "service": "Fire & Rescue (DNH & DD)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://dnh.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "The Dadra and Nagar Haveli and Daman and Diu",
+      "district": null,
+      "service": "Police (DNH & DD)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://dnh.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "The Dadra and Nagar Haveli and Daman and Diu",
+      "district": "Dadra And Nagar Haveli",
+      "service": "DNH Flood Control Room",
+      "number": "0260-2630304",
+      "tel_href": "tel:02602630304",
+      "category": "flood",
+      "source_url": "https://dnh.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tripura",
+      "district": null,
+      "service": "Disaster Management Helpline (Tripura)",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://tripura.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tripura",
+      "district": null,
+      "service": "Fire Service (Tripura)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://tripura.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tripura",
+      "district": null,
+      "service": "Police (Tripura)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://tripura.gov.in/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "Tripura",
+      "district": "North Tripura",
+      "service": "Disaster Management Control, North Tripura",
+      "number": "1077",
+      "tel_href": "tel:1077",
+      "category": "flood",
+      "source_url": "https://northtripura.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "West Bengal",
+      "district": null,
+      "service": "Police Station Emergency (West Bengal)",
+      "number": "100",
+      "tel_href": "tel:100",
+      "category": "general",
+      "source_url": "https://s24pgs.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "West Bengal",
+      "district": null,
+      "service": "Fire Brigade (West Bengal)",
+      "number": "101",
+      "tel_href": "tel:101",
+      "category": "general",
+      "source_url": "https://s24pgs.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "West Bengal",
+      "district": null,
+      "service": "Ambulance (West Bengal)",
+      "number": "102",
+      "tel_href": "tel:102",
+      "category": "general",
+      "source_url": "https://s24pgs.gov.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "West Bengal",
+      "district": "Hugli",
+      "service": "Fire Station Control Room, Hooghly",
+      "number": "033-26802309",
+      "tel_href": "tel:03326802309",
+      "category": "general",
+      "source_url": "https://hooghly.nic.in/helpline/",
+      "date_checked": "2026-12-04"
+    },
+    {
+      "state": "West Bengal",
+      "district": "Darjeeling",
+      "service": "District Control Centre, Darjeeling",
+      "number": "0354-2255749",
+      "tel_href": "tel:03542255749",
+      "category": "landslide",
+      "source_url": "https://darjeeling.gov.in/helpline/",
+      "date_checked": "2026-12-04"
     }
   ]
 }
