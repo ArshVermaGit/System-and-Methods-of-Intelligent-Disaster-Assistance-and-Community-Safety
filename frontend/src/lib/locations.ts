@@ -1,6 +1,8 @@
 import indiaLocationsRaw from '../data/indiaLocations.json';
 import helplinesRaw from '../data/helplines.json';
 import type {
+  Assessment,
+  HelplineCategory,
   IndiaLocation,
   IndiaLocationsDataset,
   MonitoredArea,
@@ -96,8 +98,23 @@ export interface TieredHelplinesResult {
   nationalHelplines: StructuredHelplineRecord[];
 }
 
+function sortByCategoryPriority(
+  records: StructuredHelplineRecord[],
+  prioritizeCategory?: HelplineCategory
+): StructuredHelplineRecord[] {
+  if (!prioritizeCategory) {
+    return records;
+  }
+  return [...records].sort((a, b) => {
+    const scoreA = a.category === prioritizeCategory ? 0 : a.category === 'general' ? 1 : 2;
+    const scoreB = b.category === prioritizeCategory ? 0 : b.category === 'general' ? 1 : 2;
+    return scoreA - scoreB;
+  });
+}
+
 export function resolveHelplinesForLocation(
-  location: IndiaLocation | null
+  location: IndiaLocation | null,
+  prioritizeCategory?: HelplineCategory
 ): TieredHelplinesResult {
   const all = helplinesDataset.helplines;
   const nationalHelplines = all.filter((h) => h.state === 'India' && h.district === null);
@@ -113,15 +130,19 @@ export function resolveHelplinesForLocation(
   const targetState = location.state.toLowerCase();
   const targetDistrict = location.district.toLowerCase();
 
-  const districtHelplines = all.filter(
-    (h) =>
-      h.district !== null &&
-      h.state.toLowerCase() === targetState &&
-      h.district.toLowerCase() === targetDistrict
+  const districtHelplines = sortByCategoryPriority(
+    all.filter(
+      (h) =>
+        h.district !== null &&
+        h.state.toLowerCase() === targetState &&
+        h.district.toLowerCase() === targetDistrict
+    ),
+    prioritizeCategory
   );
 
-  const stateHelplines = all.filter(
-    (h) => h.district === null && h.state.toLowerCase() === targetState
+  const stateHelplines = sortByCategoryPriority(
+    all.filter((h) => h.district === null && h.state.toLowerCase() === targetState),
+    prioritizeCategory
   );
 
   return {
@@ -129,6 +150,74 @@ export function resolveHelplinesForLocation(
     stateHelplines,
     nationalHelplines,
   };
+}
+
+function pointInRing(lon: number, lat: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersect =
+      yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygonCoords(lon: number, lat: number, rings: number[][][]): boolean {
+  if (!rings.length || !pointInRing(lon, lat, rings[0])) {
+    return false;
+  }
+  for (let h = 1; h < rings.length; h++) {
+    if (pointInRing(lon, lat, rings[h])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function pointInGeoJson(lon: number, lat: number, geom: Record<string, unknown>): boolean {
+  const gType = geom.type as string | undefined;
+  if (gType === 'Feature' && geom.geometry && typeof geom.geometry === 'object') {
+    return pointInGeoJson(lon, lat, geom.geometry as Record<string, unknown>);
+  }
+  if (gType === 'FeatureCollection' && Array.isArray(geom.features)) {
+    return (geom.features as Array<Record<string, unknown>>).some((feat) =>
+      pointInGeoJson(lon, lat, feat)
+    );
+  }
+  const coords = geom.coordinates as unknown;
+  if (gType === 'Polygon' && Array.isArray(coords)) {
+    return pointInPolygonCoords(lon, lat, coords as number[][][]);
+  }
+  if (gType === 'MultiPolygon' && Array.isArray(coords)) {
+    return (coords as number[][][][]).some((poly) => pointInPolygonCoords(lon, lat, poly));
+  }
+  return false;
+}
+
+export function observationCoversCity(obs: Assessment, city: IndiaLocation): boolean {
+  if (
+    obs.publication_status !== 'published' ||
+    obs.status !== 'completed' ||
+    !obs.is_georeferenced ||
+    !obs.bounds ||
+    obs.bounds.length < 4
+  ) {
+    return false;
+  }
+
+  const [west, south, east, north] = obs.bounds;
+  if (city.lon < west || city.lon > east || city.lat < south || city.lat > north) {
+    return false;
+  }
+
+  if (obs.location && typeof obs.location === 'object') {
+    return pointInGeoJson(city.lon, city.lat, obs.location);
+  }
+  return true;
 }
 
 export function matchMonitoredAreaId(

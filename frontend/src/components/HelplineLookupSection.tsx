@@ -6,13 +6,14 @@ import {
   resolveHelplinesForLocation,
   resolveStateHelplines,
 } from '../lib/locations';
-import type { IndiaLocation, StructuredHelplineRecord } from '../types/api';
+import type { HelplineCategory, IndiaLocation, StructuredHelplineRecord } from '../types/api';
 import { CitySearch } from './CitySearch';
 
 interface HelplineLookupSectionProps {
   selectedLocation?: IndiaLocation | null;
   onSelectLocation?: (loc: IndiaLocation | null) => void;
   showSearch?: boolean;
+  prioritizeCategory?: HelplineCategory;
   title?: string;
 }
 
@@ -37,6 +38,7 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
   selectedLocation: controlledLocation,
   onSelectLocation: controlledSetter,
   showSearch = true,
+  prioritizeCategory,
   title = 'Helplines',
 }) => {
   const stateSelectId = useId();
@@ -52,7 +54,7 @@ export const HelplineLookupSection: React.FC<HelplineLookupSectionProps> = ({
   const citiesInState = useMemo(() => getLocationsForState(activeState), [activeState]);
 
   const { districtHelplines, stateHelplines, nationalHelplines } =
-    resolveHelplinesForLocation(location);
+    resolveHelplinesForLocation(location, prioritizeCategory);
 
   const stateOnlyHelplines =
     location !== null ? stateHelplines : resolveStateHelplines(selectedStateFilter);

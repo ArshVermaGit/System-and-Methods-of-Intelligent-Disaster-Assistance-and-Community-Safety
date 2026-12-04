@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
+import * as apiModule from '../lib/api';
+import { observationCoversCity } from '../lib/locations';
 import { FloodPage } from '../pages/FloodPage';
 import { LandslidePage } from '../pages/LandslidePage';
-import * as apiModule from '../lib/api';
 import type { Assessment } from '../types/api';
 
 vi.mock('../components/MapView', async () => {
@@ -17,12 +18,14 @@ vi.mock('../components/MapView', async () => {
       safetyNote,
       officialSource,
       assessment,
+      center,
     }: {
       status?: 'loading' | 'unavailable' | 'timeout' | 'ready';
       unavailableText?: string;
       safetyNote?: string;
       officialSource?: { label: string; url: string };
       assessment?: Assessment | null;
+      center?: [number, number];
     }) =>
       status !== 'ready' ? (
         <actual.Placeholder
@@ -33,23 +36,39 @@ vi.mock('../components/MapView', async () => {
           officialSource={officialSource}
         />
       ) : (
-        <div data-testid="hazard-map" data-assessment={assessment?.assessment_id || ''} />
+        <div
+          data-testid="hazard-map"
+          data-assessment={assessment?.assessment_id || ''}
+          data-center={center ? `${center[0].toFixed(2)},${center[1].toFixed(2)}` : ''}
+        />
       ),
   };
 });
 
-const publishedFlood: Assessment = {
+const publishedBhopalFlood: Assessment = {
   assessment_id: 'pub-flood-001',
   hazard_type: 'flood',
   status: 'completed',
   publication_status: 'published',
+  area_id: 'bhopal',
   source_name: 'Copernicus Sentinel-1 (Bhopal)',
   acquisition_time: '2026-08-14T06:30:00Z',
   processing_time: '2026-08-14T06:35:00Z',
   processing_duration_ms: 4200,
   model_version: 'v2',
   is_georeferenced: true,
-  location: null,
+  location: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [77.2, 23.1],
+        [77.55, 23.1],
+        [77.55, 23.35],
+        [77.2, 23.35],
+        [77.2, 23.1],
+      ],
+    ],
+  },
   bounds: [77.2, 23.1, 77.55, 23.35],
   overlay_bounds: [
     [23.1, 77.2],
@@ -83,21 +102,39 @@ describe('FloodPage & LandslidePage', () => {
     vi.restoreAllMocks();
   });
 
-  it('FloodPage renders MapView, published observation, legend, and offline flood safety', async () => {
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockResolvedValue({
-      available: true,
-      data: [],
-      source: 'NIRVYX Configured Monitoring Areas',
-      updatedAt: null,
-    });
+  it('shows "Search for a city." before selection and renders 4 Flood safety colour blocks', async () => {
     vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
       available: true,
-      data: {
-        items: [publishedFlood],
-        total: 1,
-        limit: 20,
-        offset: 0,
-      },
+      data: { items: [publishedBhopalFlood], total: 1, limit: 100, offset: 0 },
+      source: 'NIRVYX Satellite Observations',
+      updatedAt: '2026-08-14T06:35:00Z',
+    });
+
+    render(
+      <MemoryRouter>
+        <FloodPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Search for a city.')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/1\.50 km²/)).toBeNull();
+    expect(screen.getByText('Past satellite observation. Not a forecast or live warning.')).toBeInTheDocument();
+
+    // 4 colour blocks: Prepare, When likely, Evacuating, After
+    expect(screen.getByText('Prepare')).toBeInTheDocument();
+    expect(screen.getByText('When likely')).toBeInTheDocument();
+    expect(screen.getByText('Evacuating')).toBeInTheDocument();
+    expect(screen.getByText('After')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'NDMA floods' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'IMD Agrimet flood sheet' })).toBeInTheDocument();
+  });
+
+  it('filters published flood observations strictly by city radar coverage and resolves flood helplines', async () => {
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      available: true,
+      data: { items: [publishedBhopalFlood], total: 1, limit: 100, offset: 0 },
       source: 'NIRVYX Satellite Observations',
       updatedAt: '2026-08-14T06:35:00Z',
     });
@@ -112,21 +149,67 @@ describe('FloodPage & LandslidePage', () => {
       </MemoryRouter>
     );
 
+    const searchInput = screen.getByRole('combobox', { name: /Search city in India/i });
+
+    // Select Bhopal -> shows Bhopal radar observation + MP/National helplines
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Bhopal' } });
+    fireEvent.click((await screen.findAllByRole('option', { name: /^Bhopal —/i }))[0]);
+
     await waitFor(() => {
-      expect(screen.getByTestId('hazard-map')).toBeInTheDocument();
+      expect(screen.getByTestId('hazard-map')).toHaveAttribute('data-assessment', 'pub-flood-001');
     });
     expect(screen.getByText(/1\.50 km²/)).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/Water outside usual water bodies/i).length
-    ).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })
-    ).toBeInTheDocument();
-    expect(document.getElementById('flood-file-input')).toBeNull();
+    expect(screen.getByText(/No data.*is never counted as dry\./i)).toBeInTheDocument();
+    expect(screen.getByText(/District helplines are not available\./i)).toBeInTheDocument();
+    expect(screen.getByText('1079')).toBeInTheDocument();
+
+    // Select Patna -> outside Bhopal radar coverage: never shows Bhopal data; centres base map on Patna + Patna helplines
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Patna' } });
+    fireEvent.click((await screen.findAllByRole('option', { name: /^Patna —/i }))[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Flood data is not available for Patna\./i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('hazard-map')).toHaveAttribute('data-assessment', '');
+    expect(screen.queryByText(/1\.50 km²/)).toBeNull();
+    expect(screen.getByText('0612-2219810')).toBeInTheDocument();
+    expect(screen.getByText('1070')).toBeInTheDocument();
   });
 
-  it('FloodPage renders Map and Flood placeholders cleanly when backend is switched off', async () => {
-    vi.spyOn(apiModule, 'fetchMonitoredAreas').mockRejectedValue(new Error('offline'));
+  it('checks geometric radar polygon exclusion when point is inside bbox but outside valid swath polygon', () => {
+    const diagonalSwath: Assessment = {
+      ...publishedBhopalFlood,
+      bounds: [77.0, 23.0, 78.0, 24.0],
+      location: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [77.0, 23.0],
+            [77.3, 23.0],
+            [77.3, 23.3],
+            [77.0, 23.3],
+            [77.0, 23.0],
+          ],
+        ],
+      },
+    };
+    // Inside bbox [77..78, 23..24] yet outside the [77..77.3, 23..23.3] radar polygon
+    expect(
+      observationCoversCity(diagonalSwath, {
+        city: 'Bhopal',
+        district: 'Bhopal',
+        state: 'Madhya Pradesh',
+        lat: 23.8,
+        lon: 77.8,
+      })
+    ).toBe(false);
+  });
+
+  it('shows "Flood data is not available for <city>." cleanly with no data or backend off while keeping base map, safety, and helplines working', async () => {
     vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('offline'));
 
     render(
@@ -135,14 +218,19 @@ describe('FloodPage & LandslidePage', () => {
       </MemoryRouter>
     );
 
+    const searchInput = screen.getByRole('combobox', { name: /Search city in India/i });
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Damoh' } });
+    fireEvent.click((await screen.findAllByRole('option', { name: /^Damoh —/i }))[0]);
+
     await waitFor(() => {
-      expect(screen.getByText(/Map is not available\./i)).toBeInTheDocument();
-      expect(screen.getByText(/Flood data is not available\./i)).toBeInTheDocument();
+      expect(screen.getByText(/Flood data is not available for Damoh\./i)).toBeInTheDocument();
     });
-    expect(screen.getAllByText(/This does not mean the area is safe\./i).length).toBeGreaterThan(0);
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Flood safety guidance/i })
-    ).toBeInTheDocument();
+    expect(screen.getByText(/This does not mean the area is safe\./i)).toBeInTheDocument();
+    expect(screen.getByTestId('hazard-map')).toBeInTheDocument();
+    expect(screen.getByText('Prepare')).toBeInTheDocument();
+    expect(screen.getByText('07812-350300')).toBeInTheDocument();
+    expect(screen.queryByText(/offline/i)).toBeNull();
   });
 
   it('LandslidePage renders unavailable notice, GSI Bhusanket link, and static NDMA safety guidance', () => {
