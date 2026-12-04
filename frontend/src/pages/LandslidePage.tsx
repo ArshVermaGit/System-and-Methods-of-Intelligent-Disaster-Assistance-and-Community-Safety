@@ -1,86 +1,186 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AssessmentResultView } from '../components/AssessmentResultView';
 import { CitySearch } from '../components/CitySearch';
+import { ColourBlocks, type ColourBlockItem } from '../components/ColourBlocks';
 import { DoubleRule } from '../components/DoubleRule';
 import { HelplineLookupSection } from '../components/HelplineLookupSection';
-import { ImageTextRow } from '../components/ImageTextRow';
-import { Placeholder } from '../components/Placeholder';
+import { MapView } from '../components/MapView';
+import { Placeholder, type PlaceholderStatus } from '../components/Placeholder';
 import { SingleRule } from '../components/SingleRule';
 import officialData from '../data/officialInfo.json';
-import type { IndiaLocation, SafetySection } from '../types/api';
+import { fetchAssessmentMaskGeoJson, fetchAssessments } from '../lib/api';
+import { formatIST } from '../lib/formatDate';
+import { observationCoversCity } from '../lib/locations';
+import type { Assessment, IndiaLocation, SafetySection } from '../types/api';
 
 const landslideSafety = (officialData.safety_sections as SafetySection[]).find(
   (s) => s.id === 'landslides'
 );
 
+const CAPTION_MAP: Record<string, string> = {
+  'Prepare and prevent': 'Prepare',
+  'Warning signs': 'Warning signs',
+  During: 'During',
+  After: 'After',
+};
+
 export const LandslidePage: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<IndiaLocation | null>(null);
+  const [allObservations, setAllObservations] = useState<Assessment[]>([]);
+  const [fetchDone, setFetchDone] = useState<boolean>(false);
+  const [maskGeoJson, setMaskGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadLandslideObservations() {
+      try {
+        const res = await fetchAssessments({
+          hazard_type: 'landslide',
+          limit: 100,
+        });
+        if (ignore) return;
+        if (res.available) {
+          setAllObservations(res.data.items || []);
+        } else {
+          setAllObservations([]);
+        }
+      } catch {
+        if (!ignore) {
+          setAllObservations([]);
+        }
+      } finally {
+        if (!ignore) {
+          setFetchDone(true);
+        }
+      }
+    }
+    loadLandslideObservations();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const cityObservations = useMemo(() => {
+    if (!selectedLocation) {
+      return [];
+    }
+    return allObservations.filter(
+      (obs) => obs.hazard_type === 'landslide' && observationCoversCity(obs, selectedLocation)
+    );
+  }, [allObservations, selectedLocation]);
+
+  const activeObservation = cityObservations[0] || null;
+
+  useEffect(() => {
+    let ignore = false;
+    if (!activeObservation?.is_georeferenced) {
+      return;
+    }
+    fetchAssessmentMaskGeoJson(activeObservation.assessment_id)
+      .then((geo) => {
+        if (!ignore) setMaskGeoJson(geo);
+      })
+      .catch(() => {
+        if (!ignore) setMaskGeoJson(null);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [activeObservation]);
+
+  const dataStatus: PlaceholderStatus = !selectedLocation
+    ? 'unavailable'
+    : !fetchDone
+      ? 'loading'
+      : activeObservation
+        ? 'ready'
+        : 'unavailable';
+
+  const safetyBlocks: ColourBlockItem[] = useMemo(() => {
+    if (!landslideSafety) return [];
+    return landslideSafety.groups.slice(0, 4).map((grp) => ({
+      id: grp.heading.toLowerCase().replace(/\s+/g, '-'),
+      caption: CAPTION_MAP[grp.heading] || grp.heading,
+      items: grp.items,
+    }));
+  }, []);
 
   return (
     <div>
-      <section className="section-block" aria-label="Landslide status">
+      {/* City search and map */}
+      <section className="section-block" aria-label="Landslide city search and map">
         <h1 className="section-heading">Landslide</h1>
-        <p className="prose">Landslide monitoring status and official safety guidance.</p>
-      </section>
+        <p className="prose">
+          Landslide monitoring status and official safety guidance. Automated landslide model
+          detection is disconnected pending checkpoint verification.
+        </p>
 
-      <SingleRule />
-
-      <CitySearch
-        selectedLocation={selectedLocation}
-        onSelectLocation={setSelectedLocation}
-        label="Search city in India"
-      />
-
-      <SingleRule />
-
-      <section className="section-block" aria-label="Landslide assessment">
-        <Placeholder
-          status="unavailable"
-          variant="section"
-          unavailableText="Landslide data is not available."
-          safetyNote="Satellite landslide assessment is not yet available. This does not mean the area is safe."
-          officialSource={{
-            label: 'GSI Bhusanket Portal (Geological Survey of India)',
-            url: 'https://bhusanket.gsi.gov.in/',
+        <CitySearch
+          selectedLocation={selectedLocation}
+          onSelectLocation={(loc) => {
+            setSelectedLocation(loc);
+            setMaskGeoJson(null);
           }}
+          label="Search city in India"
         />
-      </section>
 
-      <DoubleRule />
+        {!selectedLocation ? (
+          <div className="placeholder placeholder-section" role="status">
+            <p>
+              <strong>Search for a city.</strong>
+            </p>
+          </div>
+        ) : (
+          <>
+            <SingleRule />
 
-      <section className="section-block" aria-label="Official landslide portal">
-        <ImageTextRow placeholderText="Photo is not available.">
-          <h2 className="sub-heading">Official information &amp; forecasts</h2>
-          <p className="prose">
-            For official landslide bulletins and national susceptibility maps across India:
-          </p>
-          <p className="prose">
-            <a
-              href="https://bhusanket.gsi.gov.in/"
-              target="_blank"
-              rel="noopener noreferrer"
+            <MapView
+              status="ready"
+              assessment={activeObservation}
+              maskGeoJson={activeObservation?.is_georeferenced ? maskGeoJson : null}
+              center={[selectedLocation.lat, selectedLocation.lon]}
+              zoom={11}
+            />
+
+            {activeObservation && (
+              <p className="prose">
+                <strong>Observation date:</strong>{' '}
+                {formatIST(
+                  activeObservation.acquisition_time || activeObservation.processing_time
+                )}{' '}
+                · <strong>Source:</strong> {activeObservation.source_name}
+              </p>
+            )}
+
+            <SingleRule />
+
+            <Placeholder
+              status={dataStatus}
+              variant="section"
+              unavailableText={`Landslide data is not available for ${selectedLocation.city}.`}
+              safetyNote="This does not mean the area is safe."
+              officialSource={{
+                label: 'GSI Bhusanket Portal (Geological Survey of India)',
+                url: 'https://bhusanket.gsi.gov.in/',
+              }}
+              timeoutMs={10000}
+              timeoutKey={`${selectedLocation.city}-${selectedLocation.state}`}
             >
-              GSI Bhusanket Portal (Geological Survey of India)
-            </a>
-          </p>
-        </ImageTextRow>
+              {activeObservation && <AssessmentResultView assessment={activeObservation} />}
+            </Placeholder>
+          </>
+        )}
       </section>
 
-      <DoubleRule />
-
-      <HelplineLookupSection
-        selectedLocation={selectedLocation}
-        onSelectLocation={setSelectedLocation}
-        showSearch={false}
-        title="Landslide & emergency helplines"
-      />
-
+      {/* Landslide safety guidance */}
       {landslideSafety && (
         <>
           <DoubleRule />
           <section className="section-block" aria-label="Landslide safety guidance">
             <h2 className="section-heading">Landslide safety guidance</h2>
-            <p className="prose">
-              <strong>{landslideSafety.summary_label}</strong>{' '}
+            <ColourBlocks blocks={safetyBlocks} columns={2} />
+            <p className="source-credit">
+              {landslideSafety.summary_label}{' '}
               {landslideSafety.sources.map((src, idx) => (
                 <React.Fragment key={src.url}>
                   {idx > 0 && ' · '}
@@ -91,22 +191,20 @@ export const LandslidePage: React.FC = () => {
               ))}{' '}
               (last checked {landslideSafety.last_checked})
             </p>
-
-            <div className="long-list-container">
-              {landslideSafety.groups.map((grp) => (
-                <div key={grp.heading}>
-                  <h3 className="long-list-subhead">{grp.heading}</h3>
-                  <ul>
-                    {grp.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
           </section>
         </>
       )}
+
+      <DoubleRule />
+
+      {/* Landslide helplines */}
+      <HelplineLookupSection
+        selectedLocation={selectedLocation}
+        onSelectLocation={setSelectedLocation}
+        showSearch={false}
+        prioritizeCategory="landslide"
+        title="Landslide helplines"
+      />
     </div>
   );
 };

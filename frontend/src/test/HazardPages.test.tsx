@@ -233,20 +233,89 @@ describe('FloodPage & LandslidePage', () => {
     expect(screen.queryByText(/offline/i)).toBeNull();
   });
 
-  it('LandslidePage renders unavailable notice, GSI Bhusanket link, and static NDMA safety guidance', () => {
+  it('LandslidePage renders "Search for a city.", 4 NDMA safety colour blocks, and helplines before selection', async () => {
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      available: true,
+      data: { items: [], total: 0, limit: 100, offset: 0 },
+      source: 'NIRVYX Satellite Observations',
+      updatedAt: '2026-12-04T00:00:00Z',
+    });
+
     render(
       <MemoryRouter>
         <LandslidePage />
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Landslide data is not available\./i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Search for a city.')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Prepare')).toBeInTheDocument();
+    expect(screen.getByText('Warning signs')).toBeInTheDocument();
+    expect(screen.getByText('During')).toBeInTheDocument();
+    expect(screen.getByText('After')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'NDMA landslides' })).toHaveAttribute(
+      'href',
+      'https://ndma.gov.in/Natural-Hazards/Landslide/Dos-Donts'
+    );
+    expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+  });
+
+  it('LandslidePage shows "Landslide data is not available for <city>." + GSI Bhusanket + helplines with no data', async () => {
+    vi.spyOn(apiModule, 'fetchAssessments').mockResolvedValue({
+      available: true,
+      data: { items: [], total: 0, limit: 100, offset: 0 },
+      source: 'NIRVYX Satellite Observations',
+      updatedAt: '2026-12-04T00:00:00Z',
+    });
+
+    render(
+      <MemoryRouter>
+        <LandslidePage />
+      </MemoryRouter>
+    );
+
+    const searchInput = screen.getByRole('combobox', { name: /Search city in India/i });
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Shimla' } });
+    fireEvent.click((await screen.findAllByRole('option', { name: /^Shimla —/i }))[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Landslide data is not available for Shimla\./i)
+      ).toBeInTheDocument();
+    });
     expect(screen.getByText(/This does not mean the area is safe\./i)).toBeInTheDocument();
+    expect(screen.getByTestId('hazard-map')).toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: /GSI Bhusanket Portal/i })[0]
     ).toHaveAttribute('href', 'https://bhusanket.gsi.gov.in/');
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Landslide safety guidance/i })
-    ).toBeInTheDocument();
+    expect(screen.getByText('1077')).toBeInTheDocument();
+    expect(screen.getByText('1070')).toBeInTheDocument();
+  });
+
+  it('LandslidePage works cleanly with backend off for Wayanad', async () => {
+    vi.spyOn(apiModule, 'fetchAssessments').mockRejectedValue(new Error('ECONNREFUSED'));
+
+    render(
+      <MemoryRouter>
+        <LandslidePage />
+      </MemoryRouter>
+    );
+
+    const searchInput = screen.getByRole('combobox', { name: /Search city in India/i });
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: 'Wayanad' } });
+    fireEvent.click((await screen.findAllByRole('option', { name: /Wayanad district, Kerala/i }))[0]);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Landslide data is not available for/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('04936-204151')).toBeInTheDocument();
+    expect(screen.getByText('1070')).toBeInTheDocument();
+    expect(screen.queryByText(/ECONNREFUSED/i)).toBeNull();
   });
 });

@@ -29,6 +29,25 @@ Tracks progress across implementation steps per `AGENTS.md`.
 | R5 | `feat/prompt-05-city-and-helpline-data` | `done` | 2026-12-04 | Redesign Prompt 5: Built static India locations (`4,990` places across 36 states/UTs and 761 GeoNames districts, 672 directly matched against LGD) with GeoNames CC BY 4.0 attribution in `CREDITS.md`; re-verified existing 6 numbers and collected 131 verified official `.gov.in`/`.nic.in`/SDMA helplines across 13 states and 88 districts in `helplines.json`; documented exact coverage in `HELPLINE_COVERAGE.md`; wired fast type-ahead search and tiered district/state/national helpline fallback into UI |
 | R6 | `feat/prompt-06-home-page` | `done` | 2026-12-04 | Redesign Prompt 6: Built Home page in exact `prompt-06-home-page.md` order with double rules (Header, expandable SACHET alerts with area/severity/times, credited Wikimedia Commons Flood & Landslide `PhotoPair` saved locally and documented in `CREDITS.md`, City+Disaster Map selectors limited to published data or disabled with "Map data is not available.", 3-block Before/During/After cross-hazard guidelines, 112 prominent + State/City/Search Helplines, `git remote get-url origin` Contact link verified public HTTP 200 with missing-remote fallback, and `designstyle.md` Footer) |
 | R7 | `feat/prompt-07-flood-page` | `done` | 2026-12-04 | Redesign Prompt 7: Rebuilt Flood page in exact order (Header, All-India city search + geometrically filtered radar coverage map + observation date/source/legend, 4-block NDMA/IMD flood safety guidance, flood-prioritized District/State/National helplines, Contact and footer) with "Search for a city." initial prompt, base-map + `"Flood data is not available for <city>. This does not mean the area is safe."` fallback, and coverage/no-data/backend-off tests |
+| R8 | `feat/prompt-08-landslide-page` | `done` | 2026-12-04 | Redesign Prompt 8: Rebuilt Landslide page in exact order (Header, All-India city search + map centred on city with disconnected model left untouched, 4-block NDMA landslide safety guidance, District/State/National landslide helplines, Contact and footer) with "Search for a city." prompt, `"Landslide data is not available for <city>. This does not mean the area is safe."` + GSI Bhusanket fallback, and no-data/backend-off tests |
+
+---
+
+## Redesign Prompt 8 Details (Landslide Page)
+
+- **Date:** 2026-12-04
+- **Status:** `done`
+- **What changed:**
+  - **Landslide Page Flow & Disconnected Model Boundary (`frontend/src/pages/LandslidePage.tsx`):**
+    - Follows exact order: Header -> City Search & Map -> Landslide Safety Guidance -> Landslide Helplines -> Contact & Footer.
+    - Kept `landslide/` and backend model disconnected (never connected, run, or fabricated).
+    - Shows `"Search for a city."` before selection; centres Leaflet base map on the selected city and renders only verified published georeferenced records if present, otherwise `"Landslide data is not available for <city>. This does not mean the area is safe."` with official GSI Bhusanket link (`https://bhusanket.gsi.gov.in/`).
+    - Renders 4 NDMA Landslide safety colour blocks (`Prepare`, `Warning signs`, `During`, `After`) from `officialInfo.json` with clickable source link (`NDMA landslides`), followed by verified District -> State -> National helplines (`HelplineLookupSection` with `prioritizeCategory="landslide"`).
+  - **Tests (`frontend/src/test/HazardPages.test.tsx`):**
+    - Added tests verifying `"Search for a city."`, 4 safety colour blocks, no-data fallback (`Shimla`), and backend-off offline fallback (`Wayanad`) with verified District/State/National numbers and zero leaked errors.
+- **Checks run:**
+  - `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`: Passed (`eslint`, `tsc -b`, `18/18` Vitest tests across 3 files, Vite build).
+  - `venv/bin/ruff check . && venv/bin/ruff format --check . && venv/bin/pytest -q`: `ruff` passed (`0` errors, `79` files formatted); `pytest` `76` passed, `16` skipped (`@pytest.mark.db` tests skipped because Docker Desktop / PostGIS is not running).
 
 ---
 
